@@ -263,15 +263,15 @@ other items' crafting does is unchanged.
 | | Players' item in top 20: all slots / Helm | MRR, all slots | Simulation, total value (4 profiles) | Lominal's tiers (Melee / Ranged / Healer) |
 |---|---|---|---|---|
 | live (Helm only) | - / 66% | - | - | - |
-| v2, own crafting ×1 | 71% / 61% | 0.31 | 56.8% | 66.2 / 66.7 / 69.1% |
-| **v2, ×0.75 (now)** | **72% / 68%** | **0.33** | **57.2%** | **67.2 / 69.2 / 71.5%** |
-| v2, ×0.5 | 73% / 69% | 0.34 | 56.3% | 68.3 / 69.4 / 69.9% |
+| v2, own crafting ×1 | 70% / 60% | 0.31 | 56.8% | 66.2 / 66.7 / 69.1% |
+| **v2, ×0.75 (now)** | **72% / 66%** | **0.33** | **57.2%** | **67.2 / 69.2 / 71.5%** |
+| v2, ×0.5 | 73% / 68% | 0.34 | 56.3% | 68.3 / 69.4 / 69.9% |
 
-The all-slots columns are 389 builds (5,065 slots); one of the four shards
-ran out of heap and is missing. ×0.75 gains or holds in every slot. ×0.5
+The leave-one-out columns are all 519 finished endgame builds (6,803
+slots). ×0.75 gains or holds in every slot, on both MRR and top 20. ×0.5
 agrees with players a little more but loses total value (Healer −1.8), so
-three quarters it is. Helm MRR goes from 0.27 to 0.31 and mean rank from 28
-to 26.
+three quarters it is. Helm ties live on top 20 (66%), and its MRR goes from
+0.28 to 0.31 (live 0.24), with mean rank from 29 to 26.
 
 ## Forum builds (2026-11-26)
 

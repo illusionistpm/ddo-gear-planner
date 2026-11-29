@@ -508,6 +508,36 @@ def apply_augmentation_caster_levels(affix, tooltip):
     return affix
 
 
+# ex: Dragon's Edge 7: +23% Enhancement bonus to bypass enemy Fortification. On Crit: 7d8 Bleeding Damage ...
+FORTIFICATION_BYPASS = re.compile(r'\+([0-9]+)% ([A-Za-z]+) bonus to bypass (?:enemy |an enemy\'s )?Fortification\b', re.IGNORECASE)
+
+
+def passes_value_to_armor_piercing(name):
+    components = load_compound_affixes().get(name, {}).get('components', [])
+    return any(
+        component['name'] == 'Armor-Piercing' and component['value']['mode'] == 'same_as_affix_number'
+        for component in components
+    )
+
+
+def apply_fortification_bypass_value(affix, tooltip):
+    """A compound that is Armor-Piercing takes its value from the tooltip's bypass, not its rank.
+
+    Dragon's Edge's rank isn't its bypass (rank 2 is 8%, 3 is 9%, 7 is 23%), so its
+    value becomes the percent, which compound_affixes.json passes through to
+    Armor-Piercing. The rank lives on in its on-crit bleed dice, which the tooltip states.
+    A tooltip that doesn't state the bypass raises: left at its rank, the value would
+    pass through as a wrong Armor-Piercing."""
+    if not passes_value_to_armor_piercing(affix.get('name')):
+        return affix
+    search = FORTIFICATION_BYPASS.search(tooltip or '')
+    if not search:
+        raise ValueError(f'{affix["name"]}: no fortification bypass in its tooltip to take its value from: {tooltip!r}')
+    affix['value'] = search.group(1)
+    affix['type'] = search.group(2).capitalize()
+    return affix
+
+
 def strip_outside_commentary(text, label):
     """The tooltip's label alone, when everything else on the line is commentary around it:
     "Vitality +20 (only from chain end reward)", "Improved Deception +17 (Bug: ...)", or the
@@ -1211,6 +1241,7 @@ def translate_list_tag_to_affix_map(itemName, tag, synonymMap, fakeBonuses, ml, 
             aff['name'] = resistanceGroup.group(3) + ' Resistance'
 
     aff = apply_augmentation_caster_levels(aff, source_tooltip)
+    aff = apply_fortification_bypass_value(aff, source_tooltip)
 
     # if all the work is done and we still dont have a value defined, treat value as 1 and type as boolean
     if 'value' not in aff:

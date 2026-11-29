@@ -416,9 +416,9 @@
         },
         "Dragon's Edge": {
             "*": {
-                "2": "8",
-                "3": "9",
-                "7": "23"
+                "23": "7",
+                "8": "2",
+                "9": "3"
             }
         },
         "Draining": {
@@ -2157,7 +2157,7 @@
             "*": "This weapon is attuned specifically to disrupt those with draconic blood, dealing an additional {0}d10 bane damage vs. Dragons."
         },
         "Dragon's Edge": {
-            "*": "+{0}% {type} bonus to bypass enemy Fortification. On Crit: {v}d8 Bleeding Damage to those that are vulnerable to it."
+            "*": "On Crit: {0}d8 Bleeding Damage to those that are vulnerable to it."
         },
         "Dragontouched": {
             "*": "This mythical material was created by combining an unknown metal with ancient enchantments known only by the dragons. This material is said to enchant the wielder as if they were protected by +5 armor enchantment. Additionally it provides leather items with additional flexibility and metal armors additional protection."

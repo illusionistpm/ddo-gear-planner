@@ -78,6 +78,15 @@ def test_riposte_expands_to_insight_ac_and_saves_from_the_real_compound_map(tier
     ]
 
 
+
+def test_dragons_edge_passes_its_bypass_through_to_armor_piercing_from_the_real_compound_map():
+    # The parser has already made its value the bypass percent (23 at rank 7).
+    affix = {'name': "Dragon's Edge", 'type': 'Enhancement', 'value': '23'}
+
+    assert expand_single_affix(affix, load_compound_affixes()) == [
+        {'name': 'Armor-Piercing', 'type': 'Enhancement', 'value': '23'},
+    ]
+
 def test_expand_single_affix_halves_the_value_rounding_each_way():
     compound_map = {
         'Halves': {

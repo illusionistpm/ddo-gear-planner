@@ -8,10 +8,31 @@ import {
  */
 
 /**
- * 'other' is "something else": a hybrid, or a build the roles don't fit. It takes no role
- * package, and every later question is open to it (weapons, spell power, tactics, trance).
+ * What a build does. A build can tick several (a hybrid), each adding its package and its
+ * questions; a healer is a caster with Healing spell power. None ticked is the player's own mix:
+ * no role package, and every later question open.
  */
-export type BuildRole = 'melee' | 'ranged' | 'caster' | 'other';
+export type BuildRole = 'melee' | 'ranged' | 'caster' | 'healer';
+export const BUILD_ROLES: ReadonlyArray<BuildRole> = ['melee', 'ranged', 'caster', 'healer'];
+
+type Roles = ReadonlyArray<BuildRole>;
+const ticksMartial = (roles: Roles) => roles.includes('melee') || roles.includes('ranged');
+const ticksCasting = (roles: Roles) => roles.includes('caster') || roles.includes('healer');
+
+/** Whether the setup asks about weapons, trance and damage boosts: a melee or ranged role, or none ticked. */
+export function fights(roles: Roles): boolean {
+  return roles.length === 0 || ticksMartial(roles);
+}
+
+/** Whether it asks about spell power and schools: a caster or healer, or none ticked. */
+export function casts(roles: Roles): boolean {
+  return roles.length === 0 || ticksCasting(roles);
+}
+
+/** Whether it asks about tactics: melee, or none ticked. */
+export function usesTactics(roles: Roles): boolean {
+  return roles.length === 0 || roles.includes('melee');
+}
 /**
  * A battle trance: 'universal' (from a universal enhancement tree: Insight Deadly and tactics DCs)
  * or 'class' (from a class tree: those and Insight Accuracy).
@@ -19,7 +40,7 @@ export type BuildRole = 'melee' | 'ranged' | 'caster' | 'other';
 export type TranceChoice = 'none' | 'universal' | 'class';
 
 export interface NewBuildAnswers {
-  role: BuildRole | null;
+  roles: BuildRole[];
   trapping: boolean;
   /** 'endgame' is the last levels before the cap; a range is the player's own. */
   level: 'endgame' | [number, number];
@@ -56,10 +77,11 @@ export const ATTRIBUTES = ['Strength', 'Dexterity', 'Intelligence', 'Wisdom', 'C
 export const SPELL_SCHOOLS = ['Evocation', 'Transmutation', 'Abjuration', 'Conjuration', 'Enchantment', 'Illusion', 'Necromancy'];
 export const TACTICS = ['Stunning', 'Sundering', 'Vertigo'];
 
-/** The Legendary Green Steel effects endgame builds usually pick from, by role. */
-export function greenSteelChoices(role: BuildRole | null): string[] {
-  return role === 'caster' ? ['Ash', 'Ooze', 'Vacuum']
-    : role === 'other' ? ['Dust', 'Ash', 'Ooze', 'Vacuum'] : ['Dust', 'Ooze', 'Vacuum'];
+/** The Legendary Green Steel effects endgame builds usually pick from: Dust for weapon users, Ash for casters. */
+export function greenSteelChoices(roles: Roles): string[] {
+  const martial = ticksMartial(roles);
+  const casting = ticksCasting(roles);
+  return martial === casting ? ['Dust', 'Ash', 'Ooze', 'Vacuum'] : martial ? ['Dust', 'Ooze', 'Vacuum'] : ['Ash', 'Ooze', 'Vacuum'];
 }
 
 export const greenSteelAffix = (element: string) => `Legendary ${element}`;
@@ -84,14 +106,17 @@ export function tranceDeadlyFor(bestCompetenceDeadly: number): number {
   return bestCompetenceDeadly > 0 ? Math.round(bestCompetenceDeadly * 1.5) : FALLBACK_TRANCE_DEADLY;
 }
 
-/** The Green Steel effect a role starts on: Dust for melee and ranged, Ash for casters. */
-export function defaultGreenSteel(role: BuildRole | null): string | null {
-  return role === null || role === 'other' ? null : role === 'caster' ? 'Ash' : 'Dust';
+/** The Green Steel effect roles start on: Dust with a melee or ranged role, else Ash for a caster. */
+export function defaultGreenSteel(roles: Roles): string | null {
+  return ticksMartial(roles) ? 'Dust' : ticksCasting(roles) ? 'Ash' : null;
 }
+
+/** The ability each role starts with. */
+const ROLE_ABILITY: Partial<Record<BuildRole, string>> = { melee: 'Strength', ranged: 'Dexterity', healer: 'Wisdom' };
 
 export function emptyAnswers(): NewBuildAnswers {
   return {
-    role: null,
+    roles: [],
     trapping: false,
     level: 'endgame',
     showRaid: true,
@@ -114,23 +139,53 @@ export function emptyAnswers(): NewBuildAnswers {
 }
 
 /**
- * Answers for a newly chosen role: what depends on the role starts over at
- * its defaults, and the rest (level, gear sources, armor, trapping) stays.
+ * Answers for a new set of roles. A role ticked brings its defaults (an ability, Healing spell
+ * power, a trance, a Green Steel effect); one unticked takes back what only it brought, and the
+ * questions no role asks any more are cleared. Weapon and offhand types start over, since their
+ * defaults follow the roles. The rest (levels, gear sources, armor, trapping) stays.
  */
-export function withRole(answers: NewBuildAnswers, role: BuildRole, healer = false): NewBuildAnswers {
-  const martial = role === 'melee' || role === 'ranged';
+export function withRoles(answers: NewBuildAnswers, roles: ReadonlyArray<BuildRole>): NewBuildAnswers {
+  const next = BUILD_ROLES.filter(role => roles.includes(role));
+  const added = next.filter(role => !answers.roles.includes(role));
+  const removed = answers.roles.filter(role => !next.includes(role));
+  const stillDefaulted = new Set(next.map(role => ROLE_ABILITY[role]));
+
+  let abilities = answers.abilities.filter(ability =>
+    !removed.some(role => ROLE_ABILITY[role] === ability) || stillDefaulted.has(ability));
+  for (const role of added) {
+    const ability = ROLE_ABILITY[role];
+    if (ability && !abilities.includes(ability)) {
+      abilities = [...abilities, ability];
+    }
+  }
+
+  let spellpowers = casts(next) ? answers.spellpowers : [];
+  if (added.includes('healer') && !spellpowers.includes('Healing')) {
+    spellpowers = [...spellpowers, 'Healing'];
+  }
+  if (removed.includes('healer')) {
+    spellpowers = spellpowers.filter(power => power !== 'Healing');
+  }
+
+  // An effect still on offer stays (None included, unless a role was just ticked); else the new default.
+  const kept = answers.greenSteel === null ? !added.length : greenSteelChoices(next).includes(answers.greenSteel);
+  const greenSteel = kept ? answers.greenSteel : defaultGreenSteel(next);
+
+  const trance: TranceChoice = !fights(next) ? 'none'
+    : answers.trance === 'none' && ticksMartial(next) && !ticksMartial(answers.roles) ? 'universal' : answers.trance;
+
   return {
     ...answers,
-    role,
+    roles: next,
     weaponTypes: null,
     offhandTypes: null,
-    abilities: role === 'melee' ? ['Strength'] : role === 'ranged' ? ['Dexterity'] : healer ? ['Wisdom'] : [],
-    spellpowers: role === 'caster' && healer ? ['Healing'] : [],
-    schools: [],
-    tactics: [],
-    trance: martial ? 'universal' : 'none',
-    greenSteel: defaultGreenSteel(role),
-    damageBoosts: []
+    abilities,
+    spellpowers,
+    schools: casts(next) ? answers.schools : [],
+    tactics: usesTactics(next) ? answers.tactics : [],
+    trance,
+    greenSteel,
+    damageBoosts: fights(next) ? answers.damageBoosts : []
   };
 }
 
@@ -179,33 +234,33 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
   };
 
   add(context.packages.get('Basic'));
-  const role = answers.role;
-  if (role === 'melee') {
+  const roles = answers.roles;
+  if (roles.includes('melee')) {
     add(context.packages.get('Melee'));
-  } else if (role === 'ranged') {
+  }
+  if (roles.includes('ranged')) {
     add(context.packages.get('Ranged'));
-  } else if (role === 'caster') {
+  }
+  if (ticksCasting(roles)) {
     add(context.packages.get('Caster'));
   }
   if (answers.trapping) {
     add(context.packages.get('Trapping'));
   }
-  const casting = role === 'caster' || role === 'other';
-  const fighting = role === 'melee' || role === 'other';
-  for (const spellpower of casting ? answers.spellpowers : []) {
-    add(context.spellpowerPackages.get(spellpower));
-  }
-  if (casting) {
+  if (casts(roles)) {
+    for (const spellpower of answers.spellpowers) {
+      add(context.spellpowerPackages.get(spellpower));
+    }
     add(answers.schools.map(school => `${school} Focus`));
   }
-  if (fighting) {
+  if (usesTactics(roles)) {
     add(answers.tactics);
   }
   add(answers.abilities);
   if (answers.greenSteel) {
     add([greenSteelAffix(answers.greenSteel)]);
   }
-  if (role === 'melee' || role === 'ranged' || role === 'other') {
+  if (fights(roles)) {
     add(answers.damageBoosts);
   }
 
@@ -221,17 +276,22 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
 }
 
 /**
- * The weapon types a build allows; null when weapons aren't filtered: a caster or no role, and
- * "something else" until its player picks some.
+ * The weapon types a build's melee and ranged roles default to, together; null (no filter) for
+ * casters and healers, and for a build with no role ticked.
  */
-function allowedWeapons(answers: NewBuildAnswers): ReadonlyArray<string> | null {
-  if (answers.role === 'other') {
-    return answers.weaponTypes;
-  }
-  if (answers.role !== 'melee' && answers.role !== 'ranged') {
+export function defaultWeapons(roles: ReadonlyArray<BuildRole>): string[] | null {
+  if (!ticksMartial(roles)) {
     return null;
   }
-  return answers.weaponTypes ?? (answers.role === 'melee' ? MELEE_WEAPON_TYPES : RANGED_WEAPON_TYPES);
+  return [...(roles.includes('melee') ? MELEE_WEAPON_TYPES : []), ...(roles.includes('ranged') ? RANGED_WEAPON_TYPES : [])];
+}
+
+/** The weapon types a build allows; null when weapons aren't filtered. */
+function allowedWeapons(answers: NewBuildAnswers): ReadonlyArray<string> | null {
+  if (!fights(answers.roles)) {
+    return null;
+  }
+  return answers.weaponTypes ?? defaultWeapons(answers.roles);
 }
 
 /** Every weapon allowed is two-handed (a greatsword, a bow): the off hand is empty, so it isn't filtered. */
@@ -256,7 +316,7 @@ function hiddenTypesOf(answers: NewBuildAnswers): Set<string> {
 }
 
 function tranceExternals(answers: NewBuildAnswers, context: PlanContext): PlannedExternal[] {
-  if (answers.role === 'caster' || answers.role === null || answers.trance === 'none') {
+  if (!fights(answers.roles) || answers.trance === 'none') {
     return [];
   }
   // Every trance gives Insight Deadly and tactics DCs; a class trance Insight Accuracy too. Only
@@ -268,7 +328,7 @@ function tranceExternals(answers: NewBuildAnswers, context: PlanContext): Planne
   if (answers.trance === 'class') {
     externals.push({ affixName: 'Accuracy', bonusType: 'Insight', value: null });
   }
-  for (const tactic of answers.role === 'melee' || answers.role === 'other' ? answers.tactics : []) {
+  for (const tactic of usesTactics(answers.roles) ? answers.tactics : []) {
     externals.push({ affixName: tactic, bonusType: 'Insight', value: null });
   }
   return externals;

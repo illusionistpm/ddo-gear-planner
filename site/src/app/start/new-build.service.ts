@@ -138,8 +138,7 @@ export class NewBuildService {
       hiddenPacks: filters.hiddenPacks,
       hiddenTypes: filters.hiddenItemTypes,
       externals: this.equipped.getExternalAffixesSnapshot(),
-      artifact: artifact ? { name: artifact.name, slot: artifact.slot } : null,
-      hasFocus: !this.affixPackages.needsStart(this.equipped.getImportantAffixes())
+      artifact: artifact ? { name: artifact.name, slot: artifact.slot } : null
     };
   }
 
@@ -193,7 +192,17 @@ export class NewBuildService {
   loadAnswers(): NewBuildAnswers | null {
     try {
       const raw = sessionStorage.getItem(ANSWERS_KEY);
-      return raw ? { ...emptyAnswers(), ...JSON.parse(raw) } : null;
+      if (!raw) {
+        return null;
+      }
+      const stored = JSON.parse(raw);
+      // A tab that set up a build before roles could be combined kept one role.
+      if (!Array.isArray(stored.roles)) {
+        const role = stored.role;
+        const healer = role === 'caster' && Array.isArray(stored.spellpowers) && stored.spellpowers.includes('Healing');
+        stored.roles = healer ? ['healer'] : ['melee', 'ranged', 'caster'].includes(role) ? [role] : [];
+      }
+      return { ...emptyAnswers(), ...stored };
     } catch {
       return null;
     }

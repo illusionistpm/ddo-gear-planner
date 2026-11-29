@@ -236,10 +236,8 @@ describe('StartFlowComponent', () => {
     expect(visited).toEqual(['Gear sources', 'Weapons']);
   });
 
-  it('has no "skip" links: Next is never blocked once a role is chosen', async () => {
+  it('has no "skip" links, and never blocks Next: no role ticked is an answer too', async () => {
     await click('.start-guided');
-    expect(el().querySelector<HTMLButtonElement>('.start-next')!.disabled).toBe(true);
-    await click('.start-role-ranged');
 
     for (let i = 0; i < 5; i++) {
       expect(el().querySelector('.start-skip')).toBeNull();
@@ -393,9 +391,8 @@ describe('StartFlowComponent', () => {
     });
   });
 
-  it('asks "something else" every question: all weapons, spell power, tactics and a trance', async () => {
+  it('asks a build with no role ticked every question: all weapons, spell power, tactics and a trance', async () => {
     await click('.start-guided');
-    await click('.start-role-other');
 
     await click('.start-progress-step', 'Weapons');
     expect(Array.from(el().querySelectorAll('.start-family-toggle')).map(toggle => toggle.textContent?.trim()))
@@ -406,6 +403,26 @@ describe('StartFlowComponent', () => {
     expect(Array.from(el().querySelectorAll('.start-progress-label')).map(label => label.textContent)).toContain('Trance');
     await click('.start-progress-step', 'Extras');
     expect(el().querySelectorAll('.start-green-steel').length).toBe(4);
+  });
+
+  it('lets a hybrid tick several roles, and asks what each of them needs', async () => {
+    await click('.start-guided');
+    await click('.start-role-melee');
+    await click('.start-role-caster');
+    expect(el().querySelectorAll('.start-choice[aria-checked="true"]').length).toBe(2);
+
+    await click('.start-progress-step', 'Weapons');
+    expect(Array.from(el().querySelectorAll('.start-family-toggle')).map(toggle => toggle.textContent?.trim()))
+      .toEqual(['One-handed', 'Two-handed', 'Exotic']);
+    await click('.start-progress-step', 'Stats');
+    expect(el().textContent).toContain('Spell power');
+    expect(el().textContent).toContain('Tactics');
+    await click('.start-progress-step', 'Summary');
+    expect(el().querySelector('.start-summary')?.textContent).toContain('Melee + Caster');
+
+    await click('.start-plan');
+    const tracked = decodedUrl()['tracked'] as string[];
+    expect(tracked).toEqual(expect.arrayContaining(['Melee Power', 'Spellcraft', 'Strength', 'Legendary Dust']));
   });
 
   describe('editing a build', () => {
@@ -435,6 +452,8 @@ describe('StartFlowComponent', () => {
       expect(el().querySelectorAll('.start-progress-step.done').length).toBeGreaterThan(3);
       expect(bootsWorn()).toBe(boots);
 
+      // From melee to ranged: untick one, tick the other.
+      await click('.start-role-melee');
       await click('.start-role-ranged');
       await click('.start-progress-step', 'Summary');
       expect(el().querySelector('.start-plan')?.textContent?.trim()).toBe('Update build');
@@ -461,7 +480,7 @@ describe('StartFlowComponent', () => {
       expect(TestBed.inject(Router).url.startsWith('/start')).toBe(false);
     });
 
-    it('opens a build no role fits on "something else", so Next isn\'t blocked', async () => {
+    it('opens a build no role fits with no role ticked, every question open', async () => {
       await harness.navigateByUrl('/');
       TestBed.inject(QueryParamsService).applyDecodedBuildParams({});
       TestBed.inject(AffixPackagesService).addPackage('Basic');
@@ -469,8 +488,8 @@ describe('StartFlowComponent', () => {
       await TestBed.inject(NewBuildService).editBuild();
       await settle();
 
-      expect(el().querySelector('.start-role-other')?.getAttribute('aria-checked')).toBe('true');
-      expect(el().querySelector<HTMLButtonElement>('.start-next')!.disabled).toBe(false);
+      expect(el().querySelectorAll('.start-choice[aria-checked="true"]').length).toBe(0);
+      expect(Array.from(el().querySelectorAll('.start-progress-label')).map(label => label.textContent)).toContain('Trance');
     });
 
     it('cancels from Back on the first step', async () => {

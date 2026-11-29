@@ -17,8 +17,8 @@ import { PackChecklistModel } from '../filters/pack-checklist-model';
 import { GameDataService } from '../gear/game-data.service';
 import { GearDbService } from '../gear/gear-db.service';
 import {
-  BODY_ARMOR_TYPES, DOCENT_TYPE, ItemTypeFamily, MELEE_WEAPON_FAMILIES, MELEE_WEAPON_TYPES, OFFHAND_FAMILIES,
-  RANGED_WEAPON_FAMILIES, RANGED_WEAPON_TYPES, ALL_WEAPON_TYPES
+  BODY_ARMOR_TYPES, DOCENT_TYPE, ItemTypeFamily, MELEE_WEAPON_FAMILIES, OFFHAND_FAMILIES, RANGED_WEAPON_FAMILIES,
+  ALL_WEAPON_TYPES
 } from '../gear/item-type-groups';
 import { RankedArtifact, rankArtifacts } from '../planner/artifact-ranking';
 import { EquippedService } from '../planner/equipped.service';
@@ -26,7 +26,8 @@ import { FiltersService } from '../planner/filters.service';
 import { AuthService } from '../shared/auth.service';
 import {
   ATTRIBUTES, BuildRole, LEVELLING_RANGE, NewBuildAnswers, SPELL_SCHOOLS, TACTICS, TranceChoice,
-  emptyAnswers, greenSteelAffix, greenSteelChoices, isTwoHandedOnly, levelRangeOf, tranceDeadlyFor, withRole
+  casts, defaultWeapons, emptyAnswers, fights, greenSteelAffix, greenSteelChoices, isTwoHandedOnly, levelRangeOf,
+  tranceDeadlyFor, usesTactics, withRoles
 } from './new-build-plan';
 import { NewBuildService } from './new-build.service';
 import { startNewBuild } from './start-new-build';
@@ -46,7 +47,8 @@ const STEP_LABELS: Record<StartStep, string> = {
 };
 
 const ALL_STEPS = Object.keys(STEP_LABELS) as StartStep[];
-/** "Something else" picks from every weapon: melee and ranged families, the exotics told apart. */
+const ROLE_NAMES: Record<BuildRole, string> = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', healer: 'Healer' };
+/** Melee and ranged together, or no role ticked: every weapon family, the exotics told apart. */
 const ALL_WEAPON_FAMILIES: ItemTypeFamily[] = [
   ...MELEE_WEAPON_FAMILIES.map(family => family.label === 'Exotic' ? { ...family, label: 'Exotic melee' } : family),
   ...RANGED_WEAPON_FAMILIES.map(family => family.label === 'Exotic' ? { ...family, label: 'Exotic ranged' } : family)
@@ -81,6 +83,12 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   readonly schools = SPELL_SCHOOLS;
   readonly tactics = TACTICS;
   readonly damageBoosts = DAMAGE_BOOSTS;
+  readonly roleCards: ReadonlyArray<{ role: BuildRole; name: string; icon: string; description: string }> = [
+    { role: 'melee', name: 'Melee', icon: 'fa-khanda', description: 'Fights up close' },
+    { role: 'ranged', name: 'Ranged', icon: 'fa-bullseye', description: 'Bows, crossbows, thrown' },
+    { role: 'caster', name: 'Caster', icon: 'fa-fire', description: 'Damage and crowd control' },
+    { role: 'healer', name: 'Healer', icon: 'fa-heart-pulse', description: 'Healing spell power' }
+  ];
   /**
    * How the suggestion drawer shows an item. Declared in the eager AppModule, so it's
    * rendered with ngComponentOutlet rather than imported here.
@@ -224,7 +232,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   }
 
   stepLabel(step: StartStep): string {
-    return step === 'weapons' && this.answers.role === 'caster' ? 'Offhand' : this.labels[step];
+    return step === 'weapons' && !this.isMartial ? 'Offhand' : this.labels[step];
   }
 
   get stepIndex(): number {
@@ -304,30 +312,29 @@ export class StartFlowComponent implements OnInit, OnDestroy {
 
   // Role and level
 
-  /** Fights with weapons: melee, ranged, or "something else", which is asked everything. */
+  /** Asked about weapons, a trance and damage boosts: a melee or ranged role ticked, or none. */
   get isMartial(): boolean {
-    return this.answers.role === 'melee' || this.answers.role === 'ranged' || this.answers.role === 'other';
+    return fights(this.answers.roles);
   }
 
-  /** Casts: a caster, or "something else". */
+  /** Asked about spell power and schools: a caster or healer ticked, or none. */
   get casts(): boolean {
-    return this.answers.role === 'caster' || this.answers.role === 'other';
+    return casts(this.answers.roles);
   }
 
-  /** Uses tactics: melee, or "something else". */
+  /** Asked about tactics: melee ticked, or none. */
   get usesTactics(): boolean {
-    return this.answers.role === 'melee' || this.answers.role === 'other';
+    return usesTactics(this.answers.roles);
   }
 
-  get isHealer(): boolean {
-    return this.answers.role === 'caster' && this.answers.spellpowers.includes('Healing');
+  hasRole(role: BuildRole): boolean {
+    return this.answers.roles.includes(role);
   }
 
-  chooseRole(role: BuildRole, healer = false): void {
-    if (this.answers.role === role && this.isHealer === healer) {
-      return;
-    }
-    this.update(withRole(this.answers, role, healer));
+  /** Ticks or unticks a role: a hybrid ticks several. */
+  toggleRole(role: BuildRole): void {
+    const roles = this.answers.roles;
+    this.update(withRoles(this.answers, roles.includes(role) ? roles.filter(r => r !== role) : [...roles, role]));
   }
 
   setTrapping(trapping: boolean): void {
@@ -433,21 +440,13 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   // Weapons and offhand
 
   get weaponFamilies(): ItemTypeFamily[] {
-    switch (this.answers.role) {
-      case 'melee':
-        return MELEE_WEAPON_FAMILIES;
-      case 'ranged':
-        return RANGED_WEAPON_FAMILIES;
-      case 'other':
-        return ALL_WEAPON_FAMILIES;
-      default:
-        return [];
-    }
+    const melee = this.hasRole('melee');
+    const ranged = this.hasRole('ranged');
+    return melee && !ranged ? MELEE_WEAPON_FAMILIES : ranged && !melee ? RANGED_WEAPON_FAMILIES : ALL_WEAPON_FAMILIES;
   }
 
   private get allowedWeapons(): string[] {
-    return this.answers.weaponTypes ?? (this.answers.role === 'ranged' ? RANGED_WEAPON_TYPES
-      : this.answers.role === 'other' ? ALL_WEAPON_TYPES : MELEE_WEAPON_TYPES);
+    return this.answers.weaponTypes ?? defaultWeapons(this.answers.roles) ?? ALL_WEAPON_TYPES;
   }
 
   isWeaponAllowed(type: string): boolean {
@@ -555,7 +554,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   // Extras
 
   get greenSteelChoices(): string[] {
-    return greenSteelChoices(this.answers.role);
+    return greenSteelChoices(this.answers.roles);
   }
 
   setGreenSteel(element: string | null): void {
@@ -630,9 +629,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   get summaryRows(): Array<{ step: StartStep; label: string; value: string }> {
     const a = this.answers;
     const rows: Array<{ step: StartStep; label: string; value: string }> = [];
-    const role = a.role === null ? 'Not set'
-      : a.role === 'caster' ? (this.isHealer ? 'Healer' : 'Caster')
-        : a.role === 'melee' ? 'Melee' : a.role === 'ranged' ? 'Ranged' : 'Something else';
+    const role = a.roles.length ? a.roles.map(r => ROLE_NAMES[r]).join(' + ') : 'Your own mix';
     rows.push({ step: 'role', label: 'Role', value: `${role}${a.trapping ? ', with trapping' : ''}` });
     rows.push({ step: 'role', label: 'Levels', value: `${this.levelRange[0]}-${this.levelRange[1]}` });
     rows.push({ step: 'sources', label: 'Raid items', value: a.showRaid ? 'Shown' : 'Hidden' });
@@ -642,7 +639,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
       value: a.hiddenPacks.length ? `${this.shownPackCount} of ${this.packs.options.length} packs` : 'Every pack'
     });
     if (this.isMartial) {
-      rows.push({ step: 'weapons', label: 'Weapons', value: a.weaponTypes === null ? (a.role === 'other' ? 'Any' : `Any ${a.role}`) : listOrNone(a.weaponTypes) });
+      rows.push({ step: 'weapons', label: 'Weapons', value: a.weaponTypes === null ? 'Any' : listOrNone(a.weaponTypes) });
     }
     const offhand = this.twoHandedOnly ? 'None (two-handed)'
       : a.offhandTypes === null ? 'Any' : a.offhandTypes.length ? a.offhandTypes.join(', ') : 'Second weapon';

@@ -1,7 +1,7 @@
 import { DOCENT_TYPE, MELEE_WEAPON_TYPES, OFFHAND_TYPES, RANGED_WEAPON_TYPES } from '../gear/item-type-groups';
 import {
   ATTRIBUTES, LEVELLING_RANGE, NewBuildAnswers, PlanContext, emptyAnswers, greenSteelChoices, planFromAnswers, tranceDeadlyFor,
-  withRole
+  withRoles
 } from './new-build-plan';
 
 const context: PlanContext = {
@@ -47,7 +47,7 @@ describe('planFromAnswers', () => {
   });
 
   it('gives a melee build its package, Strength, Dust and a universal trance, and hides ranged weapons', () => {
-    const plan = planFromAnswers(withRole(answers(), 'melee'), context);
+    const plan = planFromAnswers(withRoles(answers(), ['melee']), context);
 
     expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Melee Power', 'Deadly', 'Strength', 'Legendary Dust']);
     expect(plan.externals).toEqual([{ affixName: 'Deadly', bonusType: 'Insight', value: 18 }]);
@@ -60,7 +60,7 @@ describe('planFromAnswers', () => {
   });
 
   it('narrows a ranged build to the weapon types picked', () => {
-    const plan = planFromAnswers({ ...withRole(answers(), 'ranged'), weaponTypes: ['Long Bows'] }, context);
+    const plan = planFromAnswers({ ...withRoles(answers(), ['ranged']), weaponTypes: ['Long Bows'] }, context);
 
     expect(plan.tracked).toContain('Dexterity');
     expect(plan.hiddenTypes.has('Long Bows')).toBe(false);
@@ -69,7 +69,7 @@ describe('planFromAnswers', () => {
   });
 
   it('never filters a caster\'s weapons, only the offhand picked', () => {
-    const plan = planFromAnswers({ ...withRole(answers(), 'caster'), offhandTypes: ['Orbs'], weaponTypes: ['Long Bows'] }, context);
+    const plan = planFromAnswers({ ...withRoles(answers(), ['caster']), offhandTypes: ['Orbs'], weaponTypes: ['Long Bows'] }, context);
 
     expect(plan.hiddenTypes.has('Long Swords')).toBe(false);
     expect(plan.hiddenTypes.has('Orbs')).toBe(false);
@@ -78,7 +78,7 @@ describe('planFromAnswers', () => {
   });
 
   it('leaves the offhand alone for a build of two-handers only, whose off hand is empty anyway', () => {
-    const plan = planFromAnswers({ ...withRole(answers(), 'melee'), weaponTypes: ['Great Swords'], offhandTypes: ['Orbs'] }, context);
+    const plan = planFromAnswers({ ...withRoles(answers(), ['melee']), weaponTypes: ['Great Swords'], offhandTypes: ['Orbs'] }, context);
 
     for (const type of OFFHAND_TYPES) {
       expect(plan.hiddenTypes.has(type)).toBe(false);
@@ -86,7 +86,7 @@ describe('planFromAnswers', () => {
   });
 
   it('hides every shield, orb and rune arm for a second weapon', () => {
-    const plan = planFromAnswers({ ...withRole(answers(), 'melee'), offhandTypes: [] }, context);
+    const plan = planFromAnswers({ ...withRoles(answers(), ['melee']), offhandTypes: [] }, context);
 
     for (const type of OFFHAND_TYPES) {
       expect(plan.hiddenTypes.has(type)).toBe(true);
@@ -104,7 +104,7 @@ describe('planFromAnswers', () => {
   });
 
   it('tracks a caster\'s spell powers and schools, and a healer starts on Healing and Wisdom', () => {
-    const healer = withRole(answers(), 'caster', true);
+    const healer = withRoles(answers(), ['healer']);
     const plan = planFromAnswers({ ...healer, schools: ['Necromancy'] }, context);
 
     expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Spellcraft', 'Devotion', 'Necromancy Focus', 'Wisdom', 'Legendary Ash']);
@@ -112,7 +112,7 @@ describe('planFromAnswers', () => {
 
   it('tracks the Green Steel effect, damage boosts and tactics picked', () => {
     const plan = planFromAnswers({
-      ...withRole(answers(), 'melee'),
+      ...withRoles(answers(), ['melee']),
       greenSteel: 'Dust',
       damageBoosts: ['Dripping with Magma'],
       tactics: ['Stunning']
@@ -122,8 +122,8 @@ describe('planFromAnswers', () => {
   });
 
   it('drops what belongs to another role', () => {
-    const wasMelee = { ...withRole(answers(), 'melee'), tactics: ['Stunning'], damageBoosts: ['Relentless Fury'] };
-    const plan = planFromAnswers({ ...wasMelee, role: 'caster' }, context);
+    const wasMelee = { ...withRoles(answers(), ['melee']), tactics: ['Stunning'], damageBoosts: ['Relentless Fury'] };
+    const plan = planFromAnswers({ ...wasMelee, roles: ['caster'] }, context);
 
     expect(plan.tracked).not.toContain('Stunning');
     expect(plan.tracked).not.toContain('Relentless Fury');
@@ -131,14 +131,14 @@ describe('planFromAnswers', () => {
   });
 
   it('marks the tactics as covered for any trance, and Insight Accuracy too for a class trance', () => {
-    const universal = planFromAnswers({ ...withRole(answers(), 'melee'), tactics: ['Stunning'] }, context);
+    const universal = planFromAnswers({ ...withRoles(answers(), ['melee']), tactics: ['Stunning'] }, context);
     expect(universal.externals).toEqual([
       { affixName: 'Deadly', bonusType: 'Insight', value: 18 },
       { affixName: 'Stunning', bonusType: 'Insight', value: null }
     ]);
 
     const plan = planFromAnswers({
-      ...withRole(answers(), 'melee'), trance: 'class', tactics: ['Stunning', 'Vertigo']
+      ...withRoles(answers(), ['melee']), trance: 'class', tactics: ['Stunning', 'Vertigo']
     }, context);
 
     expect(plan.externals).toEqual([
@@ -150,7 +150,7 @@ describe('planFromAnswers', () => {
   });
 
   it('adds no trance entry for "none"', () => {
-    expect(planFromAnswers({ ...withRole(answers(), 'ranged'), trance: 'none' }, context).externals).toEqual([]);
+    expect(planFromAnswers({ ...withRoles(answers(), ['ranged']), trance: 'none' }, context).externals).toEqual([]);
   });
 });
 
@@ -160,8 +160,9 @@ describe('new build choices', () => {
   });
 
   it('offers Ash instead of Dust to casters', () => {
-    expect(greenSteelChoices('melee')).toEqual(['Dust', 'Ooze', 'Vacuum']);
-    expect(greenSteelChoices('caster')).toEqual(['Ash', 'Ooze', 'Vacuum']);
+    expect(greenSteelChoices(['melee'])).toEqual(['Dust', 'Ooze', 'Vacuum']);
+    expect(greenSteelChoices(['caster'])).toEqual(['Ash', 'Ooze', 'Vacuum']);
+    expect(greenSteelChoices(['melee', 'caster'])).toEqual(['Dust', 'Ash', 'Ooze', 'Vacuum']);
   });
 
   it('estimates a trance\'s Insight Deadly as half again the best Competence Deadly, or 10 with none', () => {
@@ -170,31 +171,32 @@ describe('new build choices', () => {
   });
 
   it('starts melee and ranged on Dust, casters on Ash', () => {
-    expect(withRole(answers(), 'melee').greenSteel).toBe('Dust');
-    expect(withRole(answers(), 'ranged').greenSteel).toBe('Dust');
-    expect(withRole(answers(), 'caster').greenSteel).toBe('Ash');
-    expect(withRole(answers(), 'caster', true).greenSteel).toBe('Ash');
+    expect(withRoles(answers(), ['melee']).greenSteel).toBe('Dust');
+    expect(withRoles(answers(), ['ranged']).greenSteel).toBe('Dust');
+    expect(withRoles(answers(), ['caster']).greenSteel).toBe('Ash');
+    expect(withRoles(answers(), ['healer']).greenSteel).toBe('Ash');
   });
 
-  it('keeps the level, armor and trapping on a change of role, and resets the rest', () => {
+  it('keeps the level, armor, trapping and a Green Steel effect still on offer on a change of role, and resets the rest', () => {
     const before = {
-      ...withRole(answers({ trapping: true, armorTypes: ['Light armor'], level: [10, 20], showRaid: false, hiddenPacks: ['Tomb of Annihilation'] }), 'melee'),
+      ...withRoles(answers({ trapping: true, armorTypes: ['Light armor'], level: [10, 20], showRaid: false, hiddenPacks: ['Tomb of Annihilation'] }), ['melee']),
       greenSteel: 'Ooze'
     };
-    const after = withRole(before, 'ranged');
+    const after = withRoles(before, ['ranged']);
 
     expect(after.trapping).toBe(true);
     expect(after.armorTypes).toEqual(['Light armor']);
     expect(after.level).toEqual([10, 20]);
     expect(after.showRaid).toBe(false);
     expect(after.hiddenPacks).toEqual(['Tomb of Annihilation']);
-    expect(after.greenSteel).toBe('Dust');
+    // Still on offer, so the choice stays; Strength went with Melee.
+    expect(after.greenSteel).toBe('Ooze');
     expect(after.abilities).toEqual(['Dexterity']);
   });
 
-  it('gives "something else" no package and every question: spell power, tactics, trance, any weapon', () => {
+  it('gives a build with no role ticked no package and every question: spell power, tactics, trance, any weapon', () => {
     const answers = {
-      ...withRole(emptyAnswers(), 'other'), spellpowers: ['Fire'], schools: ['Evocation'], tactics: ['Stunning'],
+      ...withRoles(emptyAnswers(), []), spellpowers: ['Fire'], schools: ['Evocation'], tactics: ['Stunning'],
       damageBoosts: ['Relentless Fury'], trance: 'universal' as const
     };
     const plan = planFromAnswers(answers, context);
@@ -202,11 +204,43 @@ describe('new build choices', () => {
     expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Combustion', 'Evocation Focus', 'Stunning', 'Relentless Fury']);
     expect(plan.hiddenTypes.size).toBe(0);
     expect(plan.externals.map(external => external.affixName)).toEqual(['Deadly', 'Stunning']);
-    expect(withRole(emptyAnswers(), 'other').greenSteel).toBeNull();
-    expect(greenSteelChoices('other')).toEqual(['Dust', 'Ash', 'Ooze', 'Vacuum']);
+    expect(withRoles(emptyAnswers(), []).greenSteel).toBeNull();
+    expect(greenSteelChoices([])).toEqual(['Dust', 'Ash', 'Ooze', 'Vacuum']);
 
     const swords = planFromAnswers({ ...answers, weaponTypes: ['Long Swords'] }, context);
     expect(swords.hiddenTypes.has('Long Bows')).toBe(true);
     expect(swords.hiddenTypes.has('Long Swords')).toBe(false);
+  });
+
+  it('combines the roles a hybrid ticks: their packages, abilities and weapons, and questions', () => {
+    const hybrid = withRoles(withRoles(answers(), ['melee']), ['melee', 'caster']);
+    const plan = planFromAnswers({ ...hybrid, spellpowers: ['Fire'], tactics: ['Stunning'] }, context);
+
+    expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Melee Power', 'Deadly', 'Spellcraft', 'Combustion', 'Stunning', 'Strength',
+      'Legendary Dust']);
+    expect(plan.hiddenTypes.has('Long Bows')).toBe(true);
+    expect(plan.hiddenTypes.has('Long Swords')).toBe(false);
+    expect(hybrid.trance).toBe('universal');
+
+    const archerHealer = withRoles(answers(), ['ranged', 'healer']);
+    expect(archerHealer.abilities).toEqual(['Dexterity', 'Wisdom']);
+    expect(archerHealer.spellpowers).toEqual(['Healing']);
+    for (const type of [...MELEE_WEAPON_TYPES, ...RANGED_WEAPON_TYPES]) {
+      expect(planFromAnswers(withRoles(answers(), ['melee', 'ranged']), context).hiddenTypes.has(type)).toBe(false);
+    }
+  });
+
+  it('takes back only what an unticked role brought', () => {
+    const both = { ...withRoles(answers(), ['melee', 'healer']), abilities: ['Strength', 'Wisdom', 'Charisma'], tactics: ['Stunning'] };
+
+    const healerOnly = withRoles(both, ['healer']);
+    expect(healerOnly.abilities).toEqual(['Wisdom', 'Charisma']);
+    expect(healerOnly.tactics).toEqual([]);
+    expect(healerOnly.trance).toBe('none');
+    expect(healerOnly.greenSteel).toBe('Ash');
+
+    const meleeOnly = withRoles(both, ['melee']);
+    expect(meleeOnly.spellpowers).toEqual([]);
+    expect(meleeOnly.abilities).toEqual(['Strength', 'Charisma']);
   });
 });

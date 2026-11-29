@@ -83,32 +83,15 @@
       @switch (step) {
         @case ('role') {
           <h2>What does this build do?</h2>
-          <div class="start-choice-grid" role="radiogroup" aria-label="Role">
-            <button type="button" class="start-choice start-role-melee" role="radio"
-              [attr.aria-checked]="answers.role === 'melee'" (click)="chooseRole('melee')">
-              <span class="start-choice-title"><span class="fas fa-khanda" aria-hidden="true"></span><strong>Melee</strong></span>
-              <span>Fights up close</span>
-            </button>
-            <button type="button" class="start-choice start-role-ranged" role="radio"
-              [attr.aria-checked]="answers.role === 'ranged'" (click)="chooseRole('ranged')">
-              <span class="start-choice-title"><span class="fas fa-bullseye" aria-hidden="true"></span><strong>Ranged</strong></span>
-              <span>Bows, crossbows, thrown</span>
-            </button>
-            <button type="button" class="start-choice start-role-caster" role="radio"
-              [attr.aria-checked]="answers.role === 'caster' && !isHealer" (click)="chooseRole('caster')">
-              <span class="start-choice-title"><span class="fas fa-fire" aria-hidden="true"></span><strong>Caster</strong></span>
-              <span>Damage and crowd control</span>
-            </button>
-            <button type="button" class="start-choice start-role-healer" role="radio"
-              [attr.aria-checked]="isHealer" (click)="chooseRole('caster', true)">
-              <span class="start-choice-title"><span class="fas fa-heart-pulse" aria-hidden="true"></span><strong>Healer</strong></span>
-              <span>Healing spell power</span>
-            </button>
-            <button type="button" class="start-choice start-role-other" role="radio"
-              [attr.aria-checked]="answers.role === 'other'" (click)="chooseRole('other')">
-              <span class="start-choice-title"><span class="fas fa-shuffle" aria-hidden="true"></span><strong>Something else</strong></span>
-              <span>A hybrid, or your own mix</span>
-            </button>
+          <p class="start-hint">Tick all that fit: a hybrid ticks several. None ticked, and you answer every question yourself.</p>
+          <div class="start-choice-grid" role="group" aria-label="Roles">
+            @for (card of roleCards; track card.role) {
+              <button type="button" class="start-choice start-role-{{card.role}}" role="checkbox"
+                [attr.aria-checked]="hasRole(card.role)" (click)="toggleRole(card.role)">
+                <span class="start-choice-title"><span class="fas {{card.icon}}" aria-hidden="true"></span><strong>{{card.name}}</strong></span>
+                <span>{{card.description}}</span>
+              </button>
+            }
           </div>
           <label class="start-check">
             <input type="checkbox" [checked]="answers.trapping" (change)="setTrapping($any($event.target).checked)">
@@ -364,7 +347,7 @@
       @if (step === 'summary') {
         <button type="button" class="start-primary start-plan" (click)="startPlanning()">{{editing ? 'Update build' : 'Start planning'}}</button>
       } @else {
-        <button type="button" class="start-primary start-next" [disabled]="step === 'role' && !answers.role" (click)="next()">Next</button>
+        <button type="button" class="start-primary start-next" (click)="next()">Next</button>
       }
     </footer>
   </main>

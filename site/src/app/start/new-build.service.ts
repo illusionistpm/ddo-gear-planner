@@ -138,7 +138,8 @@ export class NewBuildService {
       hiddenPacks: filters.hiddenPacks,
       hiddenTypes: filters.hiddenItemTypes,
       externals: this.equipped.getExternalAffixesSnapshot(),
-      artifact: artifact ? { name: artifact.name, slot: artifact.slot } : null
+      artifact: artifact ? { name: artifact.name, slot: artifact.slot } : null,
+      hasFocus: !this.affixPackages.needsStart(this.equipped.getImportantAffixes())
     };
   }
 

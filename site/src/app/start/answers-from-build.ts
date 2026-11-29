@@ -18,6 +18,8 @@ export interface BuildState {
   externals: ReadonlyArray<ExternalAffixEntry>;
   /** The minor artifact equipped, if any. */
   artifact: { name: string; slot: string } | null;
+  /** Goals beyond Basic (AffixPackagesService.needsStart is false): a build with none has no role yet. */
+  hasFocus: boolean;
 }
 
 /** The steps a build being edited has, in effect, been through: all of them. */
@@ -33,9 +35,12 @@ export function answersFromBuild(build: BuildState, context: PlanContext): NewBu
     const list = Array.from(affixes ?? []);
     return list.length > 0 && list.every(affix => build.tracked.has(affix));
   };
+  // A build with goals no role fits is "something else", where every question is open; one
+  // with no goals beyond Basic has no role yet, for the setup to ask.
   const role: BuildRole | null = has(context.packages.get('Melee')) ? 'melee'
     : has(context.packages.get('Ranged')) ? 'ranged'
-      : has(context.packages.get('Caster')) ? 'caster' : null;
+      : has(context.packages.get('Caster')) ? 'caster'
+        : build.hasFocus ? 'other' : null;
 
   const answers = emptyAnswers();
   answers.role = role;
@@ -47,7 +52,8 @@ export function answersFromBuild(build: BuildState, context: PlanContext): NewBu
   answers.hiddenPacks = Array.from(build.hiddenPacks);
 
   const shown = (types: ReadonlyArray<string>) => types.filter(type => !build.hiddenTypes.has(type));
-  const roleWeapons = role === 'melee' ? MELEE_WEAPON_TYPES : role === 'ranged' ? RANGED_WEAPON_TYPES : null;
+  const roleWeapons = role === 'melee' ? MELEE_WEAPON_TYPES : role === 'ranged' ? RANGED_WEAPON_TYPES
+    : role === 'other' ? ALL_WEAPON_TYPES : null;
   if (roleWeapons) {
     const allowed = shown(ALL_WEAPON_TYPES);
     const isRoleDefault = allowed.length === roleWeapons.length && roleWeapons.every(type => allowed.includes(type));
@@ -59,18 +65,18 @@ export function answersFromBuild(build: BuildState, context: PlanContext): NewBu
   answers.armorTypes = armor.length === ARMOR_TYPES.length ? null : armor;
 
   answers.abilities = ATTRIBUTES.filter(ability => build.tracked.has(ability));
-  if (role === 'caster') {
+  if (role === 'caster' || role === 'other') {
     answers.spellpowers = Array.from(context.spellpowerPackages.keys())
       .filter(power => has(context.spellpowerPackages.get(power)));
     answers.schools = SPELL_SCHOOLS.filter(school => build.tracked.has(`${school} Focus`));
   }
-  if (role === 'melee') {
+  if (role === 'melee' || role === 'other') {
     answers.tactics = TACTICS.filter(tactic => build.tracked.has(tactic));
   }
-  if (role === 'melee' || role === 'ranged') {
+  if (role !== 'caster' && role !== null) {
     answers.damageBoosts = DAMAGE_BOOSTS.filter(boost => build.tracked.has(boost));
   }
-  const elements = [...greenSteelChoices(role), ...greenSteelChoices(role === 'caster' ? 'melee' : 'caster')];
+  const elements = greenSteelChoices('other');
   answers.greenSteel = elements.find(element => build.tracked.has(greenSteelAffix(element))) ?? null;
 
   // A trance is an Insight Deadly from outside gear, whatever it was called; a class trance

@@ -393,6 +393,21 @@ describe('StartFlowComponent', () => {
     });
   });
 
+  it('asks "something else" every question: all weapons, spell power, tactics and a trance', async () => {
+    await click('.start-guided');
+    await click('.start-role-other');
+
+    await click('.start-progress-step', 'Weapons');
+    expect(Array.from(el().querySelectorAll('.start-family-toggle')).map(toggle => toggle.textContent?.trim()))
+      .toEqual(['One-handed', 'Two-handed', 'Exotic melee', 'Bows', 'Crossbows', 'Thrown', 'Exotic ranged']);
+    await click('.start-progress-step', 'Stats');
+    expect(el().textContent).toContain('Spell power');
+    expect(el().textContent).toContain('Tactics');
+    expect(Array.from(el().querySelectorAll('.start-progress-label')).map(label => label.textContent)).toContain('Trance');
+    await click('.start-progress-step', 'Extras');
+    expect(el().querySelectorAll('.start-green-steel').length).toBe(4);
+  });
+
   describe('editing a build', () => {
     async function openMeleeBuildInSetup(): Promise<string> {
       await harness.navigateByUrl('/');
@@ -444,6 +459,18 @@ describe('StartFlowComponent', () => {
       expect(tracked.has('Ranged Power')).toBe(false);
       expect(bootsWorn()).toBe(boots);
       expect(TestBed.inject(Router).url.startsWith('/start')).toBe(false);
+    });
+
+    it('opens a build no role fits on "something else", so Next isn\'t blocked', async () => {
+      await harness.navigateByUrl('/');
+      TestBed.inject(QueryParamsService).applyDecodedBuildParams({});
+      TestBed.inject(AffixPackagesService).addPackage('Basic');
+      TestBed.inject(EquippedService).addImportantAffixes(['Melee Power', 'Spellcraft', 'Charisma']);
+      await TestBed.inject(NewBuildService).editBuild();
+      await settle();
+
+      expect(el().querySelector('.start-role-other')?.getAttribute('aria-checked')).toBe('true');
+      expect(el().querySelector<HTMLButtonElement>('.start-next')!.disabled).toBe(false);
     });
 
     it('cancels from Back on the first step', async () => {

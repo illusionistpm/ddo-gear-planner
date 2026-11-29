@@ -4,6 +4,8 @@ import { NEW_BUILD_URL } from '../build/build-route';
 
 /** Where the guided setup keeps its answers (NewBuildService): per tab, for a reload or Back from the planner. */
 export const NEW_BUILD_ANSWERS_KEY = 'ddo-gear-planner-new-build-answers';
+/** Where it keeps what an edit of an existing build needs (NewBuildService.editBuild). */
+export const BUILD_EDIT_KEY = 'ddo-gear-planner-build-edit';
 
 /**
  * Opens the guided setup for a new build, from scratch: the last setup's answers are
@@ -14,6 +16,7 @@ export const NEW_BUILD_ANSWERS_KEY = 'ddo-gear-planner-new-build-answers';
 export function startNewBuild(router: Router): Promise<boolean> {
   try {
     sessionStorage.removeItem(NEW_BUILD_ANSWERS_KEY);
+    sessionStorage.removeItem(BUILD_EDIT_KEY);
   } catch {
     // Nothing kept, so nothing to forget.
   }

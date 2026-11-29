@@ -17,147 +17,42 @@
   </header>
 
   <section class="affix-builder">
-    <section *ngIf="onboardingActive" class="affix-intro-panel instruction-callout-panel" [class.onboarding-instruction-panel]="hasOnboardingStep()">
-      <div *ngIf="hasOnboardingStep()" class="onboarding-step-label">Next step</div>
-      <ng-container *ngIf="shouldShowSpellpowerHint(); else equipmentStepIntro">
-        <h2>Pick your spell power</h2>
-        <p>Choose the spell powers your spells use - Fire, Healing and the rest - so the planner tracks the lore, power and intensity that go with it.</p>
-      </ng-container>
-      <ng-template #equipmentStepIntro>
-      <ng-container *ngIf="shouldHighlightEquipmentStep(); else affixSetupIntro">
-        <h2>Your gear targets are ready</h2>
-        <p>Choose gear when you're ready. The <strong>Build goals</strong> bar at the top of this panel brings this back any time.</p>
-      </ng-container>
-      </ng-template>
-      <ng-template #affixSetupIntro>
-        <ng-container *ngIf="shouldShowAdditionalPackageHint(); else basicAffixSetupIntro">
+    @if (onboardingActive) {
+      <section class="affix-intro-panel instruction-callout-panel onboarding-instruction-panel">
+        <div class="onboarding-step-label">Next step</div>
+        @if (needsStart) {
           <h2>What is this build for?</h2>
-          <p>Basic is already on: Constitution plus the defenses and utility most builds want. Add the focus (or focuses) that fit how this character plays.</p>
-        </ng-container>
-      </ng-template>
-      <ng-template #basicAffixSetupIntro>
-        <ng-container *ngIf="shouldShowBasicPackageHint(); else savedAffixSetupIntro">
-          <h2>Start by choosing your build goals</h2>
-          <p>Pick the highlighted Basic package first. It adds common defenses and utility that most builds want tracked.</p>
-        </ng-container>
-      </ng-template>
-      <ng-template #savedAffixSetupIntro>
-        <ng-container *ngIf="savedSet.size; else emptyAffixSetupIntro">
+          <p>Answer a few questions - role, stats, trance - to set its goals, or search for any affix below.</p>
+        } @else {
           <h2>Your gear targets are ready</h2>
           <p>Choose gear when you're ready. The <strong>Build goals</strong> bar at the top of this panel brings this back any time.</p>
-        </ng-container>
-      </ng-template>
-      <ng-template #emptyAffixSetupIntro>
-        <h2>Start by choosing your build goals</h2>
-        <p>Pick Basic, then the combat or role packages that fit your build. Once you have build goals, the planner tracks them while you compare gear.</p>
-      </ng-template>
-      <div *ngIf="hasOnboardingStep()" class="affix-intro-actions">
-        <!-- The way on from the editor, side by side or one view at a time. -->
-        <button *ngIf="canFinishStep()" type="button" class="onboarding-action-button affix-intro-choose-gear" (click)="done()">Choose gear <span aria-hidden="true">&rarr;</span></button>
-        <button type="button" class="onboarding-dismiss-button" (click)="dismissIntro()">Skip intro</button>
-      </div>
-    </section>
-
-    <section class="affix-panel">
-      <div class="affix-panel-header">
-        <h3>Build Packages</h3>
-      </div>
-      <div class="chip-grid">
-        @for (pkg of packageKeys; track pkg) {
-          <button type="button" class="affix-chip affix-package-chip"
-            [class.selected]="isPackageSelected(pkg)"
-            [class.affix-next-chip]="shouldHighlightStarterPackage(pkg)"
-            [attr.aria-pressed]="isPackageSelected(pkg)"
-            [title]="getPackageTooltip(pkg)"
-            (click)="addPackage(pkg)">
-            {{pkg}}
-          </button>
         }
-      </div>
-    </section>
-
-    @if (showTactics) {
-      <section class="affix-panel">
-        <div class="affix-panel-header">
-          <h3>Tactics</h3>
-        </div>
-        <div class="chip-grid">
-          @for (tactic of tactics; track tactic) {
-            <button type="button" class="affix-chip affix-selectable-chip"
-              [class.selected]="isTacticSelected(tactic)"
-              [attr.aria-pressed]="isTacticSelected(tactic)"
-              (click)="addTactic(tactic)">{{tactic}}</button>
+        <div class="affix-intro-actions">
+          @if (needsStart) {
+            <button type="button" class="onboarding-action-button affix-intro-setup" (click)="changeSetup()">
+              <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span> Guided setup
+            </button>
           }
+          <!-- The way on from the editor, side by side or one view at a time. -->
+          <button type="button" class="onboarding-action-button affix-intro-choose-gear" (click)="done()">Choose gear <span aria-hidden="true">&rarr;</span></button>
+          <button type="button" class="onboarding-dismiss-button" (click)="dismissIntro()">Skip intro</button>
         </div>
       </section>
     }
 
-    @if (showDamageBoosts) {
-      <section class="affix-panel">
+    <!-- The build's role, stats, trance and the rest: the guided setup, on this build as it stands. -->
+    @if (!onboardingActive || !needsStart) {
+      <section class="affix-panel affix-setup-panel" aria-labelledby="affixSetupHeading">
         <div class="affix-panel-header">
-          <h3>Other damage boosts</h3>
+          <h3 id="affixSetupHeading">Build setup</h3>
         </div>
-        <div class="chip-grid">
-          @for (boost of damageBoosts; track boost) {
-            <button type="button" class="affix-chip affix-selectable-chip affix-damage-boost-chip"
-              [class.selected]="isAttributeSelected(boost)"
-              [attr.aria-pressed]="isAttributeSelected(boost)"
-              (click)="toggleDamageBoost(boost)">{{boost}}</button>
-          }
-        </div>
+        <p class="affix-setup-text">Role, stats, trance, Green Steel and the gear this build can use.</p>
+        <button type="button" class="affix-setup-button" (click)="changeSetup()">
+          <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span> Change build setup
+        </button>
       </section>
     }
 
-    @if (showSpellpowers) {
-      <section class="affix-panel">
-        <div class="affix-panel-header">
-          <h3>Spell Power</h3>
-      </div>
-      <div class="chip-grid">
-        @for (spellpower of spellpowerPackageKeys; track spellpower) {
-            <button type="button" class="affix-chip affix-package-chip"
-              [class.selected]="isSpellpowerSelected(spellpower)"
-              [class.affix-next-chip]="shouldShowSpellpowerHint()"
-              [attr.aria-pressed]="isSpellpowerSelected(spellpower)"
-              [title]="getSpellpowerTooltip(spellpower)"
-              (click)="addSpellpower(spellpower)">{{spellpower}}</button>
-        }
-      </div>
-    </section>
-    }
-
-    @if (showSpellSchools) {
-      <section class="affix-panel">
-        <div class="affix-panel-header">
-          <h3>Spell Schools</h3>
-        </div>
-        <div class="chip-grid">
-          @for (spellSchool of spellSchools; track spellSchool) {
-            <button type="button" class="affix-chip affix-selectable-chip"
-              [class.selected]="isSpellSchoolSelected(spellSchool)"
-              [attr.aria-pressed]="isSpellSchoolSelected(spellSchool)"
-              (click)="addSpellSchool(spellSchool)">{{spellSchool}}</button>
-          }
-        </div>
-      </section>
-    }
-
-    <section class="affix-panel">
-      <div class="affix-panel-header">
-        <h3>Key Attributes</h3>
-      </div>
-      <div class="chip-grid">
-        @for (attr of attributes; track attr) {
-          <button type="button" class="affix-chip affix-selectable-chip"
-            [class.selected]="isAttributeSelected(attr)"
-            [attr.aria-pressed]="isAttributeSelected(attr)"
-            (click)="toggleAttribute(attr)">{{attr}}</button>
-        }
-      </div>
-    </section>
-
-    <!-- Last, after the shortcuts: once packages are picked, this is the
-         fine-tuning tool, so its panel is tinted to stand out from the chip groups. -->
     <section class="affix-panel affix-search-panel" aria-labelledby="affixSearchHeading">
       <div class="affix-panel-header">
         <h3 id="affixSearchHeading">Find an affix</h3>
@@ -177,7 +72,7 @@
             {{result.name}} is already tracked
           }
         } @else {
-          Packages add whole sets; search adds a single affix, like Doublestrike or Fire Absorption.
+          Adds a single goal, like Doublestrike or Fire Absorption. Remove one with its heart in the list below.
         }
       </p>
     </section>
@@ -187,7 +82,7 @@
        destructive Clear - kept small and away from the close in the corner. -->
   <footer class="affix-editor-footer">
     <!-- Out of the way during the intro, and asks first: it empties the whole list. -->
-    @if (savedSet.size && !hasOnboardingStep()) {
+    @if (savedSet.size && !onboardingActive) {
       <div class="affix-editor-clear">
         @if (confirmingClear) {
           <span class="affix-editor-clear-question" role="group" aria-label="Clear all build goals?">

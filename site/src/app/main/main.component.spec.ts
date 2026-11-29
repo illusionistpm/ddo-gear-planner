@@ -21,6 +21,7 @@ import { PlannerOnboardingService } from '../planner/planner-onboarding.service'
 import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { CloseRequestService } from '../shared/close-request.service';
 import { EditHistoryService } from '../build/edit-history.service';
+import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
 
 describe('MainComponent', () => {
@@ -91,10 +92,6 @@ describe('MainComponent', () => {
     return tab;
   };
 
-  const packageChip = (name: string) => Array.from(
-    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('#affixesPanel .affix-editor .affix-package-chip'))
-    .find(button => button.textContent?.trim().startsWith(name))!;
-
   it('opens an empty URL on the Basic package, on the Affixes view with the editor open, with nothing to save', () => {
     const equipped = TestBed.inject(EquippedService);
     const el: HTMLElement = fixture.nativeElement;
@@ -107,7 +104,7 @@ describe('MainComponent', () => {
     // Inline at the top of the panel, asking what the build is for - no overlay.
     expect(el.querySelector('#affixesPanel .tracked-affixes-content > app-affix-picker .affix-editor')).not.toBeNull();
     expect(el.querySelector('#affixesPanel .affix-editor')?.textContent).toContain('What is this build for?');
-    expect(packageChip('Melee').classList).toContain('affix-next-chip');
+    expect(el.querySelector('#affixesPanel .affix-editor .affix-intro-setup')?.textContent).toContain('Guided setup');
     // The editor is open in the goals bar's place, so there's no bar calling for attention.
     expect(el.querySelector('.goals-bar')).toBeNull();
   });
@@ -175,11 +172,11 @@ describe('MainComponent', () => {
     expect(editor.isOpen).toBe(false);
   });
 
-  it('adds a focus from the editor on top of Basic; the tracked list below updates and the prompt goes', () => {
+  it('adds a focus on top of Basic; the tracked list below updates and the prompt goes', () => {
     const el: HTMLElement = fixture.nativeElement;
     const equipped = TestBed.inject(EquippedService);
 
-    packageChip('Melee').click();
+    TestBed.inject(AffixPackagesService).addPackage('Melee');
     fixture.detectChanges();
 
     expect(equipped.getImportantAffixes().has('Dodge')).toBe(true);
@@ -188,12 +185,12 @@ describe('MainComponent', () => {
     expect(el.querySelector('.goals-bar.needs-attention')).toBeNull();
   });
 
-  it('shows the spell power step inline after Caster', () => {
-    packageChip('Caster').click();
-    fixture.detectChanges();
+  it('opens the guided setup on this build from the editor\'s intro', () => {
+    const editBuild = vi.spyOn(TestBed.inject(NewBuildService), 'editBuild').mockResolvedValue(true);
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('#affixesPanel .affix-editor')?.textContent)
-      .toContain('Pick your spell power');
+    ((fixture.nativeElement as HTMLElement).querySelector('#affixesPanel .affix-intro-setup') as HTMLButtonElement).click();
+
+    expect(editBuild).toHaveBeenCalled();
   });
 
   it('closes the editor from Choose gear, and the goals bar brings it back on the Affixes view', () => {

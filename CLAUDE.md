@@ -137,7 +137,11 @@ outside it pushes the whole build. The start page (`/start`, `start/`) sets a
 build up in the planner's services under `holdingUrl()` and reaches the URL
 only through `navigateToBuild()`. `startRedirectGuard` sends only the page
 *load* of a bare `/` to `/start`; the app's own navigations to `/` mean the
-planner, so "start a new build" must navigate to `NEW_BUILD_URL` itself.
+planner, so "start a new build" must go through `startNewBuild`, which also
+forgets the last setup's answers. The goals editor opens the same setup on the
+current build (`NewBuildService.editBuild`): it keeps the gear and the goals the
+answers can't express, and Cancel restores the build from a blob taken at the
+start.
 
 **`Craftable`'s selection strings travel in those URLs**: `"System: Option"`, or
 `"System (empty)"` for a system chosen with nothing in it yet. `craftable.spec.ts`

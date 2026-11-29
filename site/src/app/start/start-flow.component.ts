@@ -106,6 +106,8 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   showAllArtifacts = false;
 
   private setupStarted = false;
+  /** Changing an existing build (from the goals editor) rather than starting one. */
+  editing = false;
   private levellingRange: [number, number] = LEVELLING_RANGE;
   private packModel?: PackChecklistModel;
   private rankingRun = 0;
@@ -234,7 +236,17 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   }
 
   back(): void {
+    if (this.editing && this.stepIndex <= 0) {
+      this.cancelEdit();
+      return;
+    }
     this.goTo(this.stepIndex > 0 ? this.steps[this.stepIndex - 1] : null);
+  }
+
+  /** Editing a build: leave it as it was. */
+  cancelEdit(): void {
+    this.rankingRun++;
+    void this.newBuild.cancelEdit();
   }
 
   startPlanning(): void {
@@ -245,13 +257,24 @@ export class StartFlowComponent implements OnInit, OnDestroy {
 
   private show(fragment: string | null): void {
     const step = ALL_STEPS.includes(fragment as StartStep) ? fragment as StartStep : null;
+    if (this.setupStarted && this.editing !== this.newBuild.isEditing()) {
+      // A new build started, or an edit, while this page was open: start over on it.
+      this.setupStarted = false;
+    }
     if (step && !this.setupStarted) {
       this.setupStarted = true;
+      this.editing = this.newBuild.isEditing();
       this.answers = this.newBuild.loadAnswers() ?? this.freshAnswers();
       this.ownsPacks = this.answers.hiddenPacks.length > 0;
-      this.newBuild.startFresh();
-      this.newBuild.apply(this.answers);
-      this.restoreArtifact();
+      if (this.editing) {
+        // The build being edited keeps its gear: the answers are applied to it.
+        this.newBuild.resumeEdit();
+        this.newBuild.apply(this.answers);
+      } else {
+        this.newBuild.startFresh();
+        this.newBuild.apply(this.answers);
+        this.restoreArtifact();
+      }
     } else if (step) {
       this.newBuild.apply(this.answers);
     }
@@ -555,13 +578,15 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     this.artifacts = null;
     this.showAllArtifacts = false;
     // Ranked against the build without the chosen artifact, which every candidate would replace.
+    // The very item goes back afterwards, crafting and all.
     const chosen = this.answers.artifact;
+    const worn = chosen ? this.equipped.getSlotsSnapshot().get(chosen.slot) ?? null : null;
     if (chosen) {
       this.queryParams.holdingUrl(() => this.equipped.clearSlot(chosen.slot));
     }
     const ranked = await rankArtifacts(this.equipped, this.gearDB, () => run !== this.rankingRun);
-    if (chosen && run === this.rankingRun) {
-      this.restoreArtifact();
+    if (worn && run === this.rankingRun) {
+      this.queryParams.holdingUrl(() => this.equipped.set(worn));
     }
     if (run !== this.rankingRun) {
       return;

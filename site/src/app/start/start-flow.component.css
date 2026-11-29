@@ -192,7 +192,14 @@ h3 {
   gap: var(--space-4);
 }
 
-/* Finishing early: a quiet link, never next to Next. */
+.start-progress-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-16);
+}
+
+/* Finishing early (and, editing, Cancel): quiet links, never next to Next. */
+.start-cancel-edit,
 .start-finish-now {
   flex: 0 0 auto;
   font-size: 0.85rem;

@@ -62,6 +62,11 @@ const SAME_TYPE = !!process.env['SUGGESTION_EVAL_SAME_TYPE'];
  */
 const RAID_SPLIT = !!process.env['SUGGESTION_EVAL_RAID_SPLIT'];
 const SAME_RAID = !!process.env['SUGGESTION_EVAL_SAME_RAID'];
+/**
+ * SUGGESTION_EVAL_EXCLUDE_SOURCES="Viktranium Experiment crafting|..." leaves candidates whose every source is
+ * one of these out of the rankings (a build wearing one is still ranked, against the rest).
+ */
+const EXCLUDE_SOURCES = new Set(process.env['SUGGESTION_EVAL_EXCLUDE_SOURCES']?.split('|') ?? []);
 const DETAIL = !!process.env['SUGGESTION_EVAL_DETAIL'] && !!PROGRESS;
 /** SUGGESTION_EVAL_SPLIT=1 (with DETAIL) also logs app v2's top 25, each with its score without crafting. */
 const SPLIT = !!process.env['SUGGESTION_EVAL_SPLIT'];
@@ -339,7 +344,9 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
         const pool = equipped.getCompatibleGearForSlot(slot, gearDB.getFilteredGearBySlot(slot) ?? [])
           .filter(item => !item.isGeneratedEssenceCraftingBlank())
           .filter(item => !SAME_TYPE || !actual.damage || item.type === actual.type)
-          .filter(item => !SAME_RAID || quests.isRaidLoot(item) === raid);
+          .filter(item => !SAME_RAID || quests.isRaidLoot(item) === raid)
+          .filter(item => item === actual || item.name === actual.name || !item.quests.length
+            || !item.quests.every(source => EXCLUDE_SOURCES.has(source)));
         const looKey = RAID_SPLIT ? `${slot} (${raid ? 'raid' : 'not raid'})` : slot;
         const loo = looBySlot.get(looKey) ?? { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0 };
         looBySlot.set(looKey, loo);

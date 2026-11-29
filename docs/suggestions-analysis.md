@@ -316,8 +316,8 @@ type):
 
 | Effects at | Mean rank | MRR | Top 1 | Top 5 | Top 20 |
 |---|---|---|---|---|---|
-| none | 11.0 | 0.356 | 19% | 46% | 85% |
-| as reviewed | 9.8 | **0.382** | 17% | 60% | 88% |
+| none | 11.0 | 0.356 | 19% | 47% | 85% |
+| as reviewed | 10.0 | **0.373** | 17% | 58% | 87% |
 
 The Slayer of the Living, the most-worn caster weapon, is first for 29 of the
 34 builds that wear it. That came once on-hit and vorpal Vulnerable stopped

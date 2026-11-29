@@ -111,9 +111,6 @@ export function defaultGreenSteel(roles: Roles): string | null {
   return ticksMartial(roles) ? 'Dust' : ticksCasting(roles) ? 'Ash' : null;
 }
 
-/** The ability each role starts with. */
-const ROLE_ABILITY: Partial<Record<BuildRole, string>> = { melee: 'Strength', ranged: 'Dexterity', healer: 'Wisdom' };
-
 export function emptyAnswers(): NewBuildAnswers {
   return {
     roles: [],
@@ -139,26 +136,17 @@ export function emptyAnswers(): NewBuildAnswers {
 }
 
 /**
- * Answers for a new set of roles. A role ticked brings its defaults (an ability, Healing spell
- * power, a trance, a Green Steel effect); one unticked takes back what only it brought, and the
- * questions no role asks any more are cleared. Weapon and offhand types start over, since their
- * defaults follow the roles. The rest (levels, gear sources, armor, trapping) stays.
+ * Answers for a new set of roles. A role ticked brings its defaults (Healing spell power, a
+ * trance, a Green Steel effect); one unticked takes back what only it brought, and the questions
+ * no role asks any more are cleared. Abilities are the player's own: builds use too many to
+ * guess. Weapon types start over, since which weapons there are to pick follows the roles; the
+ * offhand chosen stays, unless it was a second weapon and no role uses weapons any more. The
+ * rest (levels, gear sources, armor, trapping) stays.
  */
 export function withRoles(answers: NewBuildAnswers, roles: ReadonlyArray<BuildRole>): NewBuildAnswers {
   const next = BUILD_ROLES.filter(role => roles.includes(role));
   const added = next.filter(role => !answers.roles.includes(role));
   const removed = answers.roles.filter(role => !next.includes(role));
-  const stillDefaulted = new Set(next.map(role => ROLE_ABILITY[role]));
-
-  let abilities = answers.abilities.filter(ability =>
-    !removed.some(role => ROLE_ABILITY[role] === ability) || stillDefaulted.has(ability));
-  for (const role of added) {
-    const ability = ROLE_ABILITY[role];
-    if (ability && !abilities.includes(ability)) {
-      abilities = [...abilities, ability];
-    }
-  }
-
   let spellpowers = casts(next) ? answers.spellpowers : [];
   if (added.includes('healer') && !spellpowers.includes('Healing')) {
     spellpowers = [...spellpowers, 'Healing'];
@@ -178,8 +166,7 @@ export function withRoles(answers: NewBuildAnswers, roles: ReadonlyArray<BuildRo
     ...answers,
     roles: next,
     weaponTypes: null,
-    offhandTypes: null,
-    abilities,
+    offhandTypes: answers.offhandTypes?.length === 0 && !fights(next) ? null : answers.offhandTypes,
     spellpowers,
     schools: casts(next) ? answers.schools : [],
     tactics: usesTactics(next) ? answers.tactics : [],

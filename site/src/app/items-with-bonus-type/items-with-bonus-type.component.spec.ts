@@ -19,6 +19,8 @@ import { SetBonusSummaryComponent } from '../set-bonus-summary/set-bonus-summary
 import { TapTooltipComponent, TapTooltipPanelComponent } from '../tap-tooltip/tap-tooltip.component';
 import { ItemBonusService } from '../gear/item-bonus.service';
 import { FiltersService } from '../planner/filters.service';
+import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
+import { DrawerEquipService } from '../suggestion-drawer/drawer-equip.service';
 
 describe('ItemsWithBonusTypeComponent', () => {
   let component: ItemsWithBonusTypeComponent;
@@ -453,6 +455,41 @@ describe('ItemsWithBonusTypeComponent', () => {
 
         expect(buttonNamed(el, 'Ignore').disabled).toBe(true);
       });
+    });
+  });
+
+  describe('with Curses switched on', () => {
+    afterEach(() => TestBed.inject(ItemBonusSettingsService).setEnabled('curse', false));
+
+    // ML 32: Constitution +14 is on its curve, which reaches +15 at ML 34.
+    function bandolier() {
+      fixture.componentRef.setInput('affixName', 'Constitution');
+      fixture.componentRef.setInput('bonusType', 'Enhancement');
+      fixture.detectChanges();
+      return [...component.matches, ...component.lockedMatches, ...component.hiddenMatches]
+        .find(item => item.name === 'Legendary Bladesworn Bandolier')!;
+    }
+
+    it('values an item as a Major Masterworks curse would raise it, naming the curse as the source', () => {
+      expect(component.findMatchingValue(bandolier())).toEqual(['', 14]);
+
+      TestBed.inject(ItemBonusSettingsService).setEnabled('curse', true);
+      fixture.componentRef.setInput('affixName', 'Strength');
+      fixture.detectChanges();
+      expect(component.findMatchingValue(bandolier())).toEqual([' (Curse of Major Masterworks)', 15]);
+    });
+
+    it('equips the item with the curse chosen', () => {
+      TestBed.inject(ItemBonusSettingsService).setEnabled('curse', true);
+      const belt = bandolier();
+      const equip = vi.spyOn(TestBed.inject(DrawerEquipService), 'equip').mockReturnValue(undefined as never);
+
+      component.equipItem(belt);
+
+      const equipped = equip.mock.calls[0][0] as Item;
+      expect(equipped.bonuses.curse?.name).toBe('Curse of Major Masterworks');
+      expect(equipped.getActiveAffixes().find(affix => affix.name === 'Constitution')!.value).toBe(15);
+      expect(belt.bonuses.curse).toBeUndefined();
     });
   });
 

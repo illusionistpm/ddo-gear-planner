@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 
+import { useMasterworksScalingData } from './masterworks-scaling';
 import { RawCraftingData, RawEssenceCraftingData, RawFiligreeData, RawItem, RawItemBonusData, RawSetData } from './game-data-types';
 
 /** A dynamically imported JSON module's value, whether or not the bundler wraps it in `default`. */
@@ -42,6 +43,7 @@ export class GameDataService {
         this.sets = jsonModuleValue<RawSetData>(sets);
         this.filigree = jsonModuleValue<RawFiligreeData>(filigree);
         this.itemBonuses = jsonModuleValue<RawItemBonusData>(itemBonuses);
+        useMasterworksScalingData(this.essenceCrafting);
       });
     }
     return this.loadPromise;

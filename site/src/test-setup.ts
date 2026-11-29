@@ -3,6 +3,7 @@
 
 import { TestBed } from '@angular/core/testing';
 import { GameDataService } from './app/gear/game-data.service';
+import { useMasterworksScalingData } from './app/gear/masterworks-scaling';
 import { AffixDescriptionService } from './app/affixes/affix-description.service';
 import { RawCraftingData, RawEssenceCraftingData, RawFiligreeData, RawItem, RawItemBonusData, RawSetData } from './app/gear/game-data-types';
 import itemsList from '@data/items.json';
@@ -26,6 +27,8 @@ const fakeGameData: GameDataService = {
   itemBonuses: itemBonusData as RawItemBonusData,
   load: () => Promise.resolve(),
 } as GameDataService;
+// Items read the Masterworks curves without a service; give them the stubbed data, as load() would.
+useMasterworksScalingData(fakeGameData.essenceCrafting);
 
 const originalConfigureTestingModule = TestBed.configureTestingModule.bind(TestBed);
 TestBed.configureTestingModule = (moduleDef) => {

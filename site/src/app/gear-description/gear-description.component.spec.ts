@@ -151,8 +151,9 @@ describe('GearDescriptionComponent', () => {
     expect(slotRows()).toBe(2);
   });
 
-  it('marks the values a Masterworks curse might raise, but not Bool effects, and leaves the values alone', () => {
+  it('raises the values a Masterworks curse scales, noting what they were, and marks the rest but not Bool effects', () => {
     const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Ring');
+    // ML 20: Seeker +9 is on its curve, which reaches +10 at ML 22.
     const ring = new Item(TestBed.inject(GearDbService).findGearBySlot('Ring1', 'Epic Ring of the Stalker')!);
     fixture.componentRef.setInput('item', ring);
     fixture.componentRef.setInput('equipOnChange', false);
@@ -161,22 +162,40 @@ describe('GearDescriptionComponent', () => {
       .find(element => element.querySelector('.col.ps-1')?.firstChild?.textContent?.trim() === name);
 
     expect(fixture.nativeElement.querySelector('.masterworks-affix-icon')).toBeNull();
+    expect(affixRow('Seeker')!.textContent).toContain('9');
 
     ring.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
     component.updateItem();
     fixture.detectChanges();
 
     expect(affixRow('Seeker')!.querySelector('.masterworks-affix-icon')).toBeTruthy();
-    expect(affixRow('Seeker')!.textContent).toContain('9');
+    expect(affixRow('Seeker')!.textContent).toContain('10');
+    const seekerNote = component.affixRows.find(row => row.affix.name === 'Seeker')!.masterworksNote;
+    expect(seekerNote).toContain(`estimated as if ML ${ring.ml + 2}`);
+    expect(seekerNote).toContain('was Seeker');
     expect(affixRow('Ethereal')!.querySelector('.masterworks-affix-icon')).toBeNull();
-    expect(component.affixRows.find(row => row.affix.name === 'Seeker')!.masterworksNote).toContain(
-      `as if it were 2 levels higher (ML ${ring.ml + 2})`);
+    expect(ring.affixes.find(affix => affix.name === 'Seeker')!.value).toBe(9);
 
     ring.bonuses.curse = curses.find(curse => curse.name === 'Curse of Minor Strength');
     component.updateItem();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.masterworks-affix-icon')).toBeNull();
+    expect(affixRow('Seeker')!.textContent).toContain('9');
+  });
+
+  it('marks a value off its usual scale as likely fixed, leaving it as it is', () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Belt');
+    const belt = new Item({ name: 'Test Belt', slot: 'Belt', type: 'Belt', ml: 32, quests: [], url: '',
+      affixes: [{ name: 'Strength', type: 'Enhancement', value: 6 }] });
+    belt.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', belt);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+
+    const row = component.affixRows.find(each => each.affix.name === 'Strength')!;
+    expect(row.affix.value).toBe(6);
+    expect(row.masterworksNote).toContain('likely fixed');
   });
 
   it('always offers the Masterworks curses in the curse picker, with a note saying what they do', async () => {

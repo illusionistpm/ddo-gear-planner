@@ -76,7 +76,7 @@
             </app-tap-tooltip>
           }
           @if (row.masterworksNote) {
-            <app-tap-tooltip [text]="row.masterworksNote" label="Show what the Masterworks curse might change" [panel]="detailsTip">
+            <app-tap-tooltip [text]="row.masterworksNote" label="Show what the Masterworks curse changes" [panel]="detailsTip">
               <i class="fas fa-angle-up small ms-1 upgraded-affix-icon masterworks-affix-icon" aria-hidden="true"></i>
             </app-tap-tooltip>
           }
@@ -106,6 +106,12 @@
         }
         <app-crafting-slot-control [item]="curItem" [craft]="row.craft" [readonly]="readonly"
           [itemIsEquipped]="equipOnChange" (changed)="updateItem()"></app-crafting-slot-control>
+        @if (row.masterworksNote) {
+          <app-tap-tooltip class="col-auto px-0" [text]="row.masterworksNote" label="Show what the Masterworks curse changes" [panel]="craftTip">
+            <i class="fas fa-angle-up small upgraded-affix-icon masterworks-affix-icon" aria-hidden="true"></i>
+          </app-tap-tooltip>
+          <app-tap-tooltip-panel #craftTip />
+        }
       </div>
     }
     <!-- Mythic Boost, Reaper bonus, Curse: laid out, ranked and picked like crafting rows -->

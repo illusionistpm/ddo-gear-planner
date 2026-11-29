@@ -4,6 +4,7 @@ import { canonicalizeCraftingSystemName, canonicalizeGeneratedCraftedItemName, G
 import { Item, ItemInit } from './item';
 import { ItemFilters } from './item-filters';
 import { FiltersService } from '../planner/filters.service';
+import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { AffixService } from '../affixes/affix.service';
 import { Affix } from '../affixes/affix';
 import { NO_PACK_KEY } from './pack-filter';
@@ -739,6 +740,36 @@ describe('GearDbService', () => {
       const service: GearDbService = TestBed.inject(GearDbService);
 
       expect(service.findSlotsForSet('')).toEqual([]);
+    });
+  });
+
+  describe('with Curses switched on', () => {
+    afterEach(() => TestBed.inject(ItemBonusSettingsService).setEnabled('curse', false));
+
+    it('raises the maxima to what a Major Masterworks curse reaches', () => {
+      const service = TestBed.inject(GearDbService);
+      TestBed.inject(ItemBonusSettingsService).setEnabled('curse', false);
+      expect(service.getBestValueForAffixType('Constitution', 'Enhancement')).toBe(15);
+
+      TestBed.inject(ItemBonusSettingsService).setEnabled('curse', true);
+      // An ML 36 item's +15, and Essence Crafting's, as if ML 38.
+      expect(service.getBestValueForAffixType('Constitution', 'Enhancement')).toBe(16);
+
+      TestBed.inject(ItemBonusSettingsService).setEnabled('curse', false);
+      expect(service.getBestValueForAffixType('Constitution', 'Enhancement')).toBe(15);
+    });
+
+    it('raises the maxima of the level range the filters allow', () => {
+      const service = TestBed.inject(GearDbService);
+      TestBed.inject(FiltersService).setLevelRange(1, 20);
+      TestBed.inject(ItemBonusSettingsService).setEnabled('curse', false);
+      const without = service.getBestValueForAffixType('Constitution', 'Enhancement');
+
+      TestBed.inject(ItemBonusSettingsService).setEnabled('curse', true);
+      const withCurse = service.getBestValueForAffixType('Constitution', 'Enhancement');
+      // Essence Crafting's ML 20 +9, as if ML 22: +10. Nothing above ML 20 counts.
+      expect(withCurse).toBeGreaterThanOrEqual(Math.max(without, 10));
+      expect(withCurse).toBeLessThan(15);
     });
   });
 });

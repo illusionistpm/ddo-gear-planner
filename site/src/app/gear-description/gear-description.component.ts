@@ -41,6 +41,8 @@ interface AffixDisplayRow {
 interface CraftingDisplayRow {
   craft: Craftable;
   important: boolean;
+  /** Set when the item's Masterworks curse raises the chosen option's values: what they become. */
+  masterworksNote: string;
 }
 
 /** A Mythic Boost, Reaper bonus or Curse row: shown for a system the player has switched on, or a bonus the item carries anyway. */
@@ -185,7 +187,7 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
     // Ranked as if this item were equipped in its slot - which, for the equipped item, it is.
     const candidate = this.affixUi.candidateFor(this.curItem);
     const masterworksNote = this.masterworksNote(this.curItem);
-    const rows = this.curItem.getUpgradedOwnAffixes().map(({ affix, replaced, by }) => {
+    const rows = this.curItem.getUpgradedOwnAffixes().map(({ affix, replaced, by, raisedFrom }) => {
       return {
         affix,
         className: this.affixUi.getClassForAffix(affix, undefined, candidate),
@@ -194,8 +196,9 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
         details: this.affixUi.getAffixDetails(affix, this.curItem?.ml),
         valueText: affix.hasRealType() ? this.affixUi.getAffixValueText(affix) : '',
         upgradeNote: replaced && by ? this.upgradeNote(replaced, by) : '',
-        // A Bool effect has no power to raise.
-        masterworksNote: affix.hasRealType() ? masterworksNote : ''
+        // A Bool effect has no power to raise; an upgrade's value is the tier's own.
+        masterworksNote: raisedFrom ? this.masterworksRaisedNote(this.curItem!, raisedFrom)
+          : affix.hasRealType() && !replaced ? masterworksNote : ''
       };
     });
     done({ rows: rows.length });
@@ -211,8 +214,8 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /**
-   * The tooltip for values a Masterworks curse might raise, or '' without one. The wiki says only that "some
-   * effects" scale as if the item were higher level, not which, so the values stay the item's own.
+   * The tooltip for an own value its Masterworks curse didn't raise, or '' without one: the value isn't on
+   * the usual curve for its ML, so it's likely fixed - the game says some older effects can't be magnified.
    */
   private masterworksNote(item: Item): string {
     const curse = item.bonuses.curse;
@@ -220,8 +223,29 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
     if (!curse || !levels) {
       return '';
     }
-    return `${curse.name} may boost this value: it powers some of the item's effects as if it were ${masterworksHigher(levels)} higher`
-      + ` (ML ${item.ml + levels}). Which ones isn't known, so the value shown is the item's own.`;
+    return `${curse.name} powers some of the item's effects as if it were ${masterworksHigher(levels)} higher`
+      + ` (ML ${item.ml + levels}). This value isn't on the usual scale for its level, so it's likely fixed`
+      + ` and is shown as the item's own.`;
+  }
+
+  /** "Curse of Major Masterworks: estimated as if ML 36 - Constitution +16 (was +15)", or '' when it raises nothing. */
+  private masterworksCraftingNote(item: Item, craft: Craftable): string {
+    const own = craft.selected?.affixes ?? [];
+    const raised = item.getRaisedOptionAffixes(craft);
+    const changes = raised
+      .map((affix, i) => affix === own[i] ? ''
+        : `${affix.name} ${this.affixUi.getAffixValueText(affix)} (was ${this.affixUi.getAffixValueText(own[i])})`)
+      .filter(change => change);
+    return changes.length
+      ? `${item.bonuses.curse?.name}: estimated as if ML ${item.ml + item.masterworksLevels()} - ${changes.join(', ')}`
+      : '';
+  }
+
+  /** "Curse of Major Masterworks: estimated as if ML 36 - was Constitution +15": a raised row's tooltip. */
+  private masterworksRaisedNote(item: Item, raisedFrom: Affix): string {
+    const levels = item.masterworksLevels();
+    return `${item.bonuses.curse?.name}: estimated as if ML ${item.ml + levels}`
+      + ` - was ${raisedFrom.name} ${this.affixUi.getAffixValueText(raisedFrom)}`;
   }
 
   private buildCraftingRows(): CraftingDisplayRow[] {
@@ -236,7 +260,8 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
       const selectedAffix = craft.selected?.affixes?.[0];
       return {
         craft,
-        important: selectedAffix ? this.equipped.isImportantAffix(selectedAffix.name) : false
+        important: selectedAffix ? this.equipped.isImportantAffix(selectedAffix.name) : false,
+        masterworksNote: this.masterworksCraftingNote(item, craft)
       };
     });
     done({ rows: rows.length });

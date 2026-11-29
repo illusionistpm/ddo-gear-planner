@@ -16,7 +16,8 @@ import { classifyCraftSelection } from './crafting-acquisition';
 import { GameDataService } from './game-data.service';
 import { FiligreeDbService } from './filigree-db.service';
 import { ItemBonusService } from './item-bonus.service';
-import { ItemBonusKind } from './item-bonus';
+import { ItemBonusKind, MAJOR_MASTERWORKS, masterworksLevels } from './item-bonus';
+import { masterworksScaling } from './masterworks-scaling';
 import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { FILIGREE_TRACKING_MIN_LEVEL, getMaxFiligreeSlots } from '../affixes/filigree-affix';
 import { AffixService, UNIVERSAL_COMPANION_AFFIXES } from '../affixes/affix.service';
@@ -116,6 +117,11 @@ export class GearDbService {
   };
   private baseAffixToBonusTypes: Map<string, Map<string, number>> = new Map<string, Map<string, number>>();
   private enabledItemBonusKinds: ReadonlySet<ItemBonusKind> = new Set<ItemBonusKind>();
+  /** The gear and top level the filtered maps were last built from: what the Masterworks maxima raise. */
+  private filteredMaximaGear?: Map<string, Array<Item>>;
+  private filteredMaximaMaxLevel = 0;
+  /** The all-level Masterworks maxima, kept while the gear they came from is. */
+  private allLevelMasterworksMaxima?: { gear: Map<string, Array<Item>>; maxLevel: number; affixes: Affix[] };
   private bonusTypesChanged = new Subject<void>();
   private allGearMaxLevel = ItemFilters.MAX_LEVEL();
 
@@ -373,6 +379,8 @@ export class GearDbService {
     );
     this.baseAffixToBonusTypes = this.baseAllLevelAffixToBonusTypes;
     this.allGear = gear;
+    this.filteredMaximaGear = gear;
+    this.filteredMaximaMaxLevel = maxLevel;
     this._applyItemBonusTypes();
 
     return gear;
@@ -514,6 +522,8 @@ export class GearDbService {
 
         return this._buildAffixToBonusTypes(gear, minLevel, maxLevel, hiddenPacks, undefined, showRaidItems);
       });
+      this.filteredMaximaGear = gear;
+      this.filteredMaximaMaxLevel = maxLevel;
       this._applyItemBonusTypes();
 
       return gear;
@@ -619,13 +629,19 @@ export class GearDbService {
    * Curse systems the player has switched on. Any named item can carry those bonuses at any level,
    * so they don't depend on the filters: the best option in every slot, combined as the type combines.
    * A system that is off adds nothing, so its bonus type isn't offered for any affix.
+   *
+   * With Curses on, a Major Masterworks curse also raises existing bonus types: each item's values on
+   * their usual scale, and Essence Crafting's, as if two levels higher (masterworks-scaling.ts). Those
+   * do depend on the filters, as the items do.
    */
   private _applyItemBonusTypes() {
     perfMeasure('GearDbService.applyItemBonusTypes', () => {
       const maxima = this.enabledItemBonusKinds.size
         ? this.itemBonuses.getMaxima(this.allGear.keys(), this.enabledItemBonusKinds)
         : [];
-      if (!maxima.length) {
+      const withMasterworks = this.enabledItemBonusKinds.has('curse');
+      const allLevelMaxima = withMasterworks ? [...maxima, ...this._allLevelMasterworksMaxima()] : maxima;
+      if (!allLevelMaxima.length) {
         this.allLevelAffixToBonusTypes = this.baseAllLevelAffixToBonusTypes;
         this.allLevelUniversalCompanionOnlyAffixTypes = this._buildUniversalCompanionOnlyAffixTypes(this.baseAllLevelUniversalTracker);
         this.affixToBonusTypes = this.baseAffixToBonusTypes;
@@ -637,16 +653,62 @@ export class GearDbService {
         fromLiteral: copyAffixTypes(this.baseAllLevelUniversalTracker.fromLiteral),
       };
       this.allLevelAffixToBonusTypes = copyAffixToBonusTypes(this.baseAllLevelAffixToBonusTypes);
-      this._addAffixesToMap(this.allLevelAffixToBonusTypes, maxima, tracker);
+      this._addAffixesToMap(this.allLevelAffixToBonusTypes, allLevelMaxima, tracker);
       this.allLevelUniversalCompanionOnlyAffixTypes = this._buildUniversalCompanionOnlyAffixTypes(tracker);
 
       if (this.baseAffixToBonusTypes === this.baseAllLevelAffixToBonusTypes) {
         this.affixToBonusTypes = this.allLevelAffixToBonusTypes;
       } else {
         this.affixToBonusTypes = copyAffixToBonusTypes(this.baseAffixToBonusTypes);
-        this._addAffixesToMap(this.affixToBonusTypes, maxima);
+        const filteredMasterworks = withMasterworks && this.filteredMaximaGear
+          ? this._masterworksMaxima(this.filteredMaximaGear, this.filteredMaximaMaxLevel)
+          : [];
+        this._addAffixesToMap(this.affixToBonusTypes, [...maxima, ...filteredMasterworks]);
       }
     });
+  }
+
+  private _allLevelMasterworksMaxima(): Affix[] {
+    const cached = this.allLevelMasterworksMaxima;
+    if (cached?.gear === this.allGear && cached.maxLevel === this.allGearMaxLevel) {
+      return cached.affixes;
+    }
+    const affixes = this._masterworksMaxima(this.allGear, this.allGearMaxLevel);
+    this.allLevelMasterworksMaxima = { gear: this.allGear, maxLevel: this.allGearMaxLevel, affixes };
+    return affixes;
+  }
+
+  /**
+   * The values a Major Masterworks curse would raise among `gear`'s items and Essence Crafting at
+   * `maxLevel`, as raised. Curses don't change an item's minimum level, so an ML 34 item still
+   * counts at 34 - with ML 36 values.
+   */
+  private _masterworksMaxima(gear: Map<string, Array<Item>>, maxLevel: number): Affix[] {
+    const scaling = masterworksScaling();
+    const levels = masterworksLevels(this.itemBonuses.getOptions('curse', 'Neck')
+      .find(option => option.name === MAJOR_MASTERWORKS));
+    if (!scaling || !levels) {
+      return [];
+    }
+    const raised: Affix[] = [];
+    for (const items of gear.values()) {
+      for (const item of items) {
+        for (const affix of item.affixes) {
+          const value = item.masterworksValue(affix.name, affix.type, affix.value, levels);
+          if (value !== null) {
+            raised.push(new Affix({ name: affix.name, type: affix.type, value }));
+          }
+        }
+      }
+    }
+    const essenceMl = Math.min(maxLevel, this.essenceCrafting.maxLevel);
+    for (const affix of this.essenceCrafting.getAllAffixesForML(maxLevel)) {
+      const value = scaling.project(affix.name, affix.type, affix.value, essenceMl, levels);
+      if (value !== null) {
+        raised.push(new Affix({ name: affix.name, type: affix.type, value }));
+      }
+    }
+    return raised;
   }
 
   private _getMaxArtifactFiligreeSlots(gear: Map<string, Array<Item>>): number {

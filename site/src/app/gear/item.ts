@@ -3,7 +3,8 @@ import { AffixService } from '../affixes/affix.service';
 import { Craftable, CraftableOptionFilter } from './craftable';
 import { CraftableOption } from './craftable-option';
 import { CraftableInit, RawItem, WeaponDamage } from './game-data-types';
-import { ITEM_BONUS_KINDS, ItemBonuses } from './item-bonus';
+import { ITEM_BONUS_KINDS, ItemBonuses, masterworksLevels } from './item-bonus';
+import { masterworksScaling } from './masterworks-scaling';
 import { getPackKeys } from './pack-filter';
 
 /** Raw item data, optionally with crafting slots given as objects rather than system names. */
@@ -19,6 +20,20 @@ export interface UpgradedAffix {
     replaced: Affix | null;
     /** The chosen option that replaced it. */
     by: CraftableOption | null;
+    /** The item's own affix, when its Masterworks curse raised it to `affix`; otherwise null. */
+    raisedFrom: Affix | null;
+}
+
+/** The slots of an Essence Crafted item whose options scale with its ML. */
+const ESSENCE_CRAFTING_SLOTS: ReadonlySet<string> = new Set(['Prefix', 'Suffix', 'Extra']);
+
+/** Where an item gets its best value of an affix and bonus type (Item._findBestMatch). */
+interface BestMatch {
+    craftable: Craftable | null;
+    option: CraftableOption | null;
+    value: number;
+    /** A Masterworks curse the value needs the item to carry, when it doesn't yet. */
+    curse: CraftableOption | null;
 }
 
 export class Item {
@@ -181,9 +196,49 @@ export class Item {
 
     /** The options chosen in its open crafting slots. */
     private chosenOptions(): CraftableOption[] {
-        return (this.crafting ?? [])
-            .filter(craftable => craftable.selected && this.isCraftingSlotOpen(craftable))
-            .map(craftable => craftable.selected);
+        return this.chosenCraftables().map(craftable => craftable.selected);
+    }
+
+    /** Its open crafting slots with an option chosen. */
+    private chosenCraftables(): Craftable[] {
+        return (this.crafting ?? []).filter(craftable => craftable.selected && this.isCraftingSlotOpen(craftable));
+    }
+
+    /** How many levels higher its Masterworks curse powers its effects; 0 without one. */
+    masterworksLevels(): number {
+        return masterworksLevels(this.bonuses.curse);
+    }
+
+    /**
+     * Whether a Masterworks curse scales this slot's options: an Essence Crafting slot's are
+     * built for the item's ML. Other crafting - augments, named items' slots (Viktranium,
+     * Isle of Dread...) - holds fixed values, which players report the curse leaves alone.
+     */
+    private isScaledBySlotLevel(craftable: Craftable): boolean {
+        return ESSENCE_CRAFTING_SLOTS.has(craftable.name) && !!this.isEssenceCrafted();
+    }
+
+    /**
+     * The value of an affix as a Masterworks curse `levels` higher leaves it on this item: its
+     * curve's value there if it's on the curve at the item's ML (masterworks-scaling.ts), else
+     * null. An estimate - the game doesn't say which effects scale.
+     */
+    masterworksValue(name: string, type: string, value: number, levels: number = this.masterworksLevels()): number | null {
+        if (!levels || !Affix.isRealType(type)) {
+            return null;
+        }
+        return masterworksScaling()?.project(name, type, Number(value), this.ml, levels) ?? null;
+    }
+
+    /** The affix as its Masterworks curse leaves it: a raised copy, or the affix itself. */
+    private raisedByMasterworks(affix: Affix, levels: number): Affix {
+        const raised = this.masterworksValue(affix.name, affix.type, affix.value, levels);
+        if (raised === null) {
+            return affix;
+        }
+        const copy = new Affix({ name: affix.name, type: affix.type, value: raised });
+        copy.description = affix.description;
+        return copy;
     }
 
     /**
@@ -193,28 +248,41 @@ export class Item {
      */
     getUpgradedOwnAffixes(): UpgradedAffix[] {
         const chosen = this.chosenOptions().filter(option => option.replaces.length);
+        const levels = this.masterworksLevels();
         const shown: UpgradedAffix[] = [];
         for (const affix of this.affixes) {
             const by = chosen.find(option => option.replacesAffix(affix));
             if (!by) {
-                shown.push({ affix, replaced: null, by: null });
+                // An upgrade's value is its own, authored for the tier; only the item's own scale.
+                const raised = this.raisedByMasterworks(affix, levels);
+                shown.push({ affix: raised, replaced: null, by: null, raisedFrom: raised === affix ? null : affix });
                 continue;
             }
             const replacement = by.replacementFor(affix);
             if (replacement && !shown.some(row => row.affix === replacement)) {
-                shown.push({ affix: replacement, replaced: affix, by });
+                shown.push({ affix: replacement, replaced: affix, by, raisedFrom: null });
             }
         }
         return shown;
     }
 
-    getActiveAffixes() {
-        const chosen = this.chosenOptions();
-        let activeAffixes = this.affixes.filter(affix => !chosen.some(option => option.replacesAffix(affix)));
+    /** A chosen option's affixes as the item's Masterworks curse leaves them. */
+    getRaisedOptionAffixes(craftable: Craftable): Affix[] {
+        const affixes = craftable.selected?.affixes ?? [];
+        const levels = this.isScaledBySlotLevel(craftable) ? this.masterworksLevels() : 0;
+        return affixes.map(affix => levels ? this.raisedByMasterworks(affix, levels) : affix);
+    }
 
-        for (const option of chosen) {
-            if (option.affixes) {
-                activeAffixes = activeAffixes.concat(option.affixes);
+    getActiveAffixes() {
+        const chosen = this.chosenCraftables();
+        const levels = this.masterworksLevels();
+        let activeAffixes = this.affixes
+            .filter(affix => !chosen.some(craftable => craftable.selected.replacesAffix(affix)))
+            .map(affix => this.raisedByMasterworks(affix, levels));
+
+        for (const craftable of chosen) {
+            if (craftable.selected.affixes) {
+                activeAffixes = activeAffixes.concat(this.getRaisedOptionAffixes(craftable));
             }
         }
 
@@ -238,25 +306,46 @@ export class Item {
      * option `isAllowed` lets through (any, by default), or null if it can't have
      * it. Its own affixes win a tie, then the earlier crafting system.
      */
+    /**
+     * Where the item gets the most of this affix and bonus type, and how much: [source, value],
+     * the source null for its own affixes or else what to choose - a crafting system, a
+     * Masterworks curse, or both ("Prefix, Curse of Major Masterworks"). `masterworksCurse`,
+     * when given, is a curse the item may take for more, if it carries no curse yet.
+     */
     getMatchingBonusType(
         affixName: string,
         bonusType: string,
         affixSvc: AffixService,
         allowColoredAugmentSystem: boolean = false,
-        isAllowed?: CraftableOptionFilter
+        isAllowed?: CraftableOptionFilter,
+        masterworksCurse?: CraftableOption
     ): [string | null, number] | null {
-        const best = this._findBestMatch(affixName, bonusType, affixSvc, allowColoredAugmentSystem, isAllowed);
-        return best ? [best.craftable?.name ?? null, best.value] : null;
+        const best = this._findBestMatch(affixName, bonusType, affixSvc, allowColoredAugmentSystem, isAllowed, masterworksCurse);
+        if (!best) {
+            return null;
+        }
+        const source = [best.craftable?.name, best.curse?.name].filter(name => name).join(', ');
+        return [source || null, best.value];
     }
 
     /**
-     * Selects the crafting option getMatchingBonusType reports. Changes nothing when the
-     * item's own affixes give at least as much, as a crafted copy wouldn't stack with them.
+     * Makes the choices getMatchingBonusType reports: its crafting option, and its Masterworks
+     * curse. Changes nothing when the item's own affixes give at least as much, as a crafted
+     * copy wouldn't stack with them.
      */
-    selectMatchingBonusType(affixName: string, bonusType: string, affixSvc?: AffixService, isAllowed?: CraftableOptionFilter) {
-        const best = this._findBestMatch(affixName, bonusType, affixSvc, false, isAllowed);
+    selectMatchingBonusType(
+        affixName: string,
+        bonusType: string,
+        affixSvc?: AffixService,
+        isAllowed?: CraftableOptionFilter,
+        masterworksCurse?: CraftableOption
+    ) {
+        const best = this._findBestMatch(affixName, bonusType, affixSvc, false, isAllowed, masterworksCurse);
         if (best?.craftable && best.option) {
             best.craftable.selected = best.option;
+        }
+        if (best?.curse) {
+            this.bonuses = { ...this.bonuses, curse: best.curse };
         }
     }
 
@@ -265,15 +354,38 @@ export class Item {
         bonusType: string,
         affixSvc: AffixService | undefined,
         allowColoredAugmentSystem: boolean,
-        isAllowed: CraftableOptionFilter | undefined
-    ): { craftable: Craftable | null, option: CraftableOption | null, value: number } | null {
-        let best: { craftable: Craftable | null, option: CraftableOption | null, value: number } | null = null;
-        for (const affix of this.affixes) {
+        isAllowed: CraftableOptionFilter | undefined,
+        masterworksCurse?: CraftableOption
+    ): BestMatch | null {
+        const best = this._findBestMatchAtLevels(affixName, bonusType, affixSvc, allowColoredAugmentSystem, isAllowed,
+            this.masterworksLevels());
+        // A curse it could take: only an item with none, so taking it replaces nothing.
+        const curseLevels = this.bonuses.curse ? 0 : masterworksLevels(masterworksCurse);
+        if (!curseLevels) {
+            return best;
+        }
+        const cursed = this._findBestMatchAtLevels(affixName, bonusType, affixSvc, allowColoredAugmentSystem, isAllowed,
+            curseLevels);
+        return cursed && cursed.value > (best?.value ?? 0) ? { ...cursed, curse: masterworksCurse! } : best;
+    }
+
+    /** _findBestMatch with its effects raised as a Masterworks curse `levels` higher would. */
+    private _findBestMatchAtLevels(
+        affixName: string,
+        bonusType: string,
+        affixSvc: AffixService | undefined,
+        allowColoredAugmentSystem: boolean,
+        isAllowed: CraftableOptionFilter | undefined,
+        levels: number
+    ): BestMatch | null {
+        let best: BestMatch | null = null;
+        for (const ownAffix of this.affixes) {
+            const affix = this.raisedByMasterworks(ownAffix, levels);
             const ungroupedAffixes = affixSvc ? affixSvc.ungroupAffix(affix).concat(affix) : [affix];
             for (const ungroupedAffix of ungroupedAffixes) {
                 if (ungroupedAffix.name === affixName && ungroupedAffix.type === bonusType
                     && (!best || Number(ungroupedAffix.value) > Number(best.value))) {
-                    best = { craftable: null, option: null, value: ungroupedAffix.value };
+                    best = { craftable: null, option: null, value: ungroupedAffix.value, curse: null };
                 }
             }
         }
@@ -290,16 +402,22 @@ export class Item {
 
             const match = craftable.getBestMatchingOption(affixName, bonusType, affixSvc,
                 option => this.isOptionAllowed(option) && (!isAllowed || isAllowed(option)));
-            if (match && (!best || Number(match.value) > Number(best.value))) {
-                best = { craftable, option: match.option, value: match.value };
+            if (!match) {
+                continue;
+            }
+            const value = (this.isScaledBySlotLevel(craftable)
+                ? this.masterworksValue(affixName, bonusType, match.value, levels) : null) ?? Number(match.value);
+            if (!best || value > Number(best.value)) {
+                best = { craftable, option: match.option, value, curse: null };
             }
         }
 
         return best;
     }
 
-    getValue(affixName: string, bonusType: string, affixSvc: AffixService, isAllowed?: CraftableOptionFilter) {
-        const ret = this.getMatchingBonusType(affixName, bonusType, affixSvc, false, isAllowed);
+    getValue(affixName: string, bonusType: string, affixSvc: AffixService, isAllowed?: CraftableOptionFilter,
+        masterworksCurse?: CraftableOption) {
+        const ret = this.getMatchingBonusType(affixName, bonusType, affixSvc, false, isAllowed, masterworksCurse);
         if (ret) {
             return ret[1];
         } else {

@@ -6,6 +6,7 @@ import { Craftable } from './craftable';
 import { CraftableOption } from './craftable-option';
 
 import { GameDataService } from './game-data.service';
+import { essenceAffixIdentity } from './masterworks-scaling';
 
 /**
  * The elemental resistance options (plain and Insightful) used to take the wiki's
@@ -147,9 +148,6 @@ export class EssenceCraftingService {
   }
 
   private _buildAffix(optionName: string, affix: string, value: number): Affix {
-    if (optionName.startsWith('Insightful')) {
-      return new Affix({ name: affix.replace('Insightful ', ''), value, type: 'Insight' });
-    }
-    return new Affix({ name: affix, value, type: this.gameData.essenceCrafting.bonusTypes[affix] || 'Enhancement' });
+    return new Affix({ ...essenceAffixIdentity(optionName, affix, this.gameData.essenceCrafting.bonusTypes), value });
   }
 }

@@ -301,6 +301,34 @@ h3 {
   border-color: var(--primary-color);
 }
 
+/* Cards you can tick several of carry a checkbox in the corner. */
+.start-choice[role="checkbox"] {
+  position: relative;
+}
+
+.start-choice[role="checkbox"]::after {
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  content: '';
+  display: flex;
+  font-size: 0.8rem;
+  font-weight: 900;
+  height: 1.1rem;
+  justify-content: center;
+  position: absolute;
+  right: var(--space-12);
+  top: var(--space-12);
+  width: 1.1rem;
+}
+
+.start-choice[role="checkbox"][aria-checked="true"]::after {
+  background: var(--selected-border-color);
+  border-color: var(--selected-border-color);
+  color: var(--on-accent-text-color);
+  content: '\2713';
+}
+
 .start-choice[aria-checked="true"] {
   background: var(--selected-bg);
   border-color: var(--selected-border-color);

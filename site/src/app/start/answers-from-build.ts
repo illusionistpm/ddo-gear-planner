@@ -1,8 +1,9 @@
 import { DAMAGE_BOOSTS } from '../affixes/affix-packages.service';
 import { ExternalAffixEntry } from '../affixes/external-affix';
-import { ALL_WEAPON_TYPES, ARMOR_TYPES, MELEE_WEAPON_TYPES, OFFHAND_TYPES, RANGED_WEAPON_TYPES } from '../gear/item-type-groups';
+import { ALL_WEAPON_TYPES, ARMOR_TYPES, OFFHAND_TYPES } from '../gear/item-type-groups';
 import {
-  ATTRIBUTES, BuildRole, NewBuildAnswers, PlanContext, SPELL_SCHOOLS, TACTICS, emptyAnswers, greenSteelAffix,
+  ATTRIBUTES, BuildRole, NewBuildAnswers, PlanContext, SPELL_SCHOOLS, TACTICS, casts, defaultWeapons, emptyAnswers, fights,
+  greenSteelAffix, usesTactics,
   greenSteelChoices, levelRangeOf
 } from './new-build-plan';
 
@@ -18,8 +19,6 @@ export interface BuildState {
   externals: ReadonlyArray<ExternalAffixEntry>;
   /** The minor artifact equipped, if any. */
   artifact: { name: string; slot: string } | null;
-  /** Goals beyond Basic (AffixPackagesService.needsStart is false): a build with none has no role yet. */
-  hasFocus: boolean;
 }
 
 /** The steps a build being edited has, in effect, been through: all of them. */
@@ -35,15 +34,29 @@ export function answersFromBuild(build: BuildState, context: PlanContext): NewBu
     const list = Array.from(affixes ?? []);
     return list.length > 0 && list.every(affix => build.tracked.has(affix));
   };
-  // A build with goals no role fits is "something else", where every question is open; one
-  // with no goals beyond Basic has no role yet, for the setup to ask.
-  const role: BuildRole | null = has(context.packages.get('Melee')) ? 'melee'
-    : has(context.packages.get('Ranged')) ? 'ranged'
-      : has(context.packages.get('Caster')) ? 'caster'
-        : build.hasFocus ? 'other' : null;
+  // Each package fully tracked is a role ticked; a caster tracking Healing spell power is a
+  // healer (and a caster too, with other spell power). No package fits: no role ticked, the
+  // player's own mix, where every question is open.
+  const healing = has(context.spellpowerPackages.get('Healing'));
+  const otherPowers = Array.from(context.spellpowerPackages.keys())
+    .some(power => power !== 'Healing' && has(context.spellpowerPackages.get(power)));
+  const caster = has(context.packages.get('Caster'));
+  const roles: BuildRole[] = [];
+  if (has(context.packages.get('Melee'))) {
+    roles.push('melee');
+  }
+  if (has(context.packages.get('Ranged'))) {
+    roles.push('ranged');
+  }
+  if (caster && (!healing || otherPowers)) {
+    roles.push('caster');
+  }
+  if (caster && healing) {
+    roles.push('healer');
+  }
 
   const answers = emptyAnswers();
-  answers.role = role;
+  answers.roles = roles;
   answers.trapping = has(context.packages.get('Trapping'));
   const endgame = levelRangeOf({ ...answers, level: 'endgame' }, context.maxLevel);
   answers.level = build.levelRange[0] === endgame[0] && build.levelRange[1] === endgame[1] ? 'endgame' : [...build.levelRange];
@@ -52,9 +65,8 @@ export function answersFromBuild(build: BuildState, context: PlanContext): NewBu
   answers.hiddenPacks = Array.from(build.hiddenPacks);
 
   const shown = (types: ReadonlyArray<string>) => types.filter(type => !build.hiddenTypes.has(type));
-  const roleWeapons = role === 'melee' ? MELEE_WEAPON_TYPES : role === 'ranged' ? RANGED_WEAPON_TYPES
-    : role === 'other' ? ALL_WEAPON_TYPES : null;
-  if (roleWeapons) {
+  if (fights(roles)) {
+    const roleWeapons = defaultWeapons(roles) ?? ALL_WEAPON_TYPES;
     const allowed = shown(ALL_WEAPON_TYPES);
     const isRoleDefault = allowed.length === roleWeapons.length && roleWeapons.every(type => allowed.includes(type));
     answers.weaponTypes = isRoleDefault ? null : allowed;
@@ -65,24 +77,24 @@ export function answersFromBuild(build: BuildState, context: PlanContext): NewBu
   answers.armorTypes = armor.length === ARMOR_TYPES.length ? null : armor;
 
   answers.abilities = ATTRIBUTES.filter(ability => build.tracked.has(ability));
-  if (role === 'caster' || role === 'other') {
+  if (casts(roles)) {
     answers.spellpowers = Array.from(context.spellpowerPackages.keys())
       .filter(power => has(context.spellpowerPackages.get(power)));
     answers.schools = SPELL_SCHOOLS.filter(school => build.tracked.has(`${school} Focus`));
   }
-  if (role === 'melee' || role === 'other') {
+  if (usesTactics(roles)) {
     answers.tactics = TACTICS.filter(tactic => build.tracked.has(tactic));
   }
-  if (role !== 'caster' && role !== null) {
+  if (fights(roles)) {
     answers.damageBoosts = DAMAGE_BOOSTS.filter(boost => build.tracked.has(boost));
   }
-  const elements = greenSteelChoices('other');
+  const elements = greenSteelChoices([]);
   answers.greenSteel = elements.find(element => build.tracked.has(greenSteelAffix(element))) ?? null;
 
   // A trance is an Insight Deadly from outside gear, whatever it was called; a class trance
   // also covers Insight Accuracy.
   const deadly = build.externals.find(entry => entry.affixName === 'Deadly' && entry.bonusType === 'Insight' && entry.kind === 'value');
-  if (role !== 'caster' && role !== null && deadly) {
+  if (fights(roles) && deadly) {
     const accuracy = build.externals.some(entry => entry.affixName === 'Accuracy' && entry.bonusType === 'Insight');
     answers.trance = accuracy ? 'class' : 'universal';
     answers.tranceDeadly = deadly.value;

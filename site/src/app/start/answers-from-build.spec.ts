@@ -1,6 +1,6 @@
 import { ExternalAffixEntry } from '../affixes/external-affix';
 import { BuildState, answersFromBuild } from './answers-from-build';
-import { NewBuildAnswers, PlanContext, emptyAnswers, planFromAnswers, withRole } from './new-build-plan';
+import { NewBuildAnswers, PlanContext, emptyAnswers, planFromAnswers, withRoles } from './new-build-plan';
 
 const context: PlanContext = {
   packages: new Map([
@@ -31,7 +31,6 @@ function buildOf(answers: NewBuildAnswers, extra: Partial<BuildState> = {}): Bui
     hiddenTypes: plan.hiddenTypes,
     externals,
     artifact: answers.artifact,
-    hasFocus: plan.tracked.some(affix => !context.packages.get('Basic')!.includes(affix)),
     ...extra
   };
 }
@@ -42,18 +41,22 @@ const essentials = (answers: NewBuildAnswers) => ({ ...answers, visitedSteps: []
 describe('answersFromBuild', () => {
   const cases: Array<[string, NewBuildAnswers]> = [
     ['a melee build with a class trance, two-handers, heavy armor and Dust', {
-      ...withRole(emptyAnswers(), 'melee'), trance: 'class', tactics: ['Stunning'], weaponTypes: ['Great Swords', 'Mauls'],
+      ...withRoles(emptyAnswers(), ['melee']), trance: 'class', tactics: ['Stunning'], weaponTypes: ['Great Swords', 'Mauls'],
       armorTypes: ['Heavy armor'], abilities: ['Strength', 'Dexterity'], damageBoosts: ['Dripping with Magma']
     }],
     ['a ranged trapper levelling, with raids hidden, a second weapon and some packs hidden', {
-      ...withRole(emptyAnswers(), 'ranged'), trapping: true, level: [12, 20], showRaid: false, offhandTypes: [],
+      ...withRoles(emptyAnswers(), ['ranged']), trapping: true, level: [12, 20], showRaid: false, offhandTypes: [],
       hiddenPacks: ['Demon Sands']
     }],
     ['a healer in docents with an orb, Ash and no trance', {
-      ...withRole(emptyAnswers(), 'caster', true), armorTypes: ['Docents'], offhandTypes: ['Orbs'], schools: ['Necromancy']
+      ...withRoles(emptyAnswers(), ['healer']), armorTypes: ['Docents'], offhandTypes: ['Orbs'], schools: ['Necromancy']
     }],
-    ['a hybrid, as "something else"', {
-      ...withRole(emptyAnswers(), 'other'), abilities: ['Strength', 'Charisma'], spellpowers: ['Fire'], tactics: ['Stunning'],
+    ['a melee caster with Fire and Healing', {
+      ...withRoles(emptyAnswers(), ['melee', 'caster', 'healer']), spellpowers: ['Healing', 'Fire'], tactics: ['Stunning'],
+      abilities: ['Strength', 'Wisdom', 'Charisma']
+    }],
+    ['a build with no role ticked', {
+      ...withRoles(emptyAnswers(), []), abilities: ['Strength', 'Charisma'], spellpowers: ['Fire'], tactics: ['Stunning'],
       greenSteel: 'Ash', weaponTypes: ['Long Swords'], damageBoosts: ['Relentless Fury'], trance: 'universal'
     }]
   ];
@@ -65,7 +68,7 @@ describe('answersFromBuild', () => {
   }
 
   it('keeps the trance\'s own value, and marks every step seen', () => {
-    const answers = withRole(emptyAnswers(), 'melee');
+    const answers = withRoles(emptyAnswers(), ['melee']);
     const build = buildOf(answers, {
       externals: [{ id: '1', affixName: 'Deadly', bonusType: 'Insight', kind: 'value', value: 21, label: 'My trance' }]
     });
@@ -83,13 +86,9 @@ describe('answersFromBuild', () => {
     expect(answersFromBuild(build, context).artifact).toEqual({ name: 'The Hydra\'s Heart', slot: 'Trinket' });
   });
 
-  it('reads a build that tracks only part of a package as "something else"', () => {
-    const build = buildOf(emptyAnswers(), { tracked: new Set(['Constitution', 'Dodge', 'Melee Power']), hasFocus: true });
+  it('ticks no role for a build that tracks only part of a package', () => {
+    const build = buildOf(emptyAnswers(), { tracked: new Set(['Constitution', 'Dodge', 'Melee Power']) });
 
-    expect(answersFromBuild(build, context).role).toBe('other');
-  });
-
-  it('gives no role to a build with nothing beyond Basic, for the setup to ask', () => {
-    expect(answersFromBuild(buildOf(emptyAnswers()), context).role).toBeNull();
+    expect(answersFromBuild(build, context).roles).toEqual([]);
   });
 });

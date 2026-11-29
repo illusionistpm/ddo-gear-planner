@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { AppModule } from '../app.module';
 
-import { AffixPackagesService } from './affix-packages.service';
+import { AffixPackagesService, DAMAGE_BOOSTS } from './affix-packages.service';
 import { EquippedService } from '../planner/equipped.service';
 
 describe('AffixPackagesService', () => {
@@ -28,7 +28,7 @@ describe('AffixPackagesService', () => {
     it('names the selected packages and spell powers, and counts the goals beyond them', () => {
       service.addPackage('Basic');
       service.addPackage('Caster');
-      service.addSpellpower('Fire');
+      equipped.addImportantAffixes(service.spellpowerPackages.get('Fire')!);
       equipped.addImportantAffixes(['Strength', 'Stunning']);
 
       expect(service.summarize(equipped.getImportantAffixes())).toEqual({
@@ -101,5 +101,108 @@ describe('AffixPackagesService', () => {
   it('never treats an empty list as selected', () => {
     expect(service.isSelected([], new Set())).toBe(false);
     expect(service.isSelected(undefined, new Set(['Strength']))).toBe(false);
+  });
+
+  describe('what the packages hold', () => {
+    it('offers canonical affix names in spellpower bundles', () => {
+      expect(service.spellpowerPackages.get('Healing')).toContain('Positive Spell Power');
+      expect(service.spellpowerPackages.get('Healing')).not.toContain('Devotion');
+      expect(service.spellpowerPackages.get('Cold')).toContain('Cold Lore');
+      expect(service.spellpowerPackages.get('Cold')).toContain('Ice Intensity');
+      expect(service.spellpowerPackages.get('Cold')).not.toContain('Ice Lore');
+      expect(service.spellpowerPackages.get('Cold')).not.toContain('Cold Intensity');
+
+      expect(service.spellpowerPackageKeys).toContain('Electric');
+      expect(service.spellpowerPackageKeys).not.toContain('Lightning');
+      expect(service.spellpowerPackages.get('Electric')).toContain('Electric Spell Power');
+      expect(service.spellpowerPackages.get('Electric')).toContain('Lightning Lore');
+      expect(service.spellpowerPackages.get('Electric')).toContain('Lightning Intensity');
+      expect(service.spellpowerPackages.get('Electric')).not.toContain('Magnetism');
+      expect(service.spellpowerPackages.get('Electric')).not.toContain('Electric Lore');
+      expect(service.spellpowerPackages.get('Electric')).not.toContain('Electric Intensity');
+
+      expect(service.spellpowerPackages.get('Light & Alignment')).toContain('Radiance');
+      expect(service.spellpowerPackages.get('Light & Alignment')).toContain('Radiance Lore');
+      expect(service.spellpowerPackages.get('Light & Alignment')).toContain('Radiance Intensity');
+      expect(service.spellpowerPackages.get('Light & Alignment')).not.toContain('Light Spell Power');
+      expect(service.spellpowerPackages.get('Light & Alignment')).not.toContain('Light Lore');
+      expect(service.spellpowerPackages.get('Light & Alignment')).not.toContain('Light Intensity');
+
+      expect(service.spellpowerPackages.get('Poison')).toContain('Poison Spell Power');
+      expect(service.spellpowerPackages.get('Poison')).toContain('Poison Lore');
+      expect(service.spellpowerPackages.get('Poison')).toContain('Poison Intensity');
+      expect(service.spellpowerPackages.get('Poison')).not.toContain('Void Intensity');
+
+      expect(service.spellpowerPackages.get('Repair')).toContain('Repair Spell Power');
+      expect(service.spellpowerPackages.get('Repair')).toContain('Rust Spell Power');
+      expect(service.spellpowerPackages.get('Repair')).toContain('Repair');
+      expect(service.spellpowerPackages.get('Repair')).not.toContain('Reconstruction');
+    });
+
+    it('uses individual saves and explicit sheltering affixes in the basic bundle', () => {
+      expect(service.packages.get('Basic')).toContain('Fortitude Save');
+      expect(service.packages.get('Basic')).toContain('Reflex Save');
+      expect(service.packages.get('Basic')).toContain('Will Save');
+      expect(service.packages.get('Basic')).toContain('Physical Sheltering');
+      expect(service.packages.get('Basic')).toContain('Magical Sheltering');
+      expect(service.packages.get('Basic')).toContain('Immunity to Fear');
+      expect(service.packages.get('Basic')).toContain('Undying');
+      expect(service.packages.get('Basic')).not.toContain('Resistance');
+      expect(service.packages.get('Basic')).not.toContain('Sheltering');
+    });
+
+    it('tracks each elemental absorption in the basic bundle rather than the group', () => {
+      for (const element of ['Acid', 'Cold', 'Fire', 'Electric']) {
+        expect(service.packages.get('Basic')).toContain(`${element} Absorption`);
+      }
+      expect(service.packages.get('Basic')).not.toContain('Elemental Absorption');
+    });
+
+    // Saved builds that track these rarely cover them: about 1% for Sonic Absorption and 8% for
+    // Immunity to Blindness (docs/suggestions-analysis.md, "Bundles: what people drop, and what they add").
+
+    it('leaves Sonic Absorption and Immunity to Blindness out of the basic bundle', () => {
+      expect(service.packages.get('Basic')).not.toContain('Sonic Absorption');
+      expect(service.packages.get('Basic')).not.toContain('Immunity to Blindness');
+    });
+
+    it('tracks Sneak Attack Dice and Greater Marksmanship in the ranged bundle', () => {
+      expect(service.packages.get('Ranged')).toContain('Sneak Attack Dice');
+      expect(service.packages.get('Ranged')).toContain('Greater Marksmanship');
+    });
+
+    it('offers Enhanced Bloodrage among the other damage boosts, not Blood Rage', () => {
+      expect(DAMAGE_BOOSTS).toContain('Enhanced Bloodrage');
+      expect(DAMAGE_BOOSTS).not.toContain('Blood Rage');
+      expect(DAMAGE_BOOSTS).not.toContain('Bloodrage');
+    });
+
+    it('leaves what the basic bundle already tracks out of the melee and ranged bundles', () => {
+      const basic = service.packages.get('Basic')!;
+
+      expect(service.packages.get('Melee')!.filter(affix => basic.includes(affix))).toEqual([]);
+      expect(service.packages.get('Ranged')!.filter(affix => basic.includes(affix))).toEqual([]);
+    });
+
+    it('does not include universal spell affixes in the caster bundle', () => {
+      expect(service.packages.get('Caster')).not.toContain('Universal Spell Power');
+      expect(service.packages.get('Caster')).not.toContain('Universal Spell Lore');
+      expect(service.packages.get('Caster')).not.toContain('Universal Spell Critical Damage');
+      expect(service.packages.get('Caster')).toContain('Spellcraft');
+      expect(service.packages.get('Caster')).toContain('Concentration');
+      expect(service.packages.get('Caster')).toContain('Magical Efficiency');
+    });
+
+    it('includes Seeker in both the melee and ranged bundles', () => {
+      expect(service.packages.get('Melee')).toContain('Seeker');
+      expect(service.packages.get('Ranged')).toContain('Seeker');
+    });
+
+    it('leaves the damage procs out of Melee and Ranged: they are offered one by one', () => {
+      for (const boost of DAMAGE_BOOSTS) {
+        expect(service.packages.get('Melee')).not.toContain(boost);
+        expect(service.packages.get('Ranged')).not.toContain(boost);
+      }
+    });
   });
 });

@@ -461,6 +461,17 @@ and so on) that the harness skips.
 
 ### 5. Guide me
 
+**Built (2026-11), as the start page's guided setup (`site/src/app/start/`):**
+roles you can combine (with the Melee, Ranged, Caster, Trapping and spell
+power bundles behind them), levels, raid and rare items and owned packs,
+weapon, offhand and armor types, main abilities, a universal or class
+trance, a Legendary Green Steel effect and the other damage boosts, and
+the minor artifact, ranked across every slot. The goals editor opens the
+same setup on an existing build. Not built: steps 6 (Artifact and Profane:
+gems or sets), 7 (slot-bound picks) and 9 (Fill my augments).
+
+The original proposal:
+
 A short wizard on an empty or near-empty build, each step written to the
 normal build state so the player can leave at any point:
 

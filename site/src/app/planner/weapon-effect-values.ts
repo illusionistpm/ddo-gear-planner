@@ -43,7 +43,7 @@ const largeDamageOverTime: WeaponEffectValue = { percent: 5, kind: 'any' };
 const vulnerable: WeaponEffectValue = { percent: 20, kind: 'any', group: 'Vulnerable' };
 /** Vulnerable from weapon hits (or vorpals) alone, which a caster doesn't land. */
 const vulnerableOnHit: WeaponEffectValue = { ...vulnerable, kind: 'physical' };
-/** +0.5[W], at the reference die (6.5) per [W] on a ~100 damage hit. Vorpals don't stack. */
+/** +0.5[W], at a typical 1d8+2's 6.5 per [W] on a ~100 damage hit. Vorpals don't stack. */
 const halfW: WeaponEffectValue = { percent: 3.25, kind: 'physical', group: 'Vorpal' };
 
 export const WEAPON_EFFECT_VALUES: ReadonlyMap<string, WeaponEffectValue> = new Map<string, WeaponEffectValue>([

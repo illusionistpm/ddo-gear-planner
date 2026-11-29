@@ -118,6 +118,9 @@ describe('StartFlowComponent', () => {
     await click('.start-next');
     await click('.start-armor-docent');
     await click('.start-next');
+    // No ability is ticked for the player: builds use too many to guess.
+    expect(el().querySelectorAll('.start-ability[aria-pressed="true"]').length).toBe(0);
+    await click('.start-ability', 'Strength');
     await click('.start-tactic', 'Stunning');
     await click('.start-next');
     await click('.start-trance-class');
@@ -422,7 +425,20 @@ describe('StartFlowComponent', () => {
 
     await click('.start-plan');
     const tracked = decodedUrl()['tracked'] as string[];
-    expect(tracked).toEqual(expect.arrayContaining(['Melee Power', 'Spellcraft', 'Strength', 'Legendary Dust']));
+    expect(tracked).toEqual(expect.arrayContaining(['Melee Power', 'Spellcraft', 'Legendary Dust']));
+  });
+
+  it('ticks Trapping beside the roles', async () => {
+    await click('.start-guided');
+    await click('.start-role-ranged');
+    await click('.start-role-trapping');
+    expect(el().querySelector('.start-role-trapping')?.getAttribute('aria-checked')).toBe('true');
+    expect(el().querySelector('input[type="checkbox"]')).toBeNull();
+
+    await click('.start-progress-step', 'Summary');
+    expect(el().querySelector('.start-summary')?.textContent).toContain('Ranged + Trapping');
+    await click('.start-plan');
+    expect(decodedUrl()['tracked']).toEqual(expect.arrayContaining(['Disable Device', 'Ranged Power']));
   });
 
   describe('editing a build', () => {

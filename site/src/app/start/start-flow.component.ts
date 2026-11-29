@@ -630,7 +630,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     const a = this.answers;
     const rows: Array<{ step: StartStep; label: string; value: string }> = [];
     const role = a.roles.length ? a.roles.map(r => ROLE_NAMES[r]).join(' + ') : 'Your own mix';
-    rows.push({ step: 'role', label: 'Role', value: `${role}${a.trapping ? ', with trapping' : ''}` });
+    rows.push({ step: 'role', label: 'Role', value: a.trapping ? (a.roles.length ? `${role} + Trapping` : 'Trapping') : role });
     rows.push({ step: 'role', label: 'Levels', value: `${this.levelRange[0]}-${this.levelRange[1]}` });
     rows.push({ step: 'sources', label: 'Raid items', value: a.showRaid ? 'Shown' : 'Hidden' });
     rows.push({ step: 'sources', label: 'Rare items', value: a.showRare ? 'Shown' : 'Hidden' });

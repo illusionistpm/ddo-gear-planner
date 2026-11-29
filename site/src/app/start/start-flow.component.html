@@ -83,7 +83,7 @@
       @switch (step) {
         @case ('role') {
           <h2>What does this build do?</h2>
-          <p class="start-hint">Tick all that fit: a hybrid ticks several. None ticked, and you answer every question yourself.</p>
+          <p class="start-hint">Tick all that fit: a hybrid ticks several. With no role ticked, you answer every question yourself.</p>
           <div class="start-choice-grid" role="group" aria-label="Roles">
             @for (card of roleCards; track card.role) {
               <button type="button" class="start-choice start-role-{{card.role}}" role="checkbox"
@@ -92,11 +92,12 @@
                 <span>{{card.description}}</span>
               </button>
             }
+            <button type="button" class="start-choice start-role-trapping" role="checkbox"
+              [attr.aria-checked]="answers.trapping" (click)="setTrapping(!answers.trapping)">
+              <span class="start-choice-title"><span class="fas fa-key" aria-hidden="true"></span><strong>Trapping</strong></span>
+              <span>Disable Device, Open Lock, Search, Spot</span>
+            </button>
           </div>
-          <label class="start-check">
-            <input type="checkbox" [checked]="answers.trapping" (change)="setTrapping($any($event.target).checked)">
-            Also trapping (Disable Device, Open Lock, Search, Spot)
-          </label>
 
           <h3>Levels</h3>
           <div class="start-chips" role="radiogroup" aria-label="Levels">

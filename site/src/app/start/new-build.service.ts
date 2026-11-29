@@ -1,18 +1,33 @@
 import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
+import { take } from 'rxjs';
 
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { CurrentBuildService } from '../build/current-build.service';
+import { NEW_BUILD_URL } from '../build/build-route';
 import { QueryParamsService } from '../build/query-params.service';
+import { BuildUrlCodecService } from '../build/build-url-codec.service';
+import { ItemFilters } from '../gear/item-filters';
 import { GearDbService } from '../gear/gear-db.service';
 import { EquippedService } from '../planner/equipped.service';
 import { FiltersService } from '../planner/filters.service';
 import { PlannerOnboardingService } from '../planner/planner-onboarding.service';
-import { NEW_BUILD_ANSWERS_KEY } from './start-new-build';
-import { NewBuildAnswers, TRANCE_LABEL, emptyAnswers, levelRangeOf, planFromAnswers } from './new-build-plan';
+import { BuildState, answersFromBuild } from './answers-from-build';
+import { BUILD_EDIT_KEY, NEW_BUILD_ANSWERS_KEY } from './start-new-build';
+import { NewBuildAnswers, PlanContext, TRANCE_LABEL, emptyAnswers, levelRangeOf, planFromAnswers } from './new-build-plan';
 
 const ANSWERS_KEY = NEW_BUILD_ANSWERS_KEY;
 const PREFERS_PLANNER_KEY = 'ddo-gear-planner-open-planner-directly';
 const PACKS_KEY = 'ddo-gear-planner-new-build-packs';
+
+/** What editing an existing build keeps beside the answers (see editBuild). */
+interface BuildEdit {
+  /** Goals the answers don't account for - added by hand, or a package only partly tracked - kept as they are. */
+  extraGoals: string[];
+  /** The planner URL the edit started from, and the build then (as a saved build's blob), for Cancel. */
+  returnUrl: string;
+  blob: string;
+}
 
 /**
  * The start page's link to the planner: it sets a new build up from the
@@ -20,6 +35,10 @@ const PACKS_KEY = 'ddo-gear-planner-new-build-packs';
  * held at /start (QueryParamsService.holdingUrl), then hands it over.
  * The answers live in sessionStorage, so a reload or Back from the planner
  * brings the setup back as it was.
+ *
+ * It also edits an existing build (editBuild, from the goals editor): the
+ * setup starts from what the build says and changes it in place - its gear,
+ * its saved identity and the goals the answers can't express stay.
  */
 @Injectable({
   providedIn: 'root'
@@ -34,9 +53,103 @@ export class NewBuildService {
     private readonly gearDB: GearDbService,
     private readonly affixPackages: AffixPackagesService,
     private readonly currentBuild: CurrentBuildService,
-    private readonly onboarding: PlannerOnboardingService
+    private readonly onboarding: PlannerOnboardingService,
+    private readonly router: Router,
+    private readonly codec: BuildUrlCodecService
   ) { }
 
+  /**
+   * Opens the setup on the build in the planner, answered as that build stands
+   * (answersFromBuild). Finishing updates the build; Cancel puts it back.
+   */
+  editBuild(): Promise<boolean> {
+    const context = this.planContext();
+    const answers = answersFromBuild(this.buildState(), context);
+    const owned = this.equipped.expandTrackedAffixes(planFromAnswers(answers, context).tracked);
+    const edit: BuildEdit = {
+      extraGoals: Array.from(this.equipped.getImportantAffixes()).filter(affix => !owned.has(affix)),
+      returnUrl: this.router.url,
+      blob: this.queryParams.encodeCurrentBuild()
+    };
+    try {
+      sessionStorage.setItem(BUILD_EDIT_KEY, JSON.stringify(edit));
+    } catch {
+      // Without storage the setup can't tell an edit from a new build; a new one is the safe reading.
+    }
+    this.saveAnswers(answers);
+    return this.router.navigateByUrl(NEW_BUILD_URL);
+  }
+
+  /** Whether the setup is editing an existing build rather than starting one. */
+  isEditing(): boolean {
+    return this.buildEdit() !== null;
+  }
+
+  /**
+   * The build an edit started from, put back in the planner's services: the setup then applies
+   * its answers to it. A no-op on arriving from the planner; after a reload of the setup, whose
+   * URL holds no build, it brings the gear back.
+   */
+  resumeEdit(): void {
+    const edit = this.buildEdit();
+    if (edit) {
+      this.queryParams.holdingUrl(() => this.queryParams.applyDecodedBuildParams(this.codec.decode(edit.blob) ?? {}));
+    }
+  }
+
+  /** Cancel an edit: the build as it was, back where it was opened from. */
+  cancelEdit(): Promise<boolean> {
+    const edit = this.buildEdit();
+    this.endEdit();
+    if (!edit) {
+      return this.router.navigateByUrl('/');
+    }
+    this.queryParams.applyDecodedBuildParams(this.codec.decode(edit.blob) ?? {});
+    return this.router.navigateByUrl(edit.returnUrl);
+  }
+
+  private buildEdit(): BuildEdit | null {
+    try {
+      const parsed = JSON.parse(sessionStorage.getItem(BUILD_EDIT_KEY) ?? 'null');
+      return parsed && Array.isArray(parsed.extraGoals) && typeof parsed.returnUrl === 'string' && typeof parsed.blob === 'string' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private endEdit(): void {
+    try {
+      sessionStorage.removeItem(BUILD_EDIT_KEY);
+      sessionStorage.removeItem(ANSWERS_KEY);
+    } catch {
+      // Nothing to forget.
+    }
+  }
+
+  private buildState(): BuildState {
+    let filters!: ItemFilters;
+    this.filters.getItemFilters().pipe(take(1)).subscribe(value => filters = value);
+    const artifact = Array.from(this.equipped.getSlotsSnapshot().values()).find(item => item?.artifact) ?? null;
+    return {
+      tracked: this.equipped.getImportantAffixes(),
+      levelRange: [...filters.levelRange] as [number, number],
+      showRaid: filters.showRaidItems,
+      showRare: filters.showRareItems,
+      hiddenPacks: filters.hiddenPacks,
+      hiddenTypes: filters.hiddenItemTypes,
+      externals: this.equipped.getExternalAffixesSnapshot(),
+      artifact: artifact ? { name: artifact.name, slot: artifact.slot } : null
+    };
+  }
+
+  private planContext(): PlanContext {
+    return {
+      packages: this.affixPackages.packages,
+      spellpowerPackages: this.affixPackages.spellpowerPackages,
+      maxLevel: this.filters.getMaxLevel(),
+      bestCompetenceDeadly: this.bestCompetenceDeadly()
+    };
+  }
 
   /**
    * Whether a bare "/" should open the planner rather than the start page. The app offers
@@ -117,14 +230,10 @@ export class NewBuildService {
       this.filters.setShowRaidItems(answers.showRaid);
       this.filters.setShowRareItems(answers.showRare);
       this.filters.setHiddenPacks(new Set(answers.hiddenPacks));
-      const plan = planFromAnswers(answers, {
-        packages: this.affixPackages.packages,
-        spellpowerPackages: this.affixPackages.spellpowerPackages,
-        maxLevel,
-        bestCompetenceDeadly: this.bestCompetenceDeadly()
-      });
+      const plan = planFromAnswers(answers, this.planContext());
       this.filters.setHiddenTypes(plan.hiddenTypes);
-      this.equipped.setImportantAffixes(plan.tracked);
+      // Editing a build, the goals the answers don't cover stay.
+      this.equipped.setImportantAffixes([...plan.tracked, ...(this.buildEdit()?.extraGoals ?? [])]);
       for (const entry of this.equipped.getExternalAffixesSnapshot()) {
         if (entry.label === TRANCE_LABEL) {
           this.equipped.removeExternalAffix(entry.id);
@@ -150,6 +259,12 @@ export class NewBuildService {
    * follow. Its first URL: one pushed entry, so Back returns to the setup.
    */
   handOff(): Promise<boolean> {
+    if (this.isEditing()) {
+      // An edit of a build is an edit like any other: unsaved until saved. The edit stays
+      // open, so Back from the planner finds it rather than a new build.
+      this.handedOff = true;
+      return this.queryParams.navigateToBuild();
+    }
     // What the setup made is the build's starting point, as Basic is for a
     // blank one: Back to the setup straight away loses nothing, so nothing asks.
     this.currentBuild.acceptCurrentAsBaseline();

@@ -168,7 +168,8 @@
   .clear-affixes-cancel,
   .clear-affixes-link,
   .affix-editor-done,
-  .affix-editor-close {
+  .affix-editor-close,
+  .affix-setup-button {
     min-height: 44px;
     min-width: 44px;
   }
@@ -287,77 +288,33 @@
   border-color: var(--danger-color);
 }
 
-.chip-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
+.affix-setup-text {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin: 0 0 var(--space-8);
 }
 
-.affix-chip {
+.affix-setup-button {
   align-items: center;
-  background: var(--chip-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  color: var(--text-primary);
+  background: var(--surface-color);
+  border: 1px solid var(--primary-color);
+  border-radius: var(--border-radius);
+  color: var(--primary-color);
   display: inline-flex;
-  font-size: 0.88rem;
   font-weight: 700;
   gap: var(--space-8);
-  line-height: 1.2;
-  min-height: 2rem;
+  min-height: 2.25rem;
   padding: var(--space-4) var(--space-12);
 }
 
-.affix-chip:hover,
-.affix-chip:focus {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 2px var(--focus-ring-color);
-  color: var(--primary-color);
+.affix-setup-button:hover,
+.affix-setup-button:focus {
+  background: rgba(var(--primary-color-rgb), 0.08);
 }
 
-.affix-package-chip {
-  background: var(--surface-muted-color);
-}
-
-/*
- * The tutorial's suggestion: an ordinary unselected chip with a slow magenta
- * shimmer round its edge - a pointer, not a fill, so a selected chip (green
- * with a check) stays the only one that looks "on". Gone once selected.
- */
-.affix-next-chip:not(.selected) {
-  animation: affix-next-chip-shimmer 2.4s ease-in-out infinite;
-  border-color: rgba(var(--tutorial-accent-rgb), 0.7);
-}
-
-@keyframes affix-next-chip-shimmer {
-  0%, 100% {
-    box-shadow: 0 0 0 1px rgba(var(--tutorial-accent-rgb), 0.15);
-  }
-
-  50% {
-    box-shadow: 0 0 0 3px rgba(var(--tutorial-accent-rgb), 0.35);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .affix-next-chip:not(.selected) {
-    animation: none;
-    box-shadow: 0 0 0 2px rgba(var(--tutorial-accent-rgb), 0.3);
-  }
-}
-
-.affix-selectable-chip.selected,
-.affix-package-chip.selected {
-  background: var(--selected-bg);
-  border-color: var(--selected-border-color);
-  color: var(--selected-text-color);
-}
-
-.affix-selectable-chip.selected::before,
-.affix-package-chip.selected::before {
-  content: '\2713';
-  font-weight: 900;
-  margin-right: var(--space-4);
+.affix-setup-button:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 2px;
 }
 
 .theme-toggle {

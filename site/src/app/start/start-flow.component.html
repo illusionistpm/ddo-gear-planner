@@ -54,7 +54,7 @@
     </div>
   </main>
 } @else {
-  <main class="start-setup" [attr.aria-label]="'New build: ' + stepLabel(step)">
+  <main class="start-setup" [attr.aria-label]="(editing ? 'Build setup: ' : 'New build: ') + stepLabel(step)">
     <div class="start-progress-row">
       <nav class="start-progress" aria-label="Setup steps">
         @for (s of steps; track s; let i = $index) {
@@ -67,10 +67,16 @@
           </button>
         }
       </nav>
-      @if (step !== 'summary') {
-        <button type="button" class="start-link start-finish-now" title="Open the planner with what you've chosen so far"
-          (click)="startPlanning()">Finish now</button>
-      }
+      <div class="start-progress-actions">
+        @if (editing) {
+          <button type="button" class="start-link start-cancel-edit" title="Back to the build, unchanged" (click)="cancelEdit()">Cancel</button>
+        }
+        @if (step !== 'summary') {
+          <button type="button" class="start-link start-finish-now"
+            [title]="editing ? 'Update the build with what you\'ve chosen so far' : 'Open the planner with what you\'ve chosen so far'"
+            (click)="startPlanning()">Finish now</button>
+        }
+      </div>
     </div>
 
     <section class="start-step">
@@ -351,7 +357,7 @@
       <button type="button" class="start-secondary start-back" (click)="back()">Back</button>
       <span class="start-footer-spacer"></span>
       @if (step === 'summary') {
-        <button type="button" class="start-primary start-plan" (click)="startPlanning()">Start planning</button>
+        <button type="button" class="start-primary start-plan" (click)="startPlanning()">{{editing ? 'Update build' : 'Start planning'}}</button>
       } @else {
         <button type="button" class="start-primary start-next" [disabled]="step === 'role' && !answers.role" (click)="next()">Next</button>
       }

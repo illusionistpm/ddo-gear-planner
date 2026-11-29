@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
 import { CanDeactivateFn } from '@angular/router';
 
-import { isBuildShortIdRoute, isCompareRoute, isGroupRunRoute, routePathOf } from './build-route';
+import { isBuildShortIdRoute, isCompareRoute, isGroupRunRoute, isStartRoute, routePathOf } from './build-route';
+import { NewBuildService } from '../start/new-build.service';
 import { CurrentBuildService } from './current-build.service';
 import { EquippedService } from '../planner/equipped.service';
 import { MainComponent } from '../main/main.component';
@@ -78,6 +79,11 @@ export const unsavedChangesGuard: CanDeactivateFn<MainComponent> = (_component, 
   }
   // So does the compare page, which reads saved builds and comes back the same way.
   if (isCompareRoute(nextPath)) {
+    return true;
+  }
+  // Editing this build in the guided setup (NewBuildService.editBuild): it stays in the
+  // planner's services, and the setup brings it back changed, or as it was.
+  if (isStartRoute(nextPath) && inject(NewBuildService).isEditing()) {
     return true;
   }
 

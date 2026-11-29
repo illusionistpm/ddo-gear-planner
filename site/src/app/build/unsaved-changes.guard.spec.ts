@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { CurrentBuildService } from './current-build.service';
 import { EquippedService } from '../planner/equipped.service';
 import { unsavedChangesGuard } from './unsaved-changes.guard';
+import { NewBuildService } from '../start/new-build.service';
 
 describe('unsavedChangesGuard', () => {
   let currentBuild: {
@@ -17,14 +18,17 @@ describe('unsavedChangesGuard', () => {
   }
 
   let buildEmpty: boolean;
+  let editing: boolean;
 
   beforeEach(() => {
     currentBuild = { value: { isDirty: false } };
     buildEmpty = false;
+    editing = false;
     TestBed.configureTestingModule({
       providers: [
         { provide: CurrentBuildService, useValue: currentBuild },
-        { provide: EquippedService, useValue: { isBuildEmpty: () => buildEmpty } }
+        { provide: EquippedService, useValue: { isBuildEmpty: () => buildEmpty } },
+        { provide: NewBuildService, useValue: { isEditing: () => editing } }
       ]
     });
   });
@@ -114,5 +118,17 @@ describe('unsavedChangesGuard', () => {
 
     expect(run('/some-admin-page')).toBe(true);
     expect(window.confirm).toHaveBeenCalled();
+  });
+
+  it('lets an edit of this build go to the guided setup, but asks before leaving it for a new one', () => {
+    currentBuild.value.isDirty = true;
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    expect(run('/start')).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+
+    editing = true;
+    expect(run('/start')).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 });

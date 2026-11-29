@@ -36,6 +36,8 @@ export interface NewBuildAnswers {
   schools: string[];
   tactics: string[];
   trance: TranceChoice;
+  /** The trance's Insight Deadly as the build already had it (editing a build); null to estimate it. */
+  tranceDeadly: number | null;
   /** The setup's steps the player has been to, so the step dots can show them. */
   visitedSteps: string[];
   /** A Legendary Green Steel effect, by its element ("Dust"), or null for none. */
@@ -98,6 +100,7 @@ export function emptyAnswers(): NewBuildAnswers {
     schools: [],
     tactics: [],
     trance: 'none',
+    tranceDeadly: null,
     visitedSteps: [],
     greenSteel: null,
     damageBoosts: [],
@@ -247,7 +250,7 @@ function tranceExternals(answers: NewBuildAnswers, context: PlanContext): Planne
   // Deadly gets a value: the others vary too much to guess, so they're marked as covered, which
   // is what matters to the suggestions.
   const externals: PlannedExternal[] = [
-    { affixName: 'Deadly', bonusType: 'Insight', value: tranceDeadlyFor(context.bestCompetenceDeadly) }
+    { affixName: 'Deadly', bonusType: 'Insight', value: answers.tranceDeadly ?? tranceDeadlyFor(context.bestCompetenceDeadly) }
   ];
   if (answers.trance === 'class') {
     externals.push({ affixName: 'Accuracy', bonusType: 'Insight', value: null });

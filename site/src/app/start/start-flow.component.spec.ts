@@ -7,7 +7,10 @@ import { BehaviorSubject, of } from 'rxjs';
 import { BuildSummary } from '../build/build';
 import { BuildUrlCodecService } from '../build/build-url-codec.service';
 import { BuildsService } from '../build/builds.service';
+import { QueryParamsService } from '../build/query-params.service';
 import { EquippedService } from '../planner/equipped.service';
+import { AffixPackagesService } from '../affixes/affix-packages.service';
+import { GearDbService } from '../gear/gear-db.service';
 import { FiltersService } from '../planner/filters.service';
 import { AffixDescriptionService } from '../affixes/affix-description.service';
 import { AuthService } from '../shared/auth.service';
@@ -387,6 +390,79 @@ describe('StartFlowComponent', () => {
       await click('.start-progress-step', 'Extras');
 
       expect(el().querySelector('.start-raids-hidden')).not.toBeNull();
+    });
+  });
+
+  describe('editing a build', () => {
+    async function openMeleeBuildInSetup(): Promise<string> {
+      await harness.navigateByUrl('/');
+      // As AppComponent does on loading the planner: the build's params start being followed.
+      TestBed.inject(QueryParamsService).applyDecodedBuildParams({});
+      const equipped = TestBed.inject(EquippedService);
+      const packages = TestBed.inject(AffixPackagesService);
+      packages.addPackage('Basic');
+      packages.addPackage('Melee');
+      // A goal no answer gives: kept through the edit.
+      equipped.addImportantAffixes(['Strength', 'Evocation Focus']);
+      const boots = TestBed.inject(GearDbService).getFilteredGearBySlot('Boots')![0];
+      equipped.set(boots);
+      await TestBed.inject(NewBuildService).editBuild();
+      await settle();
+      return boots.name;
+    }
+    const bootsWorn = () => TestBed.inject(EquippedService).getSlotsSnapshot().get('Boots')?.name;
+
+    it('starts from the build as it stands, and updates it in place, gear and hand-added goals kept', async () => {
+      const boots = await openMeleeBuildInSetup();
+
+      expect(TestBed.inject(Router).url).toBe('/start#role');
+      expect(el().querySelector('.start-role-melee')?.getAttribute('aria-checked')).toBe('true');
+      expect(el().querySelectorAll('.start-progress-step.done').length).toBeGreaterThan(3);
+      expect(bootsWorn()).toBe(boots);
+
+      await click('.start-role-ranged');
+      await click('.start-progress-step', 'Summary');
+      expect(el().querySelector('.start-plan')?.textContent?.trim()).toBe('Update build');
+      await click('.start-plan');
+
+      const tracked = decodedUrl()['tracked'] as string[];
+      expect(tracked).toEqual(expect.arrayContaining(['Ranged Power', 'Evocation Focus']));
+      expect(tracked).not.toContain('Melee Power');
+      expect(bootsWorn()).toBe(boots);
+    });
+
+    it('puts the build back as it was on Cancel', async () => {
+      const boots = await openMeleeBuildInSetup();
+      await click('.start-role-ranged');
+      await click('.start-next');
+      expect(TestBed.inject(EquippedService).getImportantAffixes().has('Ranged Power')).toBe(true);
+
+      await click('.start-cancel-edit');
+
+      const tracked = TestBed.inject(EquippedService).getImportantAffixes();
+      expect(tracked.has('Melee Power')).toBe(true);
+      expect(tracked.has('Ranged Power')).toBe(false);
+      expect(bootsWorn()).toBe(boots);
+      expect(TestBed.inject(Router).url.startsWith('/start')).toBe(false);
+    });
+
+    it('cancels from Back on the first step', async () => {
+      await openMeleeBuildInSetup();
+      await click('.start-back');
+
+      expect(TestBed.inject(Router).url.startsWith('/start')).toBe(false);
+    });
+
+    it('is forgotten by a new build', async () => {
+      await openMeleeBuildInSetup();
+      // New build is in the planner's menus.
+      await harness.navigateByUrl('/');
+
+      await startNewBuild(TestBed.inject(Router));
+      await settle();
+
+      expect(TestBed.inject(NewBuildService).isEditing()).toBe(false);
+      expect(el().querySelector('.start-cancel-edit')).toBeNull();
     });
   });
 });

@@ -7,7 +7,11 @@ import {
  * applies a plan to the planner's services, and the specs check it here.
  */
 
-export type BuildRole = 'melee' | 'ranged' | 'caster';
+/**
+ * 'other' is "something else": a hybrid, or a build the roles don't fit. It takes no role
+ * package, and every later question is open to it (weapons, spell power, tactics, trance).
+ */
+export type BuildRole = 'melee' | 'ranged' | 'caster' | 'other';
 /**
  * A battle trance: 'universal' (from a universal enhancement tree: Insight Deadly and tactics DCs)
  * or 'class' (from a class tree: those and Insight Accuracy).
@@ -54,7 +58,8 @@ export const TACTICS = ['Stunning', 'Sundering', 'Vertigo'];
 
 /** The Legendary Green Steel effects endgame builds usually pick from, by role. */
 export function greenSteelChoices(role: BuildRole | null): string[] {
-  return role === 'caster' ? ['Ash', 'Ooze', 'Vacuum'] : ['Dust', 'Ooze', 'Vacuum'];
+  return role === 'caster' ? ['Ash', 'Ooze', 'Vacuum']
+    : role === 'other' ? ['Dust', 'Ash', 'Ooze', 'Vacuum'] : ['Dust', 'Ooze', 'Vacuum'];
 }
 
 export const greenSteelAffix = (element: string) => `Legendary ${element}`;
@@ -81,7 +86,7 @@ export function tranceDeadlyFor(bestCompetenceDeadly: number): number {
 
 /** The Green Steel effect a role starts on: Dust for melee and ranged, Ash for casters. */
 export function defaultGreenSteel(role: BuildRole | null): string | null {
-  return role === null ? null : role === 'caster' ? 'Ash' : 'Dust';
+  return role === null || role === 'other' ? null : role === 'caster' ? 'Ash' : 'Dust';
 }
 
 export function emptyAnswers(): NewBuildAnswers {
@@ -113,7 +118,7 @@ export function emptyAnswers(): NewBuildAnswers {
  * its defaults, and the rest (level, gear sources, armor, trapping) stays.
  */
 export function withRole(answers: NewBuildAnswers, role: BuildRole, healer = false): NewBuildAnswers {
-  const martial = role !== 'caster';
+  const martial = role === 'melee' || role === 'ranged';
   return {
     ...answers,
     role,
@@ -185,20 +190,22 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
   if (answers.trapping) {
     add(context.packages.get('Trapping'));
   }
-  for (const spellpower of role === 'caster' ? answers.spellpowers : []) {
+  const casting = role === 'caster' || role === 'other';
+  const fighting = role === 'melee' || role === 'other';
+  for (const spellpower of casting ? answers.spellpowers : []) {
     add(context.spellpowerPackages.get(spellpower));
   }
-  if (role === 'caster') {
+  if (casting) {
     add(answers.schools.map(school => `${school} Focus`));
   }
-  if (role === 'melee') {
+  if (fighting) {
     add(answers.tactics);
   }
   add(answers.abilities);
   if (answers.greenSteel) {
     add([greenSteelAffix(answers.greenSteel)]);
   }
-  if (role === 'melee' || role === 'ranged') {
+  if (role === 'melee' || role === 'ranged' || role === 'other') {
     add(answers.damageBoosts);
   }
 
@@ -213,8 +220,14 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
   };
 }
 
-/** The weapon types a melee or ranged build allows; null for a caster or no role, who aren't filtered. */
+/**
+ * The weapon types a build allows; null when weapons aren't filtered: a caster or no role, and
+ * "something else" until its player picks some.
+ */
 function allowedWeapons(answers: NewBuildAnswers): ReadonlyArray<string> | null {
+  if (answers.role === 'other') {
+    return answers.weaponTypes;
+  }
   if (answers.role !== 'melee' && answers.role !== 'ranged') {
     return null;
   }
@@ -255,7 +268,7 @@ function tranceExternals(answers: NewBuildAnswers, context: PlanContext): Planne
   if (answers.trance === 'class') {
     externals.push({ affixName: 'Accuracy', bonusType: 'Insight', value: null });
   }
-  for (const tactic of answers.role === 'melee' ? answers.tactics : []) {
+  for (const tactic of answers.role === 'melee' || answers.role === 'other' ? answers.tactics : []) {
     externals.push({ affixName: tactic, bonusType: 'Insight', value: null });
   }
   return externals;

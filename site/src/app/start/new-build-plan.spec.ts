@@ -191,4 +191,22 @@ describe('new build choices', () => {
     expect(after.greenSteel).toBe('Dust');
     expect(after.abilities).toEqual(['Dexterity']);
   });
+
+  it('gives "something else" no package and every question: spell power, tactics, trance, any weapon', () => {
+    const answers = {
+      ...withRole(emptyAnswers(), 'other'), spellpowers: ['Fire'], schools: ['Evocation'], tactics: ['Stunning'],
+      damageBoosts: ['Relentless Fury'], trance: 'universal' as const
+    };
+    const plan = planFromAnswers(answers, context);
+
+    expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Combustion', 'Evocation Focus', 'Stunning', 'Relentless Fury']);
+    expect(plan.hiddenTypes.size).toBe(0);
+    expect(plan.externals.map(external => external.affixName)).toEqual(['Deadly', 'Stunning']);
+    expect(withRole(emptyAnswers(), 'other').greenSteel).toBeNull();
+    expect(greenSteelChoices('other')).toEqual(['Dust', 'Ash', 'Ooze', 'Vacuum']);
+
+    const swords = planFromAnswers({ ...answers, weaponTypes: ['Long Swords'] }, context);
+    expect(swords.hiddenTypes.has('Long Bows')).toBe(true);
+    expect(swords.hiddenTypes.has('Long Swords')).toBe(false);
+  });
 });

@@ -31,6 +31,7 @@ function buildOf(answers: NewBuildAnswers, extra: Partial<BuildState> = {}): Bui
     hiddenTypes: plan.hiddenTypes,
     externals,
     artifact: answers.artifact,
+    hasFocus: plan.tracked.some(affix => !context.packages.get('Basic')!.includes(affix)),
     ...extra
   };
 }
@@ -51,7 +52,10 @@ describe('answersFromBuild', () => {
     ['a healer in docents with an orb, Ash and no trance', {
       ...withRole(emptyAnswers(), 'caster', true), armorTypes: ['Docents'], offhandTypes: ['Orbs'], schools: ['Necromancy']
     }],
-    ['a build with no role', { ...emptyAnswers(), abilities: ['Charisma'], greenSteel: 'Vacuum' }]
+    ['a hybrid, as "something else"', {
+      ...withRole(emptyAnswers(), 'other'), abilities: ['Strength', 'Charisma'], spellpowers: ['Fire'], tactics: ['Stunning'],
+      greenSteel: 'Ash', weaponTypes: ['Long Swords'], damageBoosts: ['Relentless Fury'], trance: 'universal'
+    }]
   ];
 
   for (const [name, answers] of cases) {
@@ -79,9 +83,13 @@ describe('answersFromBuild', () => {
     expect(answersFromBuild(build, context).artifact).toEqual({ name: 'The Hydra\'s Heart', slot: 'Trinket' });
   });
 
-  it('gives no role to a build that tracks only part of a package', () => {
-    const build = buildOf(emptyAnswers(), { tracked: new Set(['Constitution', 'Dodge', 'Melee Power']) });
+  it('reads a build that tracks only part of a package as "something else"', () => {
+    const build = buildOf(emptyAnswers(), { tracked: new Set(['Constitution', 'Dodge', 'Melee Power']), hasFocus: true });
 
-    expect(answersFromBuild(build, context).role).toBeNull();
+    expect(answersFromBuild(build, context).role).toBe('other');
+  });
+
+  it('gives no role to a build with nothing beyond Basic, for the setup to ask', () => {
+    expect(answersFromBuild(buildOf(emptyAnswers()), context).role).toBeNull();
   });
 });

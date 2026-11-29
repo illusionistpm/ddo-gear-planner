@@ -104,6 +104,11 @@
               <span class="start-choice-title"><span class="fas fa-heart-pulse" aria-hidden="true"></span><strong>Healer</strong></span>
               <span>Healing spell power</span>
             </button>
+            <button type="button" class="start-choice start-role-other" role="radio"
+              [attr.aria-checked]="answers.role === 'other'" (click)="chooseRole('other')">
+              <span class="start-choice-title"><span class="fas fa-shuffle" aria-hidden="true"></span><strong>Something else</strong></span>
+              <span>A hybrid, or your own mix</span>
+            </button>
           </div>
           <label class="start-check">
             <input type="checkbox" [checked]="answers.trapping" (change)="setTrapping($any($event.target).checked)">
@@ -222,7 +227,7 @@
                 (click)="toggleIn('abilities', stat)">{{stat}}</button>
             }
           </div>
-          @if (answers.role === 'caster') {
+          @if (casts) {
             <h3>Spell power</h3>
             <div class="start-chips">
               @for (power of spellpowers; track power) {
@@ -238,7 +243,7 @@
               }
             </div>
           }
-          @if (answers.role === 'melee') {
+          @if (usesTactics) {
             <h3>Tactics</h3>
             <div class="start-chips">
               @for (tactic of tactics; track tactic) {

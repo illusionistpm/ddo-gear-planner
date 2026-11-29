@@ -16,6 +16,9 @@ non-obvious or have caused real bugs - the rest is discoverable from the code.
   copy; see `shared/README.md`.
 - `tools/visual-diff/` — before/after screenshot harness for changes that
   should look identical. See its README.
+- `tools/ddobuilder/` — regenerates `site/src/app/build/ddobuilder/ddobuilder-augment-levels.json`
+  from a DDOBuilder V2 checkout. DDOBuilder saves an augment chosen by level as a name and an
+  index, so the import needs each one's level ladder; rerun it when DDOBuilder adds such augments.
 
 Inside `site/src/app/`, non-component files are grouped by area:
 

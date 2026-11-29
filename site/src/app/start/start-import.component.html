@@ -1,0 +1,84 @@
+<!-- Either file goes in by its button or dropped anywhere on the card. -->
+<div class="import-drop" [class.dragging]="dragging"
+  (dragover)="onDragOver($event)" (dragleave)="dragging = false" (drop)="onDrop($event)">
+  <h2 id="start-import-heading">Import</h2>
+
+  @if (plan && ddoFile) {
+    <div class="import-review" aria-live="polite">
+      <p class="import-file-name"><span class="fas fa-file-import" aria-hidden="true"></span> {{ddoFileName}}</p>
+      @if (ddoFile.gearSets.length > 1) {
+        <label class="import-set-label" for="import-gear-set">Gear set</label>
+        <select id="import-gear-set" class="import-set" [value]="selectedSet" (change)="selectSet(+$any($event.target).value)">
+          @for (set of ddoFile.gearSets; track $index) {
+            <option [value]="$index" [selected]="$index === selectedSet">{{set.label}}</option>
+          }
+        </select>
+      } @else {
+        <p class="import-set-name">{{plan.setLabel}}</p>
+      }
+      <p class="import-summary">
+        {{plan.slots.length}} item{{plan.slots.length === 1 ? '' : 's'}},
+        {{augmentCount}} augment{{augmentCount === 1 ? '' : 's'}} and bonus{{augmentCount === 1 ? '' : 'es'}},
+        {{filigreeCount}} filigree{{filigreeCount === 1 ? '' : 's'}}
+      </p>
+      @if (leftBehind.length; as count) {
+        <details class="import-left-behind">
+          <summary>{{count}} thing{{count === 1 ? '' : 's'}} the planner doesn't have</summary>
+          <ul>
+            @for (line of leftBehind; track $index) {
+              <li>{{line}}</li>
+            }
+          </ul>
+        </details>
+      }
+      <div class="import-actions">
+        <button type="button" class="import-primary import-open" [disabled]="!plan.slots.length || opening" (click)="openPlan()">Open in planner</button>
+        <button type="button" class="import-link import-cancel" (click)="cancelImport()">Cancel</button>
+      </div>
+    </div>
+  } @else {
+    <label class="import-button import-ddobuilder" for="import-ddobuilder-file">
+      <span class="fas fa-file-import" aria-hidden="true"></span> From DDOBuilder
+    </label>
+    <input id="import-ddobuilder-file" type="file" accept=".ddobuild,.DDOBuild" hidden (change)="onFileChosen($event)">
+    <p class="import-hint">
+      A <code>.DDOBuild</code> file from Maetrim's
+      <a href="https://github.com/Maetrim/DDOBuilderV2" target="_blank" rel="noopener">DDOBuilder V2</a>:
+      its gear, augments and filigrees become a new build here.
+    </p>
+  }
+
+  <label class="import-button import-trove" for="import-trove-file">
+    <span class="fas fa-box-archive" aria-hidden="true"></span> Your gear from Trove
+  </label>
+  <input id="import-trove-file" type="file" accept=".csv" hidden (change)="onFileChosen($event)">
+  @if (troveInfo; as info) {
+    <p class="import-hint import-trove-status" aria-live="polite">
+      @if (troveJustLoaded) { Loaded: } @else { Loaded {{loadedAgo(info.loadedAt)}}: }
+      {{info.items}} item{{info.items === 1 ? '' : 's'}} and {{info.augments}} augment{{info.augments === 1 ? '' : 's'}}
+      from {{info.fileName}}. The planner marks them as owned.
+    </p>
+  } @else {
+    <p class="import-hint">
+      A <code>TroveExport.csv</code> from
+      <a href="https://dungeonhelper.com/" target="_blank" rel="noreferrer">Dungeon Helper</a>'s Trove plugin:
+      the planner marks the gear your characters already own. It stays on this computer.
+    </p>
+  }
+  <details class="import-howto">
+    <summary>Where are these files?</summary>
+    <p>
+      <strong>DDOBuilder</strong> saves a build wherever you chose with File, Save. To bring a build from
+      this planner into DDOBuilder, use Share, Copy for DDOBuilder here, then Import from clipboard
+      in DDOBuilder's Equipment pane.
+    </p>
+    <p>
+      <strong>Trove</strong> exports to
+      <code>C:\Users\USERNAME\AppData\Roaming\Dungeon Helper\plugins\Trove\SERVER\</code>.
+    </p>
+  </details>
+
+  @if (fileError) {
+    <p class="import-error" role="alert">{{fileError}}</p>
+  }
+</div>

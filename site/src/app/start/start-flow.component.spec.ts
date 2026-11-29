@@ -14,6 +14,8 @@ import { AuthService } from '../shared/auth.service';
 import { StartFlowComponent } from './start-flow.component';
 import { NewBuildService } from './new-build.service';
 import { startNewBuild } from './start-new-build';
+import { DDOBUILDER_FIXTURE } from '../build/ddobuilder/ddobuilder-fixture';
+import { UserGearService } from '../planner/user-gear.service';
 
 @Component({ template: 'planner', standalone: true })
 class PlannerStubComponent { }
@@ -387,6 +389,87 @@ describe('StartFlowComponent', () => {
       await click('.start-progress-step', 'Extras');
 
       expect(el().querySelector('.start-raids-hidden')).not.toBeNull();
+    });
+  });
+  describe('Import', () => {
+    const chooseFile = async (inputSelector: string, file: File) => {
+      const input = el().querySelector<HTMLInputElement>(inputSelector)!;
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+    };
+    const waitFor = async (selector: string) => {
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(el().querySelector(selector), selector).not.toBeNull();
+      });
+    };
+
+    afterEach(() => {
+      localStorage.removeItem('ddo-user-gear');
+      localStorage.removeItem('ddo-user-gear-import');
+    });
+
+    it('opens a gear set from a DDOBuilder file as a new build, with what did not come across listed', async () => {
+      const router = TestBed.inject(Router);
+      await chooseFile('#import-ddobuilder-file', new File([DDOBUILDER_FIXTURE], 'Tester.DDOBuild'));
+      await waitFor('.import-open');
+
+      // The set that was active in DDOBuilder comes first.
+      const select = el().querySelector<HTMLSelectElement>('.import-set')!;
+      expect(select.options[select.selectedIndex].textContent).toContain('level 32: Tank');
+      expect(el().querySelector('.import-summary')?.textContent).toMatch(/2 items,\s+4 augments and bonuses,\s+2 filigrees/);
+      const leftBehind = Array.from(el().querySelectorAll('.import-left-behind li')).map(li => li.textContent);
+      expect(leftBehind).toEqual([
+        'Goggles: Cannith Crafted Goggles',
+        'Key of Rhukaan Draal: Sapphire of Negative Healing Amplification',
+        'Filigree: Not A Real Filigree: +9 Nonsense',
+      ]);
+
+      await click('.import-open');
+
+      expect(router.url.startsWith('/?b=')).toBe(true);
+      const equipped = TestBed.inject(EquippedService);
+      expect(equipped.getSlotsSnapshot().get('Necklace')?.name).toBe('Key of Rhukaan Draal');
+      expect(equipped.getSlotsSnapshot().get('Helm')?.bonuses.reaper?.name).toBe('Reaper Helmet Enchantment');
+      expect(decodedUrl()).toBeTruthy();
+    });
+
+    it('opens another of the file\'s gear sets when one is picked', async () => {
+      await chooseFile('#import-ddobuilder-file', new File([DDOBUILDER_FIXTURE], 'Tester.DDOBuild'));
+      await waitFor('.import-set');
+      const select = el().querySelector<HTMLSelectElement>('.import-set')!;
+      select.value = '0';
+      select.dispatchEvent(new Event('change'));
+      await settle();
+      expect(el().querySelector('.import-summary')?.textContent).toMatch(/1 item,\s+1 augment and bonus,\s+0 filigrees/);
+
+      await click('.import-open');
+      expect(TestBed.inject(EquippedService).getSlotsSnapshot().get('Cloak')?.name).toBe('Sailcloth Cloak');
+      expect(TestBed.inject(EquippedService).getSlotsSnapshot().get('Necklace')).toBeNull();
+    });
+
+    it("explains a file that isn't a DDOBuilder V2 build", async () => {
+      await chooseFile('#import-ddobuilder-file', new File(['Eye: Discerning Gaze'], 'old.gearset'));
+      await waitFor('.import-error');
+      expect(el().querySelector('.import-error')?.textContent).toContain("isn't a DDOBuilder V2 build");
+
+      await chooseFile('#import-ddobuilder-file', new File(['<nope/>'], 'broken.DDOBuild'));
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(el().querySelector('.import-error')?.textContent).toContain('broken.DDOBuild');
+      });
+      expect(el().querySelector('.import-open')).toBeNull();
+    });
+
+    it('loads a TroveExport.csv as owned gear, saying how much it kept', async () => {
+      const csv = 'SubscriptionHash,Character,Location,Tab,Name\n'
+        + 'x,Tester,Inventory,1,Key of Rhukaan Draal\n'
+        + 'x,Tester,Inventory,1,Not an item\n';
+      await chooseFile('#import-trove-file', new File([csv], 'TroveExport.csv'));
+      await waitFor('.import-trove-status');
+
+      expect(el().querySelector('.import-trove-status')?.textContent).toMatch(/1 item and 0 augments\s+from TroveExport.csv/);
+      expect(TestBed.inject(UserGearService).hasItem('Key of Rhukaan Draal')).toBe(true);
     });
   });
 });

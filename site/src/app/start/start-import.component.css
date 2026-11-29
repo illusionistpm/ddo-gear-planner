@@ -1,0 +1,151 @@
+:host {
+  display: block;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 0 0 var(--space-12);
+}
+
+/* The whole card takes a dropped file; dragging one over outlines it. */
+.import-drop {
+  border: 2px dashed transparent;
+  border-radius: var(--border-radius);
+  margin: calc(-1 * var(--space-8));
+  padding: var(--space-8);
+}
+
+.import-drop.dragging {
+  background: rgba(var(--primary-color-rgb), 0.06);
+  border-color: var(--primary-color);
+}
+
+.import-button,
+.import-primary {
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  display: inline-block;
+  font-weight: 800;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-8) var(--space-16);
+}
+
+.import-button {
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.import-button:hover {
+  border-color: var(--primary-color);
+}
+
+.import-primary {
+  background: var(--primary-fill-color);
+  border: 1px solid var(--primary-color);
+  color: var(--on-accent-text-color);
+}
+
+.import-primary:hover {
+  background: var(--primary-fill-dark);
+}
+
+.import-primary:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.import-button:focus-within,
+.import-primary:focus-visible,
+.import-link:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.import-link {
+  background: none;
+  border: none;
+  color: var(--link-color);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.import-hint,
+.import-howto {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin: var(--space-8) 0 var(--space-12);
+}
+
+.import-howto summary {
+  cursor: pointer;
+}
+
+.import-howto p {
+  margin: var(--space-8) 0 0;
+}
+
+.import-howto code,
+.import-hint code {
+  overflow-wrap: anywhere;
+}
+
+.import-review {
+  margin-bottom: var(--space-16);
+}
+
+.import-file-name {
+  font-weight: 800;
+  margin: 0 0 var(--space-8);
+  overflow-wrap: anywhere;
+}
+
+.import-set-label {
+  color: var(--text-secondary);
+  display: block;
+  font-size: 0.9rem;
+}
+
+.import-set {
+  margin: var(--space-4) 0 var(--space-8);
+  max-width: 100%;
+  width: 100%;
+}
+
+.import-set-name,
+.import-summary {
+  margin: 0 0 var(--space-8);
+}
+
+.import-left-behind {
+  font-size: 0.9rem;
+  margin-bottom: var(--space-8);
+}
+
+.import-left-behind summary {
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.import-left-behind ul {
+  margin: var(--space-4) 0 0;
+  max-height: 12rem;
+  overflow-y: auto;
+  padding-left: var(--space-16);
+}
+
+.import-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+}
+
+.import-error {
+  color: var(--danger-color);
+  font-size: 0.9rem;
+  margin: var(--space-8) 0 0;
+}

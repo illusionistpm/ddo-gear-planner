@@ -6,7 +6,8 @@ import { Subscription, combineLatest, distinctUntilChanged, take } from 'rxjs';
 import { AffixEditorService } from '../planner/affix-editor.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
-import { troveNameKey, UserGearService } from '../planner/user-gear.service';
+import { TroveImportService } from '../planner/trove-import.service';
+import { UserGearService } from '../planner/user-gear.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
 import { FiltersService } from '../planner/filters.service';
@@ -143,6 +144,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     private userGear: UserGearService,
+    private troveImport: TroveImportService,
     private gearDb: GearDbService,
     private analytics: AnalyticsService,
     private filters: FiltersService,
@@ -882,42 +884,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** A TroveExport.csv from the Filters sheet, which has already checked it is a .csv. */
   onTroveFileSelected(file: File) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      // readAsText always yields a string.
-      const text = reader.result as string;
-      const counts = this.userGear.importFromTroveCsv(text, this.getValidItemNames(), this.getTroveCraftingOptionNames());
-      this.userGear.recordImport(file.name, counts);
-      this.analytics.track('import_trove_csv', {
-        imported_item_count_bucket: this.getImportCountBucket(counts.items),
-        imported_augment_count_bucket: this.getImportCountBucket(counts.augments)
-      });
-    };
-    reader.readAsText(file);
-  }
-
-  private getValidItemNames(): Set<string> {
-    return new Set(this.gearDb.getAllItemNames().map(troveNameKey));
-  }
-
-  private getTroveCraftingOptionNames(): Set<string> {
-    return new Set(this.gearDb.getTroveTrackableCraftingOptionNames().map(troveNameKey));
-  }
-
-  private getImportCountBucket(count: number): string {
-    if (count === 0) {
-      return '0';
-    }
-    if (count <= 10) {
-      return '1-10';
-    }
-    if (count <= 50) {
-      return '11-50';
-    }
-    if (count <= 100) {
-      return '51-100';
-    }
-    return '101+';
+    void this.troveImport.importFile(file);
   }
 
   private refreshOnboardingState() {

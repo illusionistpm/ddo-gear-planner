@@ -29,6 +29,7 @@ import {
   emptyAnswers, greenSteelAffix, greenSteelChoices, isTwoHandedOnly, levelRangeOf, tranceDeadlyFor, withRole
 } from './new-build-plan';
 import { NewBuildService } from './new-build.service';
+import { StartImportComponent } from './start-import.component';
 import { startNewBuild } from './start-new-build';
 
 export type StartStep = 'role' | 'sources' | 'weapons' | 'armor' | 'stats' | 'trance' | 'extras' | 'artifact' | 'summary';
@@ -68,7 +69,7 @@ interface ArtifactRow {
   styleUrls: ['./start-flow.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LowerCasePipe, NgComponentOutlet, PackChecklistComponent]
+  imports: [LowerCasePipe, NgComponentOutlet, PackChecklistComponent, StartImportComponent]
 })
 export class StartFlowComponent implements OnInit, OnDestroy {
   readonly labels = STEP_LABELS;

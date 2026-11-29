@@ -7,12 +7,15 @@ import { AnalyticsService } from '../shared/analytics.service';
 import { AuthService } from '../shared/auth.service';
 import { Clipboard } from '../shared/clipboard';
 import { CurrentBuildState } from '../build/current-build.service';
+import { ddoBuilderGearText } from '../build/ddobuilder/ddobuilder-export';
 import { EquippedService } from '../planner/equipped.service';
 import { ShareLinkResolverService, ShareLinkState } from '../build/share-link-resolver.service';
 
-export type ShareCopyKind = 'link' | 'text-link' | 'text';
+export type ShareCopyKind = 'link' | 'text-link' | 'text' | 'ddobuilder';
 
 const COPIED_CONFIRMATION_MS = 1500;
+// Long enough to read where to paste it.
+const DDOBUILDER_CONFIRMATION_MS = 6000;
 
 /**
  * The open Share menu. It exists only while open, and resolves its link the
@@ -96,6 +99,11 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
     this.finishShareCopy('text', Clipboard.copy(this.equipped.getGearDescription()));
   }
 
+  /** The gear as DDOBuilder V2's Import from clipboard reads it (ddoBuilderGearText). */
+  copyForDdoBuilder(): void {
+    this.finishShareCopy('ddobuilder', Clipboard.copy(ddoBuilderGearText(this.equipped.getSlotsSnapshot())));
+  }
+
   private performShareCopy(kind: ShareCopyKind, buildClipboardText: (url: string) => string): void {
     if (this.shareLink.status !== 'ready') {
       // Still minting, or failed - the menu already shows that. Once it
@@ -120,11 +128,11 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
     this.copiedTimeout = setTimeout(() => {
       this.justCopied = null;
       this.cdr.markForCheck();
-    }, COPIED_CONFIRMATION_MS);
+    }, kind === 'ddobuilder' ? DDOBUILDER_CONFIRMATION_MS : COPIED_CONFIRMATION_MS);
   }
 
   private trackShareCopy(kind: ShareCopyKind): void {
-    const linkKind = kind === 'text' ? 'none' : (this.shareLink.status === 'ready' ? this.shareLink.kind : 'none');
+    const linkKind = kind === 'text' || kind === 'ddobuilder' ? 'none' : (this.shareLink.status === 'ready' ? this.shareLink.kind : 'none');
     this.analytics.track('copy_build', {
       copy_kind: kind,
       link_kind: linkKind,

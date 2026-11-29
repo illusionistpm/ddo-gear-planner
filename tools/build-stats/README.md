@@ -67,6 +67,12 @@ for each scorer). Options, all environment variables:
   processes can split the work (the machine needs a core each). Merge their
   reports with `python3 tools/build-stats/merge-loo.py shard-0.json shard-1.json ...`.
   100 endgame builds and three scorers took about 25 minutes over 3 shards.
+  Cap each shard's heap when running several:
+  `NODE_OPTIONS=--max-old-space-size=2048`. Uncapped, V8 lets each one grow
+  toward its ~4 GB default before collecting, and four shards on a 16 GB
+  machine got one killed ("Worker exited unexpectedly", with no
+  out-of-memory message). Capped, four shards peaked at 7 GB together. The
+  progress log (`SUGGESTION_EVAL_LOG`) records the heap per build.
 
 Caveat for leave-one-out: players who followed the suggestions will have
 picked what the live scorer ranked well, which flatters it. Compare scorers

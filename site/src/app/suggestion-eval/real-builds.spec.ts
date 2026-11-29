@@ -298,7 +298,8 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
       }
       looBuilds++;
       if (PROGRESS) {
-        appendFileSync(PROGRESS, `leave-one-out build ${looBuilds} (${filled.length} slots) at ${new Date().toISOString()}\n`);
+        const heapMb = Math.round(process.memoryUsage().heapUsed / 1048576);
+        appendFileSync(PROGRESS, `leave-one-out build ${looBuilds} (${filled.length} slots) at ${new Date().toISOString()}, heap ${heapMb} MB\n`);
       }
       const index = new NeedIndex(affixSvc, gearDB, covered, trackedSnapshot(equipped));
       const baseline = index.needs.map(need => {

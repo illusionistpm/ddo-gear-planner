@@ -28,6 +28,7 @@ import { BuildUrlCodecService } from '../build/build-url-codec.service';
 import { TRACKED_KEY } from '../build/build-param-keys';
 import type { ParamsAdapter } from '../build/query-params.service';
 import { GearDbService } from '../gear/gear-db.service';
+import { QuestService } from '../gear/quest.service';
 import { Item } from '../gear/item';
 import { EquippedService } from '../planner/equipped.service';
 import { FiltersService } from '../planner/filters.service';
@@ -54,6 +55,13 @@ const ONLY_SLOTS = process.env['SUGGESTION_EVAL_SLOTS']?.split('|');
  * own type: the type is the build's choice, made for its feats, and the drawer can be filtered to it.
  */
 const SAME_TYPE = !!process.env['SUGGESTION_EVAL_SAME_TYPE'];
+/**
+ * SUGGESTION_EVAL_RAID_SPLIT=1 reports each slot twice, by whether the item the player chose is raid loot
+ * (QuestService.isRaidLoot): "Weapon (raid)", "Weapon (not raid)". SUGGESTION_EVAL_SAME_RAID=1 ranks it only
+ * among items alike in that, as a player who does or doesn't raid would filter the drawer.
+ */
+const RAID_SPLIT = !!process.env['SUGGESTION_EVAL_RAID_SPLIT'];
+const SAME_RAID = !!process.env['SUGGESTION_EVAL_SAME_RAID'];
 const DETAIL = !!process.env['SUGGESTION_EVAL_DETAIL'] && !!PROGRESS;
 /** SUGGESTION_EVAL_SPLIT=1 (with DETAIL) also logs app v2's top 25, each with its score without crafting. */
 const SPLIT = !!process.env['SUGGESTION_EVAL_SPLIT'];
@@ -155,6 +163,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
     const codec = TestBed.inject(BuildUrlCodecService);
     const filters = TestBed.inject(FiltersService);
     const gearDB = TestBed.inject(GearDbService);
+    const quests = TestBed.inject(QuestService);
     const equipped = TestBed.inject(EquippedService);
     const affixSvc = TestBed.inject(AffixService);
     const availability = TestBed.inject(AffixAvailabilityService);
@@ -326,11 +335,14 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
           }
         }
         state.recompute();
+        const raid = quests.isRaidLoot(actual);
         const pool = equipped.getCompatibleGearForSlot(slot, gearDB.getFilteredGearBySlot(slot) ?? [])
           .filter(item => !item.isGeneratedEssenceCraftingBlank())
-          .filter(item => !SAME_TYPE || !actual.damage || item.type === actual.type);
-        const loo = looBySlot.get(slot) ?? { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0 };
-        looBySlot.set(slot, loo);
+          .filter(item => !SAME_TYPE || !actual.damage || item.type === actual.type)
+          .filter(item => !SAME_RAID || quests.isRaidLoot(item) === raid);
+        const looKey = RAID_SPLIT ? `${slot} (${raid ? 'raid' : 'not raid'})` : slot;
+        const loo = looBySlot.get(looKey) ?? { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0 };
+        looBySlot.set(looKey, loo);
         if (!pool.some(item => item.name === actual.name)) {
           loo.missing++;
           looAll.missing++;

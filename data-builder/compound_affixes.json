@@ -411,6 +411,18 @@
     ],
     "notes": "Decomposed +23% Enhancement bonus to Fire and Evil Absorption into separate components as permanent stat bonuses."
   },
+  "Dragon's Edge": {
+    "components": [
+      {
+        "name": "Armor-Piercing",
+        "type": "<TypeAlreadyParsed>",
+        "value": {
+          "mode": "same_as_affix_number"
+        }
+      }
+    ],
+    "notes": "Dragon's Edge's value is its fortification bypass, which the parser reads from its tooltip (rank 2 is 8%, rank 3 is 9%, rank 7 is 23%), so it passes straight through to Armor-Piercing. Its on-crit bleed (rank d8) is a triggered effect and thus excluded."
+  },
   "Dragonshard Focus: Sentinel": {
     "components": [
       {

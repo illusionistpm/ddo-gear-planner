@@ -903,6 +903,12 @@
     },
     {
         "affixes": [
+            "Armor-Piercing"
+        ],
+        "name": "Dragon's Edge"
+    },
+    {
+        "affixes": [
             "Armor Class",
             "Fortitude Save",
             "Reflex Save",

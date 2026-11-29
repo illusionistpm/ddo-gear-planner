@@ -512,22 +512,30 @@ def apply_augmentation_caster_levels(affix, tooltip):
 FORTIFICATION_BYPASS = re.compile(r'\+([0-9]+)% ([A-Za-z]+) bonus to bypass (?:enemy |an enemy\'s )?Fortification\b', re.IGNORECASE)
 
 
-def parse_fortification_bypass_companion(affix, tooltip):
-    """The Armor-Piercing an enchantment grants besides its own effect, read off its tooltip.
+def passes_value_to_armor_piercing(name):
+    components = load_compound_affixes().get(name, {}).get('components', [])
+    return any(
+        component['name'] == 'Armor-Piercing' and component['value']['mode'] == 'same_as_affix_number'
+        for component in components
+    )
 
-    Dragon's Edge is ranked, and its rank isn't its bypass (rank 2 is 8%, 3 is 9%,
-    7 is 23%), so the percent comes from the tooltip rather than from the rank. The
-    enchantment stays as it is: its on-crit bleed is its own."""
-    if affix.get('name') == 'Armor-Piercing' or affix.get('set'):
-        return None
+
+def apply_fortification_bypass_value(affix, tooltip):
+    """A compound that is Armor-Piercing takes its value from the tooltip's bypass, not its rank.
+
+    Dragon's Edge's rank isn't its bypass (rank 2 is 8%, 3 is 9%, 7 is 23%), so its
+    value becomes the percent, which compound_affixes.json passes through to
+    Armor-Piercing. The rank lives on in its on-crit bleed dice, which the tooltip states.
+    A tooltip that doesn't state the bypass raises: left at its rank, the value would
+    pass through as a wrong Armor-Piercing."""
+    if not passes_value_to_armor_piercing(affix.get('name')):
+        return affix
     search = FORTIFICATION_BYPASS.search(tooltip or '')
     if not search:
-        return None
-    return {
-        'name': 'Armor-Piercing',
-        'type': search.group(2).capitalize(),
-        'value': search.group(1),
-    }
+        raise ValueError(f'{affix["name"]}: no fortification bypass in its tooltip to take its value from: {tooltip!r}')
+    affix['value'] = search.group(1)
+    affix['type'] = search.group(2).capitalize()
+    return affix
 
 
 def strip_outside_commentary(text, label):
@@ -1233,6 +1241,7 @@ def translate_list_tag_to_affix_map(itemName, tag, synonymMap, fakeBonuses, ml, 
             aff['name'] = resistanceGroup.group(3) + ' Resistance'
 
     aff = apply_augmentation_caster_levels(aff, source_tooltip)
+    aff = apply_fortification_bypass_value(aff, source_tooltip)
 
     # if all the work is done and we still dont have a value defined, treat value as 1 and type as boolean
     if 'value' not in aff:
@@ -1268,8 +1277,6 @@ def translate_list_tag_to_affix_map(itemName, tag, synonymMap, fakeBonuses, ml, 
         if 'value' in aff:
             del(aff['value'])
 
-    fortification_bypass = parse_fortification_bypass_companion(aff, source_tooltip)
-
     # case exists where deathblock effect is added to other effects
     # append the deathblock effect to the detected effect when returning to caller
     tooltipSearch = re.search(r'^.*?immune to magical effects that can cause instant death.*$', words)
@@ -1286,13 +1293,6 @@ def translate_list_tag_to_affix_map(itemName, tag, synonymMap, fakeBonuses, ml, 
         ]
     else:
         aff = add_affix_provenance(aff, source_text, source_tooltip, 'translate_list_tag_to_affix_map')
-
-    if fortification_bypass:
-        # No tooltip on the companion: a tooltip recorded under two affix names
-        # describes neither (affix_descriptions.py), which would cost the
-        # enchantment its own description.
-        companion = add_affix_provenance(fortification_bypass, source_text, '', 'translate_list_tag_to_affix_map:fortification-bypass')
-        aff = (aff if isinstance(aff, list) else [aff]) + [companion]
 
     return aff
 

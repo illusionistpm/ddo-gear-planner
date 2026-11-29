@@ -2,7 +2,7 @@
  * What effects that only weapons carry are worth to the suggestion scorer, as a share of a build's
  * damage. No goal tracks them, yet they are most of why an endgame build picks one weapon over
  * another (docs/suggestions-analysis.md, "Weapon effects"). The scorer counts them, for builds they
- * apply to, at the same rate per % of damage as a weapon's [W] (see weaponEffectCredit).
+ * apply to, at the same rate per % of damage as a weapon's [W] (see weaponEffectNeeds in suggestion-scorer.ts).
  *
  * The rules the values follow, from a player's review (2026-11-27):
  *
@@ -10,14 +10,16 @@
  *    endgame. Nor are DCs under 100, damage-reduction bypasses, or damage on vorpal hits (Overwhelming
  *    Incineration averages ~5 a swing; Utter Disintegration ~20). Those effects aren't listed.
  *  - Keen and Impact are worth nothing: they don't stack with Improved Critical, which endgame builds have.
- *  - The large, non-scaling damage over time of the Dripping with Magma family is worth having.
+ *  - The large, non-scaling damage over time of the Dripping with Magma family, and the Alchemical
+ *    attunements, are worth having.
  *  - Crowd control is irreplaceable: DC 100 or more, or no save at all.
  *  - Improved Destruction's stacks (-1 AC, -1% Fortification, up to 15, one a second) come to about
  *    15 Armor-Piercing and 15 Accuracy over a fight; Destruction (one every three seconds) to 2/3 of that.
  *  - Legendary Green Steel's effects are worth a lot: Slime 10%, Ash 20% of magical damage, Vacuum
  *    20% of any, Dust 35% of physical. Vulnerable is Vacuum's effect.
  *
- * Effects a goal can track (Dripping with Magma, Alchemical attunements) aren't here: the goal counts them.
+ * An effect the build tracks as a goal (the "Weapon extras" row offers Dripping with Magma and the
+ * attunements) counts as the goal, not from here.
  */
 
 /** Which builds an effect helps: weapon damage, spell damage, or both. */
@@ -75,6 +77,11 @@ export const WEAPON_EFFECT_VALUES: ReadonlyMap<string, WeaponEffectValue> = new 
   ['Sovereign Vorpal', halfW],
 
   // Large damage over time.
+  ['Dripping with Magma', largeDamageOverTime],
+  ['Alchemical Air Attunement', largeDamageOverTime],
+  ['Alchemical Earth Attunement', largeDamageOverTime],
+  ['Alchemical Fire Attunement', largeDamageOverTime],
+  ['Alchemical Water Attunement', largeDamageOverTime],
   ['Lingering Acidic Burn', largeDamageOverTime],
   ['Rippling Energy', largeDamageOverTime],
   ['Rupturing Echo', largeDamageOverTime],

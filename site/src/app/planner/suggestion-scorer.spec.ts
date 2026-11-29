@@ -200,6 +200,19 @@ describe('EquippedService.getSuggestionScorer', () => {
     expect(score(sword(6.3))).toBe(score(sword(4.8)));
   });
 
+  it('counts the bonus inside a weapon\'s brackets, which its [W] multiplies', () => {
+    const sword = (dice: string) => new Item({
+      name: `Sword ${dice}`, slot: 'Weapon', type: 'Bastard Swords', ml: 34, url: '/page/Sword', damage: { w: 5.8, dice },
+    });
+    equipped.setImportantAffixes(['Doublestrike']);
+    const score = equipped.getSuggestionScorer('Weapon');
+
+    // Legendary Cataclysmic over Legendary Calamitous: 5.8 more damage a hit.
+    expect(score(sword('1d10+3'))).toBeGreaterThan(score(sword('1d10+2')));
+    // The die itself doesn't count: weapon types aren't ranked by it.
+    expect(score(sword('2d6+2'))).toBe(score(sword('1d10+2')));
+  });
+
   it('never lifts a weapon over a shield in the Offhand for its [W]', () => {
     const doublestrike = [{ name: 'Doublestrike', type: 'Enhancement', value: 10 }];
     const shield = new Item({ name: 'Shield', slot: 'Offhand', type: 'Large shields', ml: 34, url: '/page/Shield', affixes: doublestrike });

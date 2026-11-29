@@ -68,11 +68,12 @@ export function utilityWeightFactor(affixName: string): number {
 /** Tracking any of these marks a build that fights with weapons, whose weapon's [W] counts. */
 export const WEAPON_BUILD_AFFIXES: ReadonlySet<string> = new Set(['Melee Power', 'Ranged Power', 'Doublestrike', 'Doubleshot']);
 /**
- * The dice average one [W] is taken at: a 1d8+2, the typical endgame one-hander. A fixed die, not the
- * weapon's own, so that weapon types - the build's choice, made for its feats - aren't ranked by their
- * dice: a falchion would otherwise always beat a rapier.
+ * The die one [W] is rolled with, for scoring: a d8's 4.5 on average. A fixed die, not the weapon's
+ * own, so that weapon types - the build's choice, made for its feats - aren't ranked by their dice: a
+ * falchion would otherwise always beat a rapier. The bonus inside the brackets is the weapon's own
+ * (weaponDiceDamage): Legendary Cataclysmic's 5.8[1d10+3] is 5.8 a hit over Calamitous's 5.8[1d10+2].
  */
-export const REFERENCE_DICE_AVERAGE = 6.5;
+export const REFERENCE_DIE_AVERAGE = 4.5;
 /** Damage per hit from 2 points of the attribute a weapon uses: the unit a [W] is valued in. */
 const ATTRIBUTE_POINTS_PER_DAMAGE = 2;
 /** The damage of an endgame hit the effect table's percentages are taken of: 1% is 1 damage. */
@@ -100,22 +101,34 @@ export function perDamagePercent(gearDB: GearDbService): number {
 }
 
 /**
+ * A weapon's [W] damage for scoring: its [W] times the reference die plus its own bonus inside the
+ * brackets ("5.8[1d10+3]" is 5.8 x (4.5 + 3)). 0 without dice.
+ */
+export function weaponDiceDamage(item: Item): number {
+  if (!item.damage) {
+    return 0;
+  }
+  const bonus = /([+-]\d+)$/.exec(item.damage.dice);
+  return item.damage.w * (REFERENCE_DIE_AVERAGE + (bonus ? Number(bonus[1]) : 0));
+}
+
+/**
  * What a weapon's [W] is worth to the score of a build that fights with weapons, in the score's own
- * units: its damage, at REFERENCE_DICE_AVERAGE per [W], as the attribute points that would add as
- * much, at Strength's weight. One [W] is 13 points of the attribute, about 0.8 at cap.
+ * units: its damage (weaponDiceDamage), as the attribute points that would add as much, at
+ * Strength's weight. One [W] of a 1d8+2 is 13 points of the attribute, about 0.8 at cap.
  *
- * It's measured against the best [W] within the filters, so it's 0 for the best weapons and a
+ * It's measured against the best within the filters, so it's 0 for the best weapons and a
  * penalty below them, never a bonus: an Offhand's shields, orbs and rune arms have no [W], and a
  * bonus every weapon got would bury them (in players' saved builds it took the Offhand they chose
  * from rank 147 to 732 on average).
  */
 export function weaponDiceCredit(gearDB: GearDbService): (item: Item) => number {
-  const perW = REFERENCE_DICE_AVERAGE * ATTRIBUTE_POINTS_PER_DAMAGE * perAttributePoint(gearDB);
-  let bestW = 0;
+  const perDamage = ATTRIBUTE_POINTS_PER_DAMAGE * perAttributePoint(gearDB);
+  let best = 0;
   for (const item of gearDB.getFilteredGearBySlot('Weapon') ?? []) {
-    bestW = Math.max(bestW, item.damage?.w ?? 0);
+    best = Math.max(best, weaponDiceDamage(item));
   }
-  return item => item.damage ? (item.damage.w - bestW) * perW : 0;
+  return item => item.damage ? (weaponDiceDamage(item) - best) * perDamage : 0;
 }
 
 /** What the scorer reads from the planner. */

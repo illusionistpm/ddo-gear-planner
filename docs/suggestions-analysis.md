@@ -274,6 +274,15 @@ Across all types the player's weapon is in the top 20 only a quarter of the
 time, as before: the list mixes types, and the type is chosen for feats, not
 stats. Within its type, it's in the top 20 85% of the time.
 
+**The bonus inside the brackets (2026-11-29).** The [W] credit took each
+[W] at a fixed 1d8+2, so Legendary Cataclysmic Bastard Sword (5.8[1d10+3])
+tied Legendary Calamitous (5.8[1d10+2]), and the list order put Calamitous
+first. The bonus inside the brackets is multiplied by [W] too: 5.8 damage a
+hit here. The credit now takes each [W] at a d8's 4.5 plus the weapon's own
+bonus. The die itself still doesn't count, so weapon types aren't ranked by
+it. Against the saved builds (own type), Weapon MRR 0.363 -> 0.366 and the
+Offhand's mean rank 75.6 -> 73.2.
+
 **Weapon effects (built 2026-11-27).** Even with [W], the scorer saw the
 most-worn endgame weapons as nearly empty. Kinesis (38 saved builds), Maw and
 Audion carry Guardbreaking, Legendary Paralysis, Blunt Trauma, Rippling

@@ -4,17 +4,9 @@ import { Observable, distinctUntilChanged, map } from 'rxjs';
 import { AffixService } from './affix.service';
 import { EquippedService } from '../planner/equipped.service';
 
-/** A non-gear source (see EquippedService's external affixes) that a package brings along with it. */
-export interface AffixPackageExternal {
-  affixName: string;
-  bonusType: string;
-  value: number;
-  label: string;
-}
-
 /** The build goals in brief, for the collapsed goals bar. */
 export interface BuildGoalsSummary {
-  /** Selected packages, then selected spell powers, in the editor's order. */
+  /** Selected packages, then selected spell powers, in the order they're defined. */
   packages: string[];
   /** Tracked goals no selected package or spell power accounts for. */
   otherCount: number;
@@ -31,27 +23,18 @@ export const DEFAULT_PACKAGE = 'Basic';
 export const DAMAGE_BOOSTS = ['Alchemical Air Attunement', 'Alchemical Earth Attunement', 'Alchemical Fire Attunement',
   'Alchemical Water Attunement', 'Dripping with Magma', 'Enhanced Bloodrage', 'Relentless Fury'];
 
-const TRANCE_INSIGHTFUL_DEADLY: AffixPackageExternal = {
-  affixName: 'Deadly',
-  bonusType: 'Insight',
-  value: 10,
-  label: 'Trance'
-};
-
 /**
- * The one-click affix bundles on the Edit Tracked Affixes page. A bundle isn't stored anywhere - it counts
- * as selected for as long as the tracked affixes contain everything it lists.
+ * The affix bundles behind the guided setup's roles (Melee, Ranged, Caster, plus Basic and
+ * Trapping) and its spell powers, and the goals bar's summary of them. A bundle isn't stored
+ * anywhere - it counts as selected for as long as the tracked affixes contain everything it lists.
  */
 @Injectable({
   providedIn: 'root'
 })
 export class AffixPackagesService {
   packages = new Map<string, Array<string>>();
-  packageKeys: string[] = [];
   spellpowerPackages = new Map<string, Array<string>>();
   spellpowerPackageKeys: string[] = [];
-
-  private externals = new Map<string, AffixPackageExternal[]>();
 
   constructor(
     private affixSvc: AffixService,
@@ -69,10 +52,6 @@ export class AffixPackagesService {
 
     this.packages.set('Caster', ['Spellcraft', 'Wizardry', 'Spell Penetration', 'Concentration', 'Magical Efficiency']);
     this.packages.set('Trapping', ['Open Lock', 'Disable Device', 'Spot', 'Search']);
-    this.packageKeys = Array.from(this.packages.keys());
-
-    this.externals.set('Melee', [TRANCE_INSIGHTFUL_DEADLY]);
-    this.externals.set('Ranged', [TRANCE_INSIGHTFUL_DEADLY]);
 
     this.spellpowerPackages.set('Healing', ['Devotion', 'Healing Lore', 'Heal', 'Healing Intensity']);
     this.spellpowerPackages.set('Kinetic', ['Impulse', 'Kinetic Lore', 'Kinetic Intensity']);
@@ -96,9 +75,9 @@ export class AffixPackagesService {
   }
 
   /**
-   * The goals as the editor's own shortcuts describe them: which packages
-   * and spell powers are on, and how many goals were added beyond those
-   * (an attribute, a tactic, a searched affix).
+   * The goals as the setup's roles and spell powers describe them: which
+   * packages and spell powers are on, and how many goals were added beyond
+   * those (an attribute, a tactic, a searched affix).
    */
   summarize(tracked: ReadonlySet<string>): BuildGoalsSummary {
     const covered: string[] = [];
@@ -121,12 +100,9 @@ export class AffixPackagesService {
     return { packages, otherCount };
   }
 
+  /** Tracks everything a package lists. */
   addPackage(pkg: string) {
-    this.addFrom(this.packages, pkg);
-  }
-
-  addSpellpower(spellpower: string) {
-    this.addFrom(this.spellpowerPackages, spellpower);
+    this.equipped.addImportantAffixes(this.packages.get(pkg) ?? []);
   }
 
   /** A fresh build's starting point - only when nothing is tracked yet. */
@@ -165,56 +141,6 @@ export class AffixPackagesService {
   private getDefaultTrackedAffixes() {
     this.defaultTrackedAffixes ??= this.equipped.expandTrackedAffixes(this.packages.get(DEFAULT_PACKAGE) ?? []);
     return this.defaultTrackedAffixes;
-  }
-
-  removePackage(pkg: string) {
-    this.removeFrom(this.packages, pkg);
-  }
-
-  removeSpellpower(spellpower: string) {
-    this.removeFrom(this.spellpowerPackages, spellpower);
-  }
-
-  private addFrom(source: Map<string, Array<string>>, key: string) {
-    this.equipped.addImportantAffixes(source.get(key) ?? []);
-
-    for (const external of this.externals.get(key) ?? []) {
-      // A value the user already entered (or chose to ignore) for this slot wins over the suggestion.
-      if (!this.equipped.getExternalAffixesForType(external.affixName, external.bonusType).length) {
-        this.equipped.addExternalAffixValue(external.affixName, external.bonusType, external.value, external.label);
-      }
-    }
-  }
-
-  private removeFrom(source: Map<string, Array<string>>, key: string) {
-    const affixes = source.get(key);
-    if (!affixes) {
-      return;
-    }
-
-    // Bundles overlap (Melee and Ranged both want Deadly, for one), so leave alone whatever another
-    // selected bundle in the same list still needs.
-    const tracked = this.equipped.getImportantAffixes();
-    const stillNeeded = Array.from(source.keys())
-      .filter(other => other !== key && this.isSelected(source.get(other), tracked));
-    const neededAffixes = new Set(stillNeeded.flatMap(other => source.get(other)!));
-
-    this.equipped.removeImportantAffixes(affixes.filter(affix => !neededAffixes.has(affix)));
-
-    for (const external of this.externals.get(key) ?? []) {
-      const neededElsewhere = stillNeeded.some(other => (this.externals.get(other) ?? [])
-        .some(e => e.affixName === external.affixName && e.bonusType === external.bonusType));
-      if (neededElsewhere) {
-        continue;
-      }
-
-      // Only take back an entry that's still exactly what we added - not one the user has since changed.
-      for (const entry of this.equipped.getExternalAffixesForType(external.affixName, external.bonusType)) {
-        if (entry.kind === 'value' && entry.value === external.value && entry.label === external.label) {
-          this.equipped.removeExternalAffix(entry.id);
-        }
-      }
-    }
   }
 
   private canonicalizePackageMap(source: Map<string, Array<string>>) {

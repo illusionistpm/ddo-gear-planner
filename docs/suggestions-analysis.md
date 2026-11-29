@@ -294,7 +294,7 @@ settles most of them. What's listed:
 | Legendary Vacuum; Vulnerable stacks (Frostbite, Fire Vulnerability, 3rd Degree Burns...: weapon hits and vorpals, so not for casters) | 20%, once |
 | Legendary Slime | 10% |
 | Crowd control, DC 100+ or no save (Paralysis, Stone Prison, Guardbreaking, Felling the Oak...) | 8% each |
-| Large damage over time (Rippling Energy, Rupturing Echo, Lingering Acidic Burn...) | 5% |
+| Large damage over time (Rippling Energy, Rupturing Echo, Lingering Acidic Burn...), Dripping with Magma and the Alchemical attunements, unless tracked as Weapon extras | 5% |
 | +1 critical multiplier on 19-20 (Blunt Trauma, Serrated, Elasticity) | 5% |
 | Sovereign / Superior / Greater Vorpal: +0.5[W] | ~3% |
 | Improved Destruction / Destruction | 15 / 10 Armor-Piercing and Accuracy |

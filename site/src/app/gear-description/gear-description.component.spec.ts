@@ -161,26 +161,26 @@ describe('GearDescriptionComponent', () => {
     const affixRow = (name: string) => Array.from(fixture.nativeElement.querySelectorAll('.row') as NodeListOf<HTMLElement>)
       .find(element => element.querySelector('.col.ps-1')?.firstChild?.textContent?.trim() === name);
 
-    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
     expect(affixRow('Seeker')!.textContent).toContain('9');
 
     ring.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
     component.updateItem();
     fixture.detectChanges();
 
-    expect(affixRow('Seeker')!.querySelector('.masterworks-affix-icon')).toBeTruthy();
+    expect(affixRow('Seeker')!.querySelector('.masterworks-raised-icon')).toBeTruthy();
     expect(affixRow('Seeker')!.textContent).toContain('10');
     const seekerNote = component.affixRows.find(row => row.affix.name === 'Seeker')!.masterworksNote;
     expect(seekerNote).toContain(`estimated as if ML ${ring.ml + 2}`);
     expect(seekerNote).toContain('was Seeker');
-    expect(affixRow('Ethereal')!.querySelector('.masterworks-affix-icon')).toBeNull();
+    expect(affixRow('Ethereal')!.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
     expect(ring.affixes.find(affix => affix.name === 'Seeker')!.value).toBe(9);
 
     ring.bonuses.curse = curses.find(curse => curse.name === 'Curse of Minor Strength');
     component.updateItem();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
     expect(affixRow('Seeker')!.textContent).toContain('9');
   });
 
@@ -215,6 +215,9 @@ describe('GearDescriptionComponent', () => {
     expect(row('Constitution', 'Enhancement').masterworksNote).toContain('already the usual value for ML 34-36');
     // Quality bonuses' scale comes from item data: +3 at ML 33, +4 at 35.
     expect(row('Constitution', 'Quality').affix.value).toBe(4);
+    // Raised values are marked like upgrades; a note on one left alone has the single chevron.
+    expect(row('Fortification', 'Enhancement').masterworksRaised).toBe(true);
+    expect(row('Constitution', 'Enhancement').masterworksRaised).toBe(false);
     expect(row('Nightshield clicky', 'Bool').masterworksNote).toBe('');
   });
 

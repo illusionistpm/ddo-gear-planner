@@ -34,8 +34,10 @@ interface AffixDisplayRow {
   valueText: string;
   /** Set when a chosen upgrade replaced the item's own affix with this one: what it was, and by what. */
   upgradeNote: string;
-  /** Set when the item's Masterworks curse might raise this value, which the planner can't apply. */
+  /** Set when the item has a Masterworks curse and there's something to say of this value: how it's treated. */
   masterworksNote: string;
+  /** Whether the curse raised the value shown: marked like an upgrade, rather than with a note. */
+  masterworksRaised: boolean;
 }
 
 /** A crafting slot's row; its controls are a CraftingSlotControlComponent's. */
@@ -198,7 +200,8 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
         valueText: affix.hasRealType() ? this.affixUi.getAffixValueText(affix) : '',
         upgradeNote: replaced && by ? this.upgradeNote(replaced, by) : '',
         // A Bool effect has no power to raise; an upgrade's value is the tier's own.
-        masterworksNote: masterworks ? this.masterworksNote(item, raisedFrom ?? affix, masterworks) : ''
+        masterworksNote: masterworks ? this.masterworksNote(item, raisedFrom ?? affix, masterworks) : '',
+        masterworksRaised: masterworks?.kind === 'raised'
       };
     });
     done({ rows: rows.length });

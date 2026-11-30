@@ -77,7 +77,8 @@
           }
           @if (row.masterworksNote) {
             <app-tap-tooltip [text]="row.masterworksNote" label="Show what the Masterworks curse changes" [panel]="detailsTip">
-              <i class="fas fa-angle-up small ms-1 upgraded-affix-icon masterworks-affix-icon" aria-hidden="true"></i>
+              <i class="fas small ms-1 upgraded-affix-icon" aria-hidden="true"
+                [class]="row.masterworksRaised ? 'fa-angles-up masterworks-raised-icon' : 'fa-angle-up masterworks-affix-icon'"></i>
             </app-tap-tooltip>
           }
         </div>
@@ -108,7 +109,7 @@
           [itemIsEquipped]="equipOnChange" (changed)="updateItem()"></app-crafting-slot-control>
         @if (row.masterworksNote) {
           <app-tap-tooltip class="col-auto px-0" [text]="row.masterworksNote" label="Show what the Masterworks curse changes" [panel]="craftTip">
-            <i class="fas fa-angle-up small upgraded-affix-icon masterworks-affix-icon" aria-hidden="true"></i>
+            <i class="fas fa-angles-up small upgraded-affix-icon masterworks-raised-icon" aria-hidden="true"></i>
           </app-tap-tooltip>
           <app-tap-tooltip-panel #craftTip />
         }

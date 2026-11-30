@@ -330,14 +330,25 @@ type; after the bracket bonus, on master's 0.75 own-crafting credit):
 
 **Raid and crafting.** Split by whether the weapon the player chose is raid
 loot, and ranked only among weapons alike in that (`SUGGESTION_EVAL_RAID_SPLIT`,
-`SUGGESTION_EVAL_SAME_RAID`), effects take raid picks from first 38% of the
-time to 50% (MRR 0.595 -> 0.653). Non-raid picks lose to them (0.401 -> 0.333),
-almost all to Viktranium crafted weapons. Every Legendary Calamitous and
-Cataclysmic weapon can take Legendary Dust in its Woeful slot (the full
-effect). With those left out (`SUGGESTION_EVAL_EXCLUDE_SOURCES`), non-raid
-picks are even (0.520 / 0.511). So players skip the crafted best-in-slot
-weapons, likely for the cost. They stay at the top of the list for now: they
-are the better weapons.
+`SUGGESTION_EVAL_SAME_RAID`). Legendary Cataclysmic weapons count as raid loot
+(their Legendary Bleak Mementos drop only in Relentless), and a non-raid pick
+is scored as a player hiding raid items sees it, with no raid-only crafting
+(the Wicked Viktranium options, raid augments). Re-measured on a larger export
+(580 endgame builds, 492 weapon slots: 277 raid, 215 not):
+
+| Picks | Effects | Mean rank | MRR | Top 1 | Top 5 | Top 20 |
+|---|---|---|---|---|---|---|
+| raid | none | 3.4 | 0.544 | 36% | 82% | 100% |
+| raid | as reviewed | 2.9 | **0.636** | **50%** | **84%** | 100% |
+| not raid | none | 8.4 | **0.428** | **24%** | **64%** | 89% |
+| not raid | as reviewed | 8.0 | 0.388 | 17% | 62% | **91%** |
+
+Non-raid picks still lose to effects, now to Legendary Calamitous weapons
+alone: their Woeful slot takes Legendary Dust, Ash or Vacuum, which need no
+raid drops. With Viktranium crafting left out (`SUGGESTION_EVAL_EXCLUDE_SOURCES`),
+effects help non-raid picks a little (MRR 0.455 -> 0.472, top 1 28% both). So
+players skip the crafted weapons, likely for the cost. They stay at the top of
+the list for now: they are the better weapons.
 
 **Which category carries it.** Each category of effect was run without, at
 half and at double (the harness's `effects: <category> x...` scorers). Only

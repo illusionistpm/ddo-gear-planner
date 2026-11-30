@@ -2,6 +2,7 @@ import { Affix } from '../affixes/affix';
 import { AffixService } from '../affixes/affix.service';
 import { BuildView, countSets, valuesForAffixType } from '../affixes/build-totals';
 import { combineBonusTypeValues, isSummedBonusType } from '../affixes/summed-bonus-types';
+import { isAugmentSystemName } from '../gear/augment-slots';
 import { Craftable } from '../gear/craftable';
 import { CraftableOption } from '../gear/craftable-option';
 import { GearDbService } from '../gear/gear-db.service';
@@ -26,6 +27,14 @@ import { WEAPON_EFFECT_VALUES, WeaponEffectCategory, WeaponEffectKind } from './
  *    all of those carry Blue, Green and Yellow augment slots. An artifact candidate is scored
  *    without that stand-in, since it would replace it.
  *
+ *  - While the slots still open are expected to bring Colorless and coloured augment slots of their
+ *    own (expectedAugmentCraftables), a candidate's own are left empty in what the drawer shows, so
+ *    the first items don't each come with a Diamond of Constitution. What they'd add still counts.
+ *    Counting those expected slots in the score too (`expectedAugments`) ranked players' own items
+ *    lower early in a build, so it's off (docs/suggestions-analysis.md, "Expected augments and rare
+ *    needs").
+ *  - A need few items carry near its best, and no augment, counts RARE_NEED_FACTOR times
+ *    (isRareNeed): it can't be had just anywhere, so the item that has it should come first.
  *  - Basic's seldom-filled utility effects count for a quarter (UTILITY_AFFIXES).
  *  - What a candidate's own crafting slots add counts for three quarters (OWN_CRAFTING_CREDIT).
  *  - For a build that fights with weapons, a weapon's [W] counts too (weaponDiceCredit): it is most of
@@ -60,6 +69,26 @@ export const UTILITY_WEIGHT = 0.25;
  * ignores crafting rules that span slots, and what the crafting costs.
  */
 export const OWN_CRAFTING_CREDIT = 0.75;
+
+/**
+ * A need is rare when at most RARE_ITEM_COUNT items carry it at RARE_NEAR_BEST of its best value or
+ * more, or they fit at most RARE_SLOT_COUNT slots, and no augment reaches that. That rule matches an
+ * expert's "hard to find" calls on 92 of 100 effects, where counting open slots matched 49
+ * (docs/suggestions-analysis.md, "Checking against an expert"). A rare need counts RARE_NEED_FACTOR.
+ */
+export const RARE_NEED_FACTOR = 1.5;
+const RARE_NEAR_BEST = 0.7;
+const RARE_ITEM_COUNT = 25;
+const RARE_SLOT_COUNT = 3;
+
+/**
+ * The slots whose open augment slots are expected (see expectedAugmentCraftables). Weapon, Offhand
+ * and Quiver are left out: they're chosen for the weapon, and a two-hander leaves the offhand empty.
+ */
+const EXPECTED_AUGMENT_SLOTS = new Set(['Armor', 'Belt', 'Boots', 'Bracers', 'Cloak', 'Gloves', 'Goggles', 'Helm',
+  'Necklace', 'Ring1', 'Ring2', 'Trinket']);
+/** Items within this many levels of the filter's maximum stand for what a slot will hold. */
+const EXPECTED_AUGMENT_LEVEL_WINDOW = 5;
 
 export function utilityWeightFactor(affixName: string): number {
   return UTILITY_AFFIXES.has(affixName) ? UTILITY_WEIGHT : 1;
@@ -154,7 +183,21 @@ export interface SuggestionScorerInputs {
   weaponEffectFactor?: number;
   /** A further factor per category of weapon effect (default 1), for the harness to weigh each apart. */
   weaponEffectCategoryFactor?: (category: WeaponEffectCategory) => number;
+  /**
+   * Fill the augment slots the open slots are expected to bring before scoring a candidate (default
+   * false: players' builds agreed with it less).
+   */
+  expectedAugments?: boolean;
+  /** Leave a candidate's Colorless and coloured slots empty while more of that colour are expected (default true). */
+  deferGenericCrafting?: boolean;
+  /** What a rare need counts for (default RARE_NEED_FACTOR; 1 turns it off). */
+  rareNeedFactor?: number;
 }
+
+/** The scorer options EquippedService.getSuggestionScorer passes through. */
+export type SuggestionScorerOptions = Pick<SuggestionScorerInputs,
+  'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor' | 'weaponEffectCategoryFactor'
+  | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor'>;
 
 interface Need {
   affix: string;
@@ -459,7 +502,22 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
   const filledBase = fill(baseValues, others.map(([, item]) => item.crafting ?? []));
   const hasArtifact = others.some(([, item]) => item.artifact);
   const stand = hasArtifact ? null : plannedArtifactCraftables(gearDB);
-  const plannedBase = stand ? fill(filledBase, [stand]) : filledBase;
+  let artifactBase = filledBase;
+  let plannedBase = stand ? fill(filledBase, [stand]) : filledBase;
+  // While more Colorless and coloured slots are coming, a candidate's own are left empty in what the
+  // drawer shows: what they'd add still counts, but which gem goes where is better settled once the
+  // gear is (see expectedAugmentCraftables).
+  const open = Array.from(inputs.slots).filter(([s, item]) => s !== slot && !item).map(([s]) => s);
+  const forArtifact = expectedAugmentCraftables(gearDB, open, false);
+  const forPlanned = stand ? expectedAugmentCraftables(gearDB, open, true) : forArtifact;
+  // Only colours more are coming of: a weapon's Orange or Purple slot is filled as before.
+  const deferring = inputs.deferGenericCrafting ?? true;
+  const artifactDefers = new Set(deferring ? forArtifact.map(craftable => craftable.name) : []);
+  const plannedDefers = new Set(deferring ? forPlanned.map(craftable => craftable.name) : []);
+  if (inputs.expectedAugments) {
+    artifactBase = fill(filledBase, forArtifact.map(craftable => [craftable]));
+    plannedBase = stand ? fill(plannedBase, forPlanned.map(craftable => [craftable])) : artifactBase;
+  }
 
   // Only the options worth anything against the filled build can be worth anything to a candidate
   // (a candidate only raises values), and only the best few are tried per list. Set-granting options
@@ -494,7 +552,7 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
 
   /** The candidate's values with its own crafting filled, and what was put where. */
   const evaluate = (item: Item): { base: number[]; uncrafted: number[]; values: number[]; crafts: SuggestedCraft[] } => {
-    const base = item.artifact ? filledBase : plannedBase;
+    const base = item.artifact ? artifactBase : plannedBase;
     const fixed = base.slice();
     apply(fixed, itemContribution(affixSvc.getActiveAffixes(item)));
     const sets = [...(item.getSets() ?? [])];
@@ -553,20 +611,24 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
         picks.splice(picks.indexOf(pick), 1);
       }
     }
+    const defer = item.artifact ? artifactDefers : plannedDefers;
     const crafts = picks
+      .filter(pick => !defer.has(pick.choice.system || pick.craftable.name))
       .map(pick => ({ index: pick.index, option: pick.choice.option, system: pick.choice.system }))
       .sort((a, b) => a.index - b.index);
     return { base, uncrafted: fixed, values: without(null), crafts };
   };
 
   const craftingCredit = inputs.ownCraftingCredit ?? OWN_CRAFTING_CREDIT;
+  const rareFactor = inputs.rareNeedFactor ?? RARE_NEED_FACTOR;
+  const factors = needs.map((need, i) => rareFactor !== 1 && isRareNeed(gearDB, need, i, itemContribution, affixSvc) ? rareFactor : 1);
   const score = (item: Item) => {
     const { base, uncrafted, values } = evaluate(item);
     let total = weaponCredit(item);
     for (let i = 0; i < needs.length; i++) {
       if (values[i] !== base[i]) {
-        total += perNeed(i, uncrafted[i]) - perNeed(i, base[i])
-          + craftingCredit * (perNeed(i, values[i]) - perNeed(i, uncrafted[i]));
+        total += factors[i] * (perNeed(i, uncrafted[i]) - perNeed(i, base[i])
+          + craftingCredit * (perNeed(i, values[i]) - perNeed(i, uncrafted[i])));
       }
     }
     return total;
@@ -693,4 +755,89 @@ function plannedArtifactCraftables(gearDB: GearDbService): Craftable[] | null {
     }
   }
   return null;
+}
+
+/** See RARE_NEED_FACTOR. `contributionOf` gives what an item's own affixes give each need. */
+function isRareNeed(gearDB: GearDbService, need: Need, i: number,
+                    contributionOf: (affixes: ReadonlyArray<Affix>) => Contribution, affixSvc: AffixService): boolean {
+  // The same for every drawer until the filters change, and the slowest part of making a scorer.
+  let cache = rareNeedCache.get(gearDB.getFilteredGearScope());
+  if (!cache || cache.affixSvc !== affixSvc) {
+    cache = { affixSvc, rare: new Map() };
+    rareNeedCache.set(gearDB.getFilteredGearScope(), cache);
+  }
+  const key = `${need.affix}|${need.type}|${need.best}`;
+  let rare = cache.rare.get(key);
+  if (rare === undefined) {
+    rare = computeRareNeed(gearDB, need, i, contributionOf);
+    cache.rare.set(key, rare);
+  }
+  return rare;
+}
+
+const rareNeedCache = new WeakMap<object, { affixSvc: AffixService; rare: Map<string, boolean> }>();
+
+function computeRareNeed(gearDB: GearDbService, need: Need, i: number,
+                         contributionOf: (affixes: ReadonlyArray<Affix>) => Contribution): boolean {
+  const near = RARE_NEAR_BEST * need.best;
+  const augmentable = gearDB.findAugmentsWithAffixAndType(need.affix, need.type)
+    .some(craftable => craftable.options.some(option =>
+      option.affixes.some(affix => affix.type === need.type && Number(affix.value) >= near)));
+  if (augmentable) {
+    return false;
+  }
+  // Rings are listed under both Ring1 and Ring2, so count each item once.
+  const strong = new Map<string, string>();
+  for (const item of gearDB.findGearWithAffixAndType(need.affix, need.type)) {
+    if (!strong.has(item.name) && (contributionOf(item.affixes).get(i) ?? 0) >= near) {
+      strong.set(item.name, item.slot.replace(/\d$/, ''));
+    }
+  }
+  return strong.size <= RARE_ITEM_COUNT || new Set(strong.values()).size <= RARE_SLOT_COUNT;
+}
+
+/**
+ * Stand-ins for the Colorless and coloured augment slots the `open` slots' items will bring: for
+ * each colour, the number of open slots times the share of near-top-level items there with that
+ * colour, rounded down. While a minor artifact is planned for, it takes one of those slots, so the
+ * count is scaled by (n - 1) / n. Rounding down keeps it on the safe side: the fill ignores which
+ * item a slot would sit on.
+ */
+function expectedAugmentCraftables(gearDB: GearDbService, open: string[], planningArtifact: boolean): Craftable[] {
+  const counted = open.filter(slot => EXPECTED_AUGMENT_SLOTS.has(slot));
+  if (!counted.length) {
+    return [];
+  }
+  const minLevel = gearDB.getMaxLevelFilter() - EXPECTED_AUGMENT_LEVEL_WINDOW;
+  const expected = new Map<string, number>();
+  const craftables = new Map<string, Craftable>();
+  for (const slot of counted) {
+    const items = (gearDB.getFilteredGearBySlot(slot) ?? [])
+      .filter(item => !item.artifact && item.ml >= minLevel && !item.isGeneratedEssenceCraftingBlank());
+    for (const item of items) {
+      for (const craftable of new Set(item.crafting ?? [])) {
+        if (isGenericAugment(craftable.name)) {
+          expected.set(craftable.name, (expected.get(craftable.name) ?? 0) + 1 / items.length);
+          if (!craftables.has(craftable.name)) {
+            craftables.set(craftable.name, craftable);
+          }
+        }
+      }
+    }
+  }
+  const scale = planningArtifact ? (counted.length - 1) / counted.length : 1;
+  const result: Craftable[] = [];
+  for (const [name, count] of expected) {
+    for (let n = Math.floor(count * scale + 1e-9); n > 0; n--) {
+      result.push(craftables.get(name)!);
+    }
+  }
+  return result;
+}
+
+const SUN_MOON = new Set(['Sun Augment Slot', 'Moon Augment Slot']);
+
+/** A Colorless or coloured augment slot: one most items have, unlike Sun and Moon. */
+function isGenericAugment(system: string): boolean {
+  return isAugmentSystemName(system) && !SUN_MOON.has(system);
 }

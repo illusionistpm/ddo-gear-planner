@@ -53,10 +53,15 @@ for each scorer). Options, all environment variables:
 
 - `SUGGESTION_EVAL_MIN_ML=28` keeps only builds whose equipped items have a
   median level of 28 or more (the endgame); `SUGGESTION_EVAL_MAX_ML` caps it.
+- `SUGGESTION_EVAL_KEEP=3` ranks each slot with only 3 of the build's other
+  items equipped (the same pick every run) and the rest empty: a build in
+  progress, where leave-one-out is one item from done. A run's heap grows
+  faster this way; use 8 shards, 4 at a time, under the 2 GB cap.
 - `SUGGESTION_EVAL_SAMPLE=100` limits leave-one-out to the first 100 finished
   builds. The other statistics still use every build.
 - `SUGGESTION_EVAL_POLICIES="live getScore|planned artifact"` limits the
-  scorers, by name substring, several separated by `|`.
+  scorers, by name substring, several separated by `|`; `=app v2` matches
+  that name exactly.
 - `SUGGESTION_EVAL_LOG=<file>` appends a line per leave-one-out build, to
   follow a long run.
 - `SUGGESTION_EVAL_SLOTS=Helm|Cloak` ranks only those slots, and

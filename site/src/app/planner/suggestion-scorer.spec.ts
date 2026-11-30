@@ -8,7 +8,7 @@ import { CraftableInit } from '../gear/game-data-types';
 import { Item } from '../gear/item';
 import { EquippedService } from './equipped.service';
 import { FiltersService } from './filters.service';
-import { withSuggestedCrafting } from './suggestion-scorer';
+import { RARE_NEED_FACTOR, withSuggestedCrafting } from './suggestion-scorer';
 
 function makeItem(name: string, slot: string, affixes: Array<{ name: string; type: string; value: number }>,
                   options: { sets?: string[]; artifact?: boolean } = {}) {
@@ -35,6 +35,21 @@ describe('EquippedService.getSuggestionScorer', () => {
       && !candidate.affixes.some(affix => affix.name === 'Speed'));
     expect(item).toBeTruthy();
     return new Item(item!);
+  }
+
+  /**
+   * Specs about what goes in a candidate's crafting, on a near-empty build: there its Colorless and
+   * coloured slots would be left empty, since the open slots will bring more.
+   */
+  const ALONE = { deferGenericCrafting: false };
+
+  /** Fills every accessory and armor slot but `except` with an item that gives nothing tracked. */
+  function settleAllBut(...except: string[]) {
+    for (const slot of ['Armor', 'Belt', 'Boots', 'Bracers', 'Cloak', 'Gloves', 'Goggles', 'Helm', 'Necklace', 'Ring1', 'Ring2', 'Trinket']) {
+      if (!except.includes(slot) && !equipped.getSlotsSnapshot().get(slot)) {
+        equipped.set(makeItem(`Plain ${slot}`, slot, []));
+      }
+    }
   }
 
   const fastBoots = () => makeItem('Fast Boots', 'Boots', [{ name: 'Speed', type: 'Enhancement', value: 30 }]);
@@ -105,7 +120,7 @@ describe('EquippedService.getSuggestionScorer', () => {
     equipped.setImportantAffixes(['Speed']);
     equipped.set(plainArtifact());
     const belt = itemWithOnlyYellowSlot('Belt');
-    const crafts = equipped.getSuggestionScorer('Belt').suggestedCrafting(belt);
+    const crafts = equipped.getSuggestionScorer('Belt', ALONE).suggestedCrafting(belt);
 
     expect(crafts.length).toBe(1);
     expect(crafts[0].option.affixes.some(affix => affix.name === 'Speed' && affix.value === 30)).toBe(true);
@@ -123,6 +138,44 @@ describe('EquippedService.getSuggestionScorer', () => {
     const score = equipped.getSuggestionScorer('Trinket');
 
     expect(score(hydra!)).toBeGreaterThan(score(voice!));
+  });
+
+  it('can count the augment slots the open slots will bring, until the gear is settled', () => {
+    equipped.setImportantAffixes(['Speed']);
+    equipped.set(plainArtifact());
+    // Off by default: players' builds agreed with it less.
+    expect(equipped.getSuggestionScorer('Boots')(fastBoots())).toBeGreaterThan(0);
+    // Ten open slots will bring Yellow slots of their own, for a Topaz of Striding.
+    expect(equipped.getSuggestionScorer('Boots', { expectedAugments: true })(fastBoots())).toBe(0);
+
+    settleAllBut('Boots');
+    expect(equipped.getSuggestionScorer('Boots', { expectedAugments: true })(fastBoots())).toBeGreaterThan(0);
+  });
+
+  it('leaves a candidate\'s Colorless and coloured slots empty while the open slots will bring more', () => {
+    // At 28-34 about a quarter of the items in each slot have a Yellow slot, so ten open slots bring two.
+    TestBed.inject(FiltersService).setLevelRange(28, 34);
+    equipped.setImportantAffixes(['Speed', 'Constitution', 'Dexterity', 'Strength', 'Accuracy', 'Deadly']);
+    equipped.set(plainArtifact());
+    const belt = itemWithOnlyYellowSlot('Belt');
+    expect(equipped.getSuggestionScorer('Belt').suggestedCrafting(belt)).toEqual([]);
+
+    settleAllBut('Belt');
+    expect(equipped.getSuggestionScorer('Belt').suggestedCrafting(belt).length).toBe(1);
+  });
+
+  it('counts a need few items carry, and no augment, for more', () => {
+    // Insight Dodge is on Goggles only; Enhancement Constitution is on a Colorless Diamond.
+    equipped.setImportantAffixes(['Dodge', 'Constitution']);
+    equipped.set(plainArtifact());
+    const dodge = makeItem('Dodgy Goggles', 'Goggles', [{ name: 'Dodge', type: 'Insight', value: 7 }]);
+    const constitution = makeItem('Hardy Goggles', 'Goggles', [{ name: 'Constitution', type: 'Enhancement', value: 15 }]);
+    const score = equipped.getSuggestionScorer('Goggles');
+    const flat = equipped.getSuggestionScorer('Goggles', { rareNeedFactor: 1 });
+
+    expect(score(dodge)).toBeCloseTo(flat(dodge) * RARE_NEED_FACTOR, 6);
+    expect(flat(dodge)).toBeGreaterThan(0);
+    expect(score(constitution)).toBeCloseTo(flat(constitution), 6);
   });
 
   /** Whether the crafting `crafts` put on `item` is crafting the planner itself allows. */
@@ -306,7 +359,7 @@ describe('EquippedService.getSuggestionScorer', () => {
     equipped.setImportantAffixes(['Stunning', 'Magical Sheltering', 'Constitution']);
     const mask = gearDB.findGearBySlot('Helm', 'The Mask of the Killer')!;
 
-    const crafts = equipped.getSuggestionScorer('Helm').suggestedCrafting(mask);
+    const crafts = equipped.getSuggestionScorer('Helm', ALONE).suggestedCrafting(mask);
     const stunning = crafts.filter(craft => craft.option.affixes.some(affix => affix.name === 'Stunning'));
 
     expect(stunning.map(craft => craft.option.affixes.find(affix => affix.name === 'Stunning')!.value)).toEqual([18]);

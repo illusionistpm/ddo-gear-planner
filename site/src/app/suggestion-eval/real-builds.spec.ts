@@ -38,6 +38,7 @@ import { Ctx, liveScorer, SCORERS } from './policies';
 const BUILDS_FILE = process.env['SUGGESTION_EVAL_BUILDS'];
 const REPORT_FILE = process.env['SUGGESTION_EVAL_REPORT'];
 const SAMPLE = Number(process.env['SUGGESTION_EVAL_SAMPLE'] || 0);
+/** Scorer names to run, by substring; `=name` matches that name exactly. */
 const ONLY_SCORERS = process.env['SUGGESTION_EVAL_POLICIES']?.split('|');
 /** A build with at least this many of its slots filled counts as a finished build for the source and LOO stats. */
 const MIN_FILLED = 9;
@@ -76,6 +77,25 @@ const SPLIT = !!process.env['SUGGESTION_EVAL_SPLIT'];
  * have no Sun or Moon slots, so mixing them in muddies most of the statistics.
  */
 const MIN_ML = Number(process.env['SUGGESTION_EVAL_MIN_ML'] || 0);
+/**
+ * SUGGESTION_EVAL_KEEP=n ranks each slot with only n of the build's other items equipped (the same
+ * pseudo-random pick every run) and the rest emptied: a player partway through the build, where
+ * leave-one-out is one item from done. Whatever depends on how much is still open (the augment
+ * slots still to come) only shows here.
+ */
+const KEEP = process.env['SUGGESTION_EVAL_KEEP'] ? Number(process.env['SUGGESTION_EVAL_KEEP']) : null;
+
+/** `count` of `items`, picked by a small seeded generator, so a run is repeatable. */
+function seededPick<T>(items: T[], count: number, seed: number): T[] {
+  const pool = items.slice();
+  let state = (seed * 2654435761) >>> 0 || 1;
+  for (let i = pool.length - 1; i > 0; i--) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
 const MAX_ML = Number(process.env['SUGGESTION_EVAL_MAX_ML'] || 99);
 
 interface ExportedBuild { source: 'saved' | 'share'; owner: string | null; name?: string; blob: string; createdAt: string }
@@ -199,7 +219,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
     const looAll: Loo = { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0 };
     let looBuilds = 0;
 
-    const scorers = SCORERS.filter(([name]) => !ONLY_SCORERS || ONLY_SCORERS.some(o => name.includes(o)));
+    const scorers = SCORERS.filter(([name]) => !ONLY_SCORERS || ONLY_SCORERS.some(o => o.startsWith('=') ? name === o.slice(1) : name.includes(o)));
 
     for (const build of exported.builds) {
       const params = codec.decode(build.blob);
@@ -334,10 +354,11 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
         const actual = original.get(slot)!;
         const detail: string[] = [];
         const state = new BuildState(index, gearDB, baseline);
-        for (const other of filled) {
-          if (other !== slot) {
-            state.items.set(other, original.get(other)!);
-          }
+        const others = filled.filter(other => other !== slot);
+        const kept = KEEP === null ? others : seededPick(others, KEEP, finishedIndex * 31 + slotNames.indexOf(slot));
+        const open = [slot, ...others.filter(other => !kept.includes(other))];
+        for (const other of kept) {
+          state.items.set(other, original.get(other)!);
         }
         state.recompute();
         const raid = quests.isRaidLoot(actual);
@@ -359,7 +380,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
         looAll.n++;
         for (const [name, scorer] of scorers) {
           const started = performance.now();
-          const score = scorer(ctx, state, [slot]);
+          const score = scorer(ctx, state, open);
           const scores = pool.map(item => ({ name: item.name, s: score(item, slot) }));
           for (const target of [loo, looAll]) {
             target.msSum[name] = (target.msSum[name] ?? 0) + performance.now() - started;
@@ -395,7 +416,8 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
           appendFileSync(PROGRESS!, `  ${slot}: ${actual.name}\n    ${detail.join('\n    ')}\n`);
         }
         // The live scorer reads EquippedService, which the loop above changed; put the build back.
-        if (scorers.some(([, scorer]) => scorer === liveScorer)) {
+        // So does any scorer once KEEP has emptied other slots.
+        if (KEEP !== null || scorers.some(([, scorer]) => scorer === liveScorer)) {
           for (const s of slotNames) {
             const item = original.get(s);
             if (item) {

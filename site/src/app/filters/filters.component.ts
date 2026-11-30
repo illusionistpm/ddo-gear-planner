@@ -9,7 +9,7 @@ import { Output, EventEmitter } from '@angular/core';
 import { GameDataService } from '../gear/game-data.service';
 import { CouponOption, FREE_QUESTS_PACK_LABEL, PackChecklistModel, PackGroup, PackOption } from './pack-checklist-model';
 import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
-import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
+import { ITEM_BONUS_SYSTEM_NAMES, ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 
 /** 'all' shows gear from every pack; 'owned' opens the checklist to pick the packs you have. */
 export type PackMode = 'all' | 'owned';
@@ -46,12 +46,6 @@ export function loadedAgo(iso: string, now = new Date()): string {
   return loaded.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-const BONUS_SYSTEM_NAMES: Record<ItemBonusKind, string> = {
-  mythic: 'Mythic Boosts',
-  reaper: 'Reaper Bonuses',
-  curse: 'Curses',
-};
-
 @Component({
     selector: 'app-filters',
     templateUrl: './filters.component.html',
@@ -75,7 +69,7 @@ export class FiltersComponent implements OnInit {
 
   @Output() troveFileSelected = new EventEmitter<File>();
   @Output() sortOwnedToTopChanged = new EventEmitter<boolean>();
-  readonly bonusSystems: BonusSystemOption[] = ITEM_BONUS_KINDS.map(kind => ({ kind, name: BONUS_SYSTEM_NAMES[kind] }));
+  readonly bonusSystems: BonusSystemOption[] = ITEM_BONUS_KINDS.map(kind => ({ kind, name: ITEM_BONUS_SYSTEM_NAMES[kind] }));
   troveUploadStatus: string = '';
   userGearCount: number = 0;
   importInfo: TroveImportInfo | null = null;

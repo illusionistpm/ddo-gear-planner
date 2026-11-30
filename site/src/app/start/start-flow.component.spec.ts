@@ -12,6 +12,7 @@ import { EquippedService } from '../planner/equipped.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { FiltersService } from '../planner/filters.service';
+import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { AffixDescriptionService } from '../affixes/affix-description.service';
 import { AuthService } from '../shared/auth.service';
 import { StartFlowComponent } from './start-flow.component';
@@ -381,6 +382,26 @@ describe('StartFlowComponent', () => {
 
       await click('.start-packs-all');
       expect(TestBed.inject(NewBuildService).rememberedPacks()).toBeNull();
+    });
+
+    it('folds the advanced bonuses away, and switches them for every build, shown in the summary', async () => {
+      localStorage.removeItem('ddo-gear-planner-item-bonus-kinds');
+      await click('.start-guided');
+      await click('.start-progress-step', 'Gear sources');
+      const advanced = el().querySelector<HTMLDetailsElement>('.start-advanced')!;
+      expect(advanced.open).toBe(false);
+
+      await click('.start-bonus-system[data-bonus-kind="reaper"]');
+
+      expect(TestBed.inject(ItemBonusSettingsService).isEnabled('reaper')).toBe(true);
+      await click('.start-progress-step', 'Summary');
+      const row = Array.from(el().querySelectorAll('.start-summary-row')).find(r => r.textContent?.includes('Advanced bonuses'));
+      expect(row?.textContent).toContain('Reaper Bonuses');
+
+      // Already on, it opens unfolded next time.
+      await click('.start-progress-step', 'Gear sources');
+      expect(el().querySelector<HTMLDetailsElement>('.start-advanced')!.open).toBe(true);
+      localStorage.removeItem('ddo-gear-planner-item-bonus-kinds');
     });
 
     it('warns on the Green Steel step that raid weapons are hidden', async () => {

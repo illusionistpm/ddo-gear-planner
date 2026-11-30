@@ -140,6 +140,22 @@
               <app-pack-checklist [model]="packs" heading="Packs you own" (changed)="onPacksChanged()"></app-pack-checklist>
             </div>
           }
+
+          <!-- Folded unless one is already on: most players never chase these. -->
+          <details class="start-advanced" [open]="anyBonusSystemEnabled">
+            <summary>Advanced bonuses</summary>
+            <p class="start-hint">Mythic boosts, Reaper bonuses and Curses are hard to reliably acquire, so the planner leaves them out.
+              Switch on any you plan with. This applies to all your builds.</p>
+            <div class="start-switches">
+              @for (system of bonusSystems; track system.kind) {
+                <label class="start-check">
+                  <input type="checkbox" class="start-bonus-system" [attr.data-bonus-kind]="system.kind"
+                    [checked]="isBonusSystemEnabled(system.kind)" (change)="setBonusSystemEnabled(system.kind, $any($event.target).checked)">
+                  <strong>{{system.name}}</strong>
+                </label>
+              }
+            </div>
+          </details>
         }
 
         @case ('weapons') {

@@ -540,3 +540,22 @@ h3 {
 .start-footer-spacer {
   flex: 1 1 auto;
 }
+
+.start-advanced {
+  border-top: 1px solid var(--border-color);
+  margin-top: var(--space-24);
+  padding-top: var(--space-12);
+}
+
+.start-advanced summary {
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.start-advanced .start-hint {
+  margin-top: var(--space-8);
+}

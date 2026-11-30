@@ -157,15 +157,37 @@
                     @if (!signedIn) {
                         <li>Sign in to save this build and come back to it from any device.</li>
                     }
-                    <li>Once your gear is picked, the <strong>Shopping list</strong> gathers everything you need and where it drops, so you can plan your route.</li>
+                    @if (troveLoadedHere; as loaded) {
+                        <li class="planner-wrap-up-trove-loaded" role="status">Loaded {{loaded.items}} item{{loaded.items === 1 ? '' : 's'}} and {{loaded.augments}} augment{{loaded.augments === 1 ? '' : 's'}}: gear you own is marked as you pick.</li>
+                    } @else if (!troveLoaded) {
+                        <li class="planner-wrap-up-trove">Use Dungeon Helper? Load your <strong>Trove</strong> export, and the gear your characters already own is marked as you pick.</li>
+                    }
                 </ul>
             </div>
             <div class="planner-onboarding-actions">
                 @if (!signedIn) {
                     <button type="button" class="planner-wrap-up-secondary" (click)="wrapUpSignIn()">Sign in</button>
                 }
-                <button type="button" class="planner-wrap-up-secondary" (click)="wrapUpOpenShoppingList()">Shopping list</button>
+                @if (!troveLoaded) {
+                    <button type="button" class="planner-wrap-up-secondary planner-wrap-up-trove-button" (click)="wrapUpTroveInput.click()">Load Trove export</button>
+                    <input #wrapUpTroveInput type="file" accept=".csv" hidden (change)="wrapUpLoadTrove($event)">
+                }
                 <button type="button" class="onboarding-action-button" (click)="dismissWrapUp()">Got it</button>
+            </div>
+        </section>
+    } @else if (gearCompleteHintShown && !shoppingListOpen) {
+        <!-- Once, when the player's gear first fills the build: the list has something to say now. -->
+        <section class="planner-onboarding-hint planner-wrap-up planner-gear-complete instruction-callout-panel" aria-label="Every slot filled">
+            <div>
+                <div class="planner-wrap-up-label">Every slot filled</div>
+                <h2>Ready to farm it?</h2>
+                <ul class="planner-wrap-up-tips">
+                    <li>The <strong>Shopping list</strong> gathers everything this build needs and where it drops, so you can plan your route.</li>
+                </ul>
+            </div>
+            <div class="planner-onboarding-actions">
+                <button type="button" class="planner-wrap-up-secondary planner-gear-complete-dismiss" (click)="dismissGearCompleteHint()">Not now</button>
+                <button type="button" class="onboarding-action-button planner-gear-complete-open" (click)="gearCompleteOpenShoppingList()">Open shopping list</button>
             </div>
         </section>
     }

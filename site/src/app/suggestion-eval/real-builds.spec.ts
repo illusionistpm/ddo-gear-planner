@@ -59,7 +59,8 @@ const SAME_TYPE = !!process.env['SUGGESTION_EVAL_SAME_TYPE'];
 /**
  * SUGGESTION_EVAL_RAID_SPLIT=1 reports each slot twice, by whether the item the player chose is raid loot
  * (QuestService.isRaidLoot): "Weapon (raid)", "Weapon (not raid)". SUGGESTION_EVAL_SAME_RAID=1 ranks it only
- * among items alike in that, as a player who does or doesn't raid would filter the drawer.
+ * among items alike in that, as a player who does or doesn't raid would filter the drawer; a non-raid
+ * pick is then scored without raid-only crafting (Wicked Viktranium options), as that player would see it.
  */
 const RAID_SPLIT = !!process.env['SUGGESTION_EVAL_RAID_SPLIT'];
 const SAME_RAID = !!process.env['SUGGESTION_EVAL_SAME_RAID'];
@@ -362,6 +363,8 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
         }
         state.recompute();
         const raid = quests.isRaidLoot(actual);
+        // Ranked among non-raid items, as a player who doesn't raid sees them: no raid-only crafting.
+        ctx.showRaidItems = SAME_RAID && !raid ? false : undefined;
         const pool = equipped.getCompatibleGearForSlot(slot, gearDB.getFilteredGearBySlot(slot) ?? [])
           .filter(item => !item.isGeneratedEssenceCraftingBlank())
           .filter(item => !SAME_TYPE || !actual.damage || item.type === actual.type)

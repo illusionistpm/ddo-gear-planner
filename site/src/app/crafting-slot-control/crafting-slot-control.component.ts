@@ -12,6 +12,7 @@ import { CraftableOption } from '../gear/craftable-option';
 import { craftSystemName } from '../gear/crafting-acquisition';
 import { Item } from '../gear/item';
 import { ItemFilters } from '../gear/item-filters';
+import { QuestService } from '../gear/quest.service';
 import { isOptionHiddenByPacks } from '../gear/pack-filter';
 import { EquippedService } from '../planner/equipped.service';
 import { FiltersService } from '../planner/filters.service';
@@ -67,8 +68,9 @@ export class CraftingSlotControlComponent implements OnChanges, OnDestroy {
 
   private maxLevel = ItemFilters.MAX_LEVEL();
   private hiddenPacks: ReadonlySet<string> = new Set<string>();
+  private showRaidItems = true;
   private optionsWithinMaxLevel = new WeakMap<CraftableOption[], {
-    maxLevel: number, hiddenPacks: ReadonlySet<string>, options: CraftableOption[]
+    maxLevel: number, hiddenPacks: ReadonlySet<string>, showRaidItems: boolean, options: CraftableOption[]
   }>();
   private readonly subscriptions = new Subscription();
 
@@ -77,15 +79,20 @@ export class CraftingSlotControlComponent implements OnChanges, OnDestroy {
     private readonly affixUi: AffixUiService,
     private readonly userGear: UserGearService,
     private readonly changeDetector: ChangeDetectorRef,
+    private readonly quests: QuestService,
     filters: FiltersService
   ) {
     // Subscribed here, not in ngOnInit, so the filters are known before ngOnChanges first builds.
     this.subscriptions.add(filters.getItemFilters().pipe(
-      map(itemFilters => ({ maxLevel: itemFilters.levelRange[1], hiddenPacks: itemFilters.hiddenPacks })),
-      distinctUntilChanged((a, b) => a.maxLevel === b.maxLevel && a.hiddenPacks === b.hiddenPacks)
-    ).subscribe(({ maxLevel, hiddenPacks }) => {
+      map(itemFilters => ({
+        maxLevel: itemFilters.levelRange[1], hiddenPacks: itemFilters.hiddenPacks, showRaidItems: itemFilters.showRaidItems
+      })),
+      distinctUntilChanged((a, b) =>
+        a.maxLevel === b.maxLevel && a.hiddenPacks === b.hiddenPacks && a.showRaidItems === b.showRaidItems)
+    ).subscribe(({ maxLevel, hiddenPacks, showRaidItems }) => {
       this.maxLevel = maxLevel;
       this.hiddenPacks = hiddenPacks;
+      this.showRaidItems = showRaidItems;
       this.refresh();
     }));
     // What the build tracks and which sets are active both change how the options rank.
@@ -158,18 +165,23 @@ export class CraftingSlotControlComponent implements OnChanges, OnDestroy {
   /**
    * The options a character within the filters can use. Only the level maximum excludes one: an
    * option below the minimum still slots in, and some effects only exist at low levels. An option
-   * only from hidden packs is left out too. The chosen option stays either way, so the control can
-   * still show it.
+   * only from hidden packs is left out too, and, while raid items are hidden, one only raids give.
+   * The chosen option stays either way, so the control can still show it.
    */
   private computeVisibleOptions(craft: Craftable): CraftableOption[] {
     const all = craft.options || [];
     const isVisible = (option: CraftableOption) =>
-      option.isWithinMaxLevel(this.maxLevel) && !isOptionHiddenByPacks(option, this.hiddenPacks);
+      option.isWithinMaxLevel(this.maxLevel) && !isOptionHiddenByPacks(option, this.hiddenPacks)
+      && (this.showRaidItems || !this.quests.isRaidOnly(option.quests));
     let cached = this.optionsWithinMaxLevel.get(all);
-    if (!cached || cached.maxLevel !== this.maxLevel || cached.hiddenPacks !== this.hiddenPacks) {
+    if (!cached || cached.maxLevel !== this.maxLevel || cached.hiddenPacks !== this.hiddenPacks
+      || cached.showRaidItems !== this.showRaidItems) {
       const within = all.filter(isVisible);
       // The same array when nothing is left out, so the picker's grouping of it stays cached.
-      cached = { maxLevel: this.maxLevel, hiddenPacks: this.hiddenPacks, options: within.length === all.length ? all : within };
+      cached = {
+        maxLevel: this.maxLevel, hiddenPacks: this.hiddenPacks, showRaidItems: this.showRaidItems,
+        options: within.length === all.length ? all : within
+      };
       this.optionsWithinMaxLevel.set(all, cached);
     }
     const selected = craft.selected;

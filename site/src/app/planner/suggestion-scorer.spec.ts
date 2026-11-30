@@ -4,6 +4,7 @@ import { AffixService } from '../affixes/affix.service';
 import { TestBed } from '@angular/core/testing';
 
 import { GearDbService } from '../gear/gear-db.service';
+import { QuestService } from '../gear/quest.service';
 import { CraftableInit } from '../gear/game-data-types';
 import { Item } from '../gear/item';
 import { EquippedService } from './equipped.service';
@@ -127,6 +128,24 @@ describe('EquippedService.getSuggestionScorer', () => {
     const preview = withSuggestedCrafting(belt, crafts);
     expect(preview.crafting![0].selected).toBe(crafts[0].option);
     expect(belt.crafting![0].selected?.affixes.length ?? 0).toBe(0);
+  });
+
+  it('leaves raid-only crafting out of what it suggests while raid items are hidden', () => {
+    // Spell Focus Mastery's best Woeful options are Wicked Viktranium crafting, whose recipes take raid drops.
+    equipped.setImportantAffixes(['Spell Focus Mastery']);
+    equipped.set(plainArtifact());
+    const dagger = (gearDB.getFilteredGearBySlot('Weapon') ?? []).find(item => item.name === 'Legendary Calamitous Dagger');
+    expect(dagger).toBeTruthy();
+    const quests = TestBed.inject(QuestService);
+    const suggested = () => equipped.getSuggestionScorer('Weapon').suggestedCrafting(new Item(dagger!));
+
+    expect(suggested().filter(craft => quests.isRaidOnly(craft.option.quests)).map(craft => craft.option.name))
+      .toContain('Woeful: Exceptional Spell Focus Mastery');
+
+    TestBed.inject(FiltersService).setShowRaidItems(false);
+    const withoutRaids = suggested();
+    expect(withoutRaids.filter(craft => quests.isRaidOnly(craft.option.quests))).toEqual([]);
+    expect(withoutRaids.some(craft => craft.option.affixes.some(affix => affix.name === 'Spell Focus Mastery'))).toBe(true);
   });
 
   it('ranks a five-filigree-slot artifact above a one-slot one once Max Filigree Slots is tracked', () => {

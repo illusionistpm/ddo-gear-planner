@@ -15,6 +15,8 @@ export interface Ctx {
   availability: AffixAvailabilityService;
   index: NeedIndex;
   maxLevel: number;
+  /** False scores as a player who hides raid items would see it: no raid-only crafting (default: the filters'). */
+  showRaidItems?: boolean;
 }
 
 /**
@@ -76,7 +78,7 @@ export function appScorerWith(options: SuggestionScorerOptions = {}): Scorer {
     return (item, slot) => {
       let score = perSlot.get(slot);
       if (!score) {
-        score = ctx.equipped.getSuggestionScorer(slot, options);
+        score = ctx.equipped.getSuggestionScorer(slot, ctx.showRaidItems === undefined ? options : { ...options, showRaidItems: ctx.showRaidItems });
         perSlot.set(slot, score);
       }
       return score(item);

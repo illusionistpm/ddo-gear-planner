@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
 import { QuestService } from './quest.service';
+import itemsList from '@data/items.json';
+
 import { Item } from './item';
 
 describe('QuestService', () => {
@@ -105,5 +107,19 @@ describe('QuestService', () => {
 
     expect(service.getLootSources(item)).toEqual(['The Snitch', 'Partycrashers']);
     expect(service.getLootSources(null)).toEqual([]);
+  });
+
+  it('treats Viktranium crafting that takes raid drops as raid-only, and the rest not', () => {
+    const service: QuestService = TestBed.inject(QuestService);
+    const items = itemsList as Array<{ name: string; quests?: string[] }>;
+    const sourcesOf = (name: string) => items.find(item => item.name === name)?.quests;
+
+    // Legendary Bleak Mementos drop only in Relentless.
+    expect(service.isRaidOnly(sourcesOf('Legendary Cataclysmic Dagger'))).toBe(true);
+    expect(service.isRaidOnly(sourcesOf('Legendary Cataclysmic Tower Shield'))).toBe(true);
+    expect(service.isRaidOnly(sourcesOf('Legendary Calamitous Dagger'))).toBe(false);
+    expect(service.isRaidOnly(['Wicked Viktranium Experiment Crafting'])).toBe(true);
+    expect(service.isRaidOnly(['Legendary Viktranium Experiment Crafting'])).toBe(false);
+    expect(service.isRaidOnly([])).toBe(false);
   });
 });

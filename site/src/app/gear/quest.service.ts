@@ -27,7 +27,15 @@ export class QuestService {
    * without raiding.
    */
   isRaidLoot(item: Item | null | undefined): boolean {
-    return !!item?.quests?.length && item.quests.every(quest => this.isRaid(quest));
+    return this.isRaidOnly(item?.quests);
+  }
+
+  /**
+   * Whether every one of these sources is a raid: an item's, or a crafting option's (Wicked
+   * Viktranium Experiment Crafting, whose recipes all take raid drops). No sources isn't raid-only.
+   */
+  isRaidOnly(sources: ReadonlyArray<string> | null | undefined): boolean {
+    return !!sources?.length && sources.every(source => this.isRaid(source));
   }
 
   /** The pack a source belongs to, or null when it is free. */

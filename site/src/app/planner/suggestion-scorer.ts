@@ -173,6 +173,8 @@ export interface SuggestionScorerInputs {
   isIgnored(affixName: string, bonusType: string): boolean;
   maxLevel: number;
   hiddenPacks: ReadonlySet<string>;
+  /** False leaves raid-only crafting options out of the crafting fill, as the raid filter hides raid loot (default true). */
+  showRaidItems?: boolean;
   /** A factor on an affix's weight, for affixes to count for less than the usual (default: none). */
   weightFactor?: (affixName: string) => number;
   /** A factor on what a candidate's own empty crafting slots add (default OWN_CRAFTING_CREDIT). */
@@ -196,7 +198,7 @@ export interface SuggestionScorerInputs {
 
 /** The scorer options EquippedService.getSuggestionScorer passes through. */
 export type SuggestionScorerOptions = Pick<SuggestionScorerInputs,
-  'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor' | 'weaponEffectCategoryFactor'
+  'showRaidItems' | 'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor' | 'weaponEffectCategoryFactor'
   | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor'>;
 
 interface Need {
@@ -387,13 +389,16 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
     valuesForAffixType(inputs.view, affixSvc, need.affix, need.type, { skipSlot: slot, setBonuses: setsWithout })
       .map(entry => entry.value)));
 
+  const hideRaidOnly = inputs.showRaidItems === false
+    ? (option: CraftableOption) => gearDB.quests.isRaidOnly(option.quests)
+    : () => false;
   const choiceCache = new Map<string, Choice[]>();
   const choicesFor = (craftable: Craftable): Choice[] => {
     const key = [craftable.name, craftable.craftingSystemOptions.join(','), craftable.options.length,
       craftable.options[1]?.name ?? '', craftable.options[craftable.options.length - 1]?.name ?? ''].join('|');
     let choices = choiceCache.get(key);
     if (!choices) {
-      choices = optionsOf(craftable, inputs.maxLevel, inputs.hiddenPacks)
+      choices = optionsOf(craftable, inputs.maxLevel, inputs.hiddenPacks, hideRaidOnly)
         .map(({ option, system }) => ({ contribution: itemContribution(option.affixes), set: option.set, option, system }))
         .filter(choice => choice.contribution.size > 0 || choice.set);
       choiceCache.set(key, choices);
@@ -706,9 +711,11 @@ function merge(a: Contribution, b: Contribution): Contribution {
 }
 
 /** The options a craftable can take, across its crafting systems, within the filters. */
-function optionsOf(craftable: Craftable, maxLevel: number, hiddenPacks: ReadonlySet<string>): Array<{ option: CraftableOption; system: string }> {
+function optionsOf(
+  craftable: Craftable, maxLevel: number, hiddenPacks: ReadonlySet<string>, isHiddenRaidOnly: (option: CraftableOption) => boolean
+): Array<{ option: CraftableOption; system: string }> {
   const usable = (option: CraftableOption) => (option.affixes.length > 0 || !!option.set)
-    && option.isWithinMaxLevel(maxLevel) && !isOptionHiddenByPacks(option, hiddenPacks);
+    && option.isWithinMaxLevel(maxLevel) && !isOptionHiddenByPacks(option, hiddenPacks) && !isHiddenRaidOnly(option);
   if (!craftable.hasCraftingSystemOptions()) {
     return craftable.options.filter(usable).map(option => ({ option, system: '' }));
   }

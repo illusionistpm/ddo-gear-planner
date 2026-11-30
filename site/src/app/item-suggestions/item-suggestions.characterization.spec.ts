@@ -103,10 +103,12 @@ describe('ItemSuggestionsComponent (characterization)', () => {
 // and Legendary Periapt of Strength; Legendary Heartshard is the Trinket most saved endgame builds wear.
 // Own crafting at three quarters (OWN_CRAFTING_CREDIT) put Bauble of Draconic Resistance ahead of
 // Legendary Mark of the Dark Powers.
+// Rare needs at 1.5x moved Legendary Icon of the High Tide up to third, past Legendary Tiny Brain in
+// a Tiny Jar; Heartshard still leads.
 const TODAYS_TOP_TRINKETS: string[] = [
   'Legendary Heartshard',
   'The Bloodstained Letter',
+  'Legendary Icon of the High Tide',
   'Legendary Tiny Brain in a Tiny Jar',
-  'Bauble of Draconic Resistance',
   'Legendary Golden Souvenir Coin',
 ];

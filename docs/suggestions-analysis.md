@@ -411,6 +411,104 @@ pick first, then a swap pass). Before that fill the simulation favoured
 66.7). Now Ranged's is half a point lower at ×0.75. Helm ties live on top 20 (66%), and its MRR goes from
 0.28 to 0.31 (live 0.24), with mean rank from 29 to 26.
 
+## Expected augments and rare needs (built 2026-11-29, revised 2026-11-30)
+
+**Where it ended up:** a suggestion's Colorless and coloured slots are left
+empty while the open slots are expected to bring more of that colour (so a
+weapon's Orange, Purple or Red slot, which accessories never bring, is
+filled as before), and rare needs count
+1.5×. Expected augments are not counted in the score: players' builds agreed
+with that less (below). `expectedAugments: true` turns it back on for the
+harness.
+
+The complaint: from an empty build, almost every suggestion came with a
+Diamond of Constitution, Strength or Intelligence +14 in its Colorless slot,
+and an item's own Enhancement attributes counted in full. Those are about
+the easiest bonuses in the game: any Colorless slot takes one, and most
+endgame items have Colorless or coloured slots. As first built, in
+`suggestion-scorer.ts`:
+
+- **Expected augments.** The slots still open (Armor and the accessories;
+  not Weapon, Offhand or Quiver, which are chosen for the weapon) will bring
+  augment slots of their own. For each colour, the scorer counts the open
+  slots times the share of items there, within 5 levels of the filter's top,
+  that have that colour, rounded down. At level 28-34 a slot brings Green
+  0.66-0.85 of the time, Colorless 0.33-0.54, Yellow 0.02-0.39 and Blue
+  0.11-0.31. Those stand-ins are filled before a candidate is scored, as the
+  planned artifact's are. A need any Colorless or coloured augment covers
+  then earns a candidate nothing until the build runs short of augment
+  slots. While a minor artifact is still planned, it takes one of the open
+  slots, so the count is scaled by (n - 1) / n.
+- **Colorless and coloured picks wait for the gear.** While stand-ins
+  remain, a suggestion's Colorless and coloured slots are left empty in the
+  drawer. What they'd add still counts in the score. Sun, Moon, set and
+  named crafting are filled as before. With the artifact planned, the picks
+  come back when about two slots are left open.
+- **Rare needs count 1.5×.** A need is rare when at most 25 items carry it
+  at 7/10 of its best or more, or those items fit at most 3 slots, and no
+  augment reaches that. This is the item count that matched Lominal on 92
+  of 100 effects. It's computed once per filter state (about 15 ms
+  uncached).
+
+**Measured** (`SUGGESTION_EVAL=1`, level 28-34, 7 profiles):
+
+| | before | expected augments only | rare 1.5× only (now, scoring) | both (as first built) | both, rare 2× |
+|---|---|---|---|---|---|
+| Simulation, total value (average) | 56.3% | 56.1% | 56.0% | 56.3% | 56.0% |
+| Lominal's tiers (6 profiles, average) | 71.4% | 70.4% | 70.4% | 70.6% | 70.6% |
+| Top-20 suggestions from empty with a Colorless or coloured pick | 1,680 of 1,680 | | | 0 of 1,680 | |
+| Time per drawer, empty build (Melee, Fire) | 5-6 ms | 9-12 ms | 5 ms | 9 ms | |
+
+(Leaving the slots empty doesn't depend on the score, so it gives 0 of
+1,680 now too.)
+
+The finished builds come out the same. The simulation fills every augment
+at the end whatever order the items came in, so it was never going to show
+this. What changes is what the first suggestions look like. In each slot's
+top 20 from an empty build, the augmentable attributes fall back to about
+their share among all candidates: Constitution from 1.6-2.0× to 0.7-1.1×,
+Dexterity from 2.1-2.3× to 1.5-1.6×, Strength from 1.6-2.4× to 1.5× or
+less, Wizardry from 1.2-1.6× to 0.8×. Rare effects move up: elemental absorptions to 2.5-4×,
+Seeker and Deception to 2-3.6×, Freedom of Movement to 4.2×. Before, the
+most common picks in those suggestions were Diamonds of Constitution,
+Strength, Dexterity, Intelligence or Wisdom +14, Legendary Wraithborn
+Emerald, Legendary Moment to Legendary Moment and Facet of Condensed Power.
+
+Lominal's tiers lose 0.8 points, mostly on the Healer bundle (71.5% to
+68.4%); the Ranged bundle gains (67.5% to 68.4%). The 2× rare factor costs Melee 2 points of total
+value, so 1.5× stays.
+
+**Against players' builds (2026-11-30).** Fresh export: 751 saved builds
+and 70 share links; 569 finished endgame builds, 7,452 slots. Two rankings:
+leave-one-out as before (the other 13 slots equipped), and a new early-build
+one (`SUGGESTION_EVAL_KEEP=3`: only 3 of the build's other items equipped,
+picked the same way every run, the rest empty). Expected augments only
+matter in the second, since leave-one-out leaves nothing open.
+
+| Scorer | Leave-one-out: MRR / top 20 / mean rank | 3 items kept: MRR / top 20 / mean rank | ms a drawer, 3 kept |
+|---|---|---|---|
+| before (neither) | 0.34 / 73% / 45 | 0.25 / 66% / 45 | 45 |
+| rare 1.5× only | 0.33 / 72% / 45 | **0.26 / 67% / 44** | 46 |
+| expected augments only | 0.34 / 73% / 45 | 0.25 / 64% / 48 | 49 |
+| both (as first built) | 0.33 / 72% / 45 | 0.25 / 64% / 48 | 84 |
+
+So the score keeps only the rare factor, and expected augments decide only
+when to leave a suggestion's Colorless and coloured slots empty. That's the
+"rare 1.5× only" row.
+
+- **Expected augments, as a scoring term, agree less with players.** Early
+  in a build they cost 2 points of top 20 and 3 places of mean rank, most on
+  Necklace (MRR 0.32 to 0.24) and Cloak (0.22 to 0.18). Players do wear
+  items whose own affixes are augmentable ones; discounting those affixes
+  ranks those items lower. They also nearly double the drawer's time on a
+  sparse build (45 to 84 ms) with the rare factor.
+- **The rare factor is a wash.** One point better early, one point worse
+  on a finished build, flat in the simulation.
+- Leaving a suggestion's Colorless and coloured slots empty changes no
+  score, so none of this measures it.
+- The usual caveat: players chose partly from the suggestions they were
+  shown, which flatters the scorer that showed them.
+
 ## Forum builds (2026-11-26)
 
 Builds posted on the official forums, as a check against players who write
@@ -640,7 +738,8 @@ weight) and change how it credits sources:
   variant.
 - **Measure scarcity by items, not slots.** Count the endgame items carrying a
   need near its best value, as described in "Checking against an expert".
-  This feeds the score and the scarcity view alike.
+  This feeds the score and the scarcity view alike. (Built for the score, 2026-11-29: see "Expected augments and rare
+  needs". The scarcity view still counts slots.)
 - **Role presets with tiers.** A "Melee DPS" bundle could carry an expert's
   tiers (critical / strong / filler) as per-type weights, not just a list of
   affixes to track. That also says which bonus types to leave alone: Insight

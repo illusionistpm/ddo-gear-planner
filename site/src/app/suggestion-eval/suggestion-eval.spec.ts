@@ -370,6 +370,47 @@ describe.skipIf(!ENABLED)('suggestion evaluation', () => {
         log(`TOP20 ${profile.name} | ${name} | ` + sorted.map(r => `${r.affix} ${(r.topShare * 100).toFixed(0)}% (x${r.ratio.toFixed(1)})`).join(', '));
       }
     }
+    // Suggested crafting from an empty build: how many of each slot's top 20 the scorer would fill a
+    // Colorless or coloured augment slot in, and with what. Those augments go almost anywhere, so a
+    // first item's suggestion shouldn't spend them (docs/suggestions-analysis.md, "Expected augments").
+    for (const profile of process.env['SUGGESTION_EVAL_SKIP_OVERREP'] ? [] : PROFILES) {
+      setUpProfile(profile);
+      for (const [name, options] of [
+        ['app v2', {}],
+        ['before 2026-11-29', { rareNeedFactor: 1, deferGenericCrafting: false }],
+      ] as const) {
+        const picks = new Map<string, number>();
+        let suggestions = 0;
+        let withGeneric = 0;
+        let millis = 0;
+        for (const slot of SLOTS) {
+          const started = performance.now();
+          const score = equipped.getSuggestionScorer(slot, options);
+          const ranked = (gearDB.getFilteredGearBySlot(slot) ?? [])
+            .filter(item => !item.artifact && !item.isGeneratedEssenceCraftingBlank())
+            .map(item => ({ item, s: score(item) })).sort((x, y) => y.s - x.s).slice(0, 20);
+          millis += performance.now() - started;
+          for (const { item } of ranked) {
+            suggestions++;
+            const generic = score.suggestedCrafting(item).filter(craft => {
+              const system = craft.system || item.crafting![craft.index].name;
+              return /Augment Slot$/.test(system) && !/^(Sun|Moon) /.test(system);
+            });
+            if (generic.length) {
+              withGeneric++;
+            }
+            generic.forEach(craft => {
+              const label = craft.option.name || craft.option.affixes.map(affix => `${affix.type} ${affix.name}`).join(', ');
+              picks.set(label, (picks.get(label) ?? 0) + 1);
+            });
+          }
+        }
+        const common = [...picks].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([label, n]) => `${label} ${n}`).join(', ');
+        log(`CRAFT ${profile.name} | ${name} | ${withGeneric} of ${suggestions} top-20 suggestions fill a Colorless or coloured slot`
+          + ` | ${(millis / SLOTS.length).toFixed(0)} ms a drawer | ${common}`);
+      }
+    }
+
     const overrepOut = process.env['SUGGESTION_EVAL_OVERREP_OUT'];
     if (overrepOut) {
       writeFileSync(overrepOut, JSON.stringify(overrep, null, 1));

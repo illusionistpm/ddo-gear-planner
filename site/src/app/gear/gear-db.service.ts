@@ -93,6 +93,7 @@ const ESSENCE_CRAFTING_ACCESSORY_TYPES = new Set([
 })
 export class GearDbService {
   private gear: Map<string, Array<Item>> = new Map<string, Array<Item>>();
+  private filteredGearScope: object = {};
   private allGear: Map<string, Array<Item>> = new Map<string, Array<Item>>();
   private craftingList: Map<string, Map<string, Craftable>> = new Map<string, Map<string, Craftable>>();
   private essenceCraftingList: Map<string, (ml: number) => Craftable> = new Map<string, (ml: number) => Craftable>();
@@ -167,6 +168,7 @@ export class GearDbService {
     this.filters.getItemFilters().subscribe(itemFilters => {
       this.currentItemFilters = itemFilters;
       this.gear = this.applyItemFilters(itemFilters);
+      this.filteredGearScope = {};
     });
 
     // Emits the current set at once, which the two calls above have already applied.
@@ -176,6 +178,7 @@ export class GearDbService {
       }
       this.enabledItemBonusKinds = kinds;
       this._applyItemBonusTypes();
+      this.filteredGearScope = {};
       this.bonusTypesChanged.next();
     });
   }
@@ -439,6 +442,14 @@ export class GearDbService {
       && filters.showRareItems
       && filters.hiddenItemTypes.size === 0
       && filters.hiddenPacks.size === 0;
+  }
+
+  /**
+   * A new object whenever the filtered gear or its bonus types change: a key (in a WeakMap) for
+   * caches of what the filtered gear holds.
+   */
+  getFilteredGearScope(): object {
+    return this.filteredGearScope;
   }
 
   /** The top of the current level filter range. */

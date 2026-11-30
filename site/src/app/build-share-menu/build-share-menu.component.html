@@ -4,7 +4,9 @@
   <button type="button" class="share-menu-item" (click)="copyTextOnly()">{{ justCopied === 'text' ? 'Copied!' : 'Copy text only' }}</button>
   <button type="button" class="share-menu-item share-menu-ddobuilder" title="The gear and augments, for DDOBuilder V2's Import from clipboard"
     (click)="copyForDdoBuilder()">{{ justCopied === 'ddobuilder' ? 'Copied!' : 'Copy for DDOBuilder' }}</button>
-  @if (justCopied === 'ddobuilder') {
+  @if (ddoBuilderNothingToCopy) {
+    <span class="share-menu-note share-menu-ddobuilder-empty" role="status">No gear to copy yet: DDOBuilder imports the items you've equipped.</span>
+  } @else if (justCopied === 'ddobuilder') {
     <span class="share-menu-note" role="status">In DDOBuilder's Equipment pane, choose Import from clipboard.</span>
   }
   @if (shareLink.status === 'error') {

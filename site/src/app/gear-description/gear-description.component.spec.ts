@@ -198,6 +198,42 @@ describe('GearDescriptionComponent', () => {
     expect(row.masterworksNote).toContain('likely fixed');
   });
 
+  it('says, for each value on Legendary Cranium Sphere, how its Masterworks curse treats it', () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Necklace');
+    const sphere = new Item(TestBed.inject(GearDbService).findGearBySlot('Necklace', 'Legendary Cranium Sphere')!);
+    sphere.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', sphere);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+    const row = (name: string, type: string) => component.affixRows.find(each => each.affix.name === name && each.affix.type === type)!;
+
+    // ML 33: Fortification +156 is on its scale, which reaches +163 at ML 35.
+    expect(row('Fortification', 'Enhancement').affix.value).toBe(163);
+    expect(row('Fortification', 'Enhancement').masterworksNote).toContain('estimated as if ML 35');
+    // +15 is the usual value only from ML 34.
+    expect(row('Constitution', 'Enhancement').affix.value).toBe(15);
+    expect(row('Constitution', 'Enhancement').masterworksNote).toContain('already the usual value for ML 34-36');
+    // Quality bonuses' scale comes from item data: +3 at ML 33, +4 at 35.
+    expect(row('Constitution', 'Quality').affix.value).toBe(4);
+    expect(row('Nightshield clicky', 'Bool').masterworksNote).toBe('');
+  });
+
+  it('says nothing of a value the curse leaves as it is, on its scale or fixed, and says when no scale is known', () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Belt');
+    const belt = new Item({ name: 'Test Belt', slot: 'Belt', type: 'Belt', ml: 31, quests: [], url: '',
+      affixes: [{ name: 'Constitution', type: 'Enhancement', value: 14 }, { name: 'Speed', type: 'Enhancement', value: 30 },
+        { name: 'Armor Class', type: 'Shield', value: 20 }] });
+    belt.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', belt);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+
+    expect(component.affixRows.find(each => each.affix.name === 'Constitution')!.masterworksNote).toBe('');
+    // Speed is +30 on every modern item: nothing to say.
+    expect(component.affixRows.find(each => each.affix.name === 'Speed')!.masterworksNote).toBe('');
+    expect(component.affixRows.find(each => each.affix.name === 'Armor Class')!.masterworksNote).toContain('no scale is known');
+  });
+
   it('always offers the Masterworks curses in the curse picker, with a note saying what they do', async () => {
     localStorage.removeItem('ddo-gear-planner-hide-irrelevant-crafting-options');
     TestBed.inject(ItemBonusSettingsService).setEnabled('curse', true);

@@ -1,9 +1,12 @@
 import essenceCraftingData from '@data/essence-crafting.json';
+import itemsData from '@data/items.json';
 
-import { RawEssenceCraftingData } from './game-data-types';
-import { extendCurve, MasterworksScaling } from './masterworks-scaling';
+import { RawEssenceCraftingData, RawItem } from './game-data-types';
+import { extendCurve, fitLine, MasterworksScaling } from './masterworks-scaling';
 
-const scaling = new MasterworksScaling(essenceCraftingData as RawEssenceCraftingData);
+const items = itemsData as RawItem[];
+const scaling = new MasterworksScaling(essenceCraftingData as RawEssenceCraftingData, items);
+const essenceOnly = new MasterworksScaling(essenceCraftingData as RawEssenceCraftingData);
 
 describe('extendCurve', () => {
   it('carries on the shortest period whose steps repeat over the tail', () => {
@@ -58,4 +61,68 @@ describe('MasterworksScaling', () => {
     expect(scaling.valueAt('Armor Class', 'Natural', 30)).toBe(scaling.valueAt('Constitution', 'Enhancement', 30));
     expect(scaling.project('Universal Spell Power', 'Implement', 30, 30, 2)).toBe(32);
   });
+
+  it('tells a value the curse leaves alone on its scale from one off it, one ahead of it, and one with no scale', () => {
+    expect(scaling.classify('Constitution', 'Enhancement', 14, 31, 2)).toEqual({ kind: 'unchanged', level: 31, raisedLevel: 33 });
+    expect(scaling.classify('Constitution', 'Enhancement', 15, 33, 2)).toEqual({ kind: 'ahead', level: 33, aheadLevels: [34, 35, 36] });
+    expect(scaling.classify('Constitution', 'Enhancement', 6, 32, 2)).toEqual({ kind: 'off', level: 32 });
+    expect(scaling.classify('Armor Class', 'Shield', 20, 32, 2)).toEqual({ kind: 'unknown' });
+    // Modern items all give Speed +30, and enhancement bonuses step with content.
+    expect(scaling.classify('Speed', 'Enhancement', 30, 32, 2)).toEqual({ kind: 'fixed' });
+    expect(scaling.classify('Enhancement Bonus (Weapon)', 'Enhancement', 15, 32, 2)).toEqual({ kind: 'fixed' });
+  });
 });
+
+describe('fitLine', () => {
+  it('finds the line that gives the most points exactly, ignoring the odd one out', () => {
+    // floor(level / 4) + 1, plus one outlier.
+    const points = [20, 21, 24, 25, 28, 30, 32, 33].map(level => [level, Math.floor(level / 4) + 1] as const);
+    const { slope, offset, matches } = fitLine([...points, [26, 40]]);
+    expect(matches).toBe(points.length);
+    expect([20, 24, 29, 33, 36, 38].map(level => Math.floor(slope * level + offset + 1e-9))).toEqual([6, 7, 8, 9, 10, 10]);
+  });
+});
+
+describe('MasterworksScaling curves from item data', () => {
+  it('derives curves for effects Essence Crafting lacks, from modern items', () => {
+    expect(essenceOnly.hasCurve('Constitution', 'Quality')).toBe(false);
+    expect(scaling.valueAt('Constitution', 'Quality', 33)).toBe(3);
+    expect(scaling.valueAt('Constitution', 'Quality', 35)).toBe(4);
+    expect(scaling.valueAt('False Life', 'Profane', 30)).toBe(45);
+    expect(scaling.valueAt('Physical Sheltering', 'Quality', 34)).toBe(9);
+  });
+
+  it('applies a derived curve only from the lowest level its fit was seen at', () => {
+    expect(scaling.valueAt('Constitution', 'Quality', 5)).toBeNull();
+  });
+
+  it("derives none for effects that step with content, or that don't change with level", () => {
+    expect(scaling.hasCurve('Enhancement Bonus (Weapon)', 'Enhancement')).toBe(false);
+    expect(scaling.hasCurve('Max Filigree Slots', 'Untyped')).toBe(false);
+    expect(scaling.hasCurve('Speed', 'Enhancement')).toBe(false);
+  });
+
+  it('leaves the curves Essence Crafting gives alone', () => {
+    for (let ml = 1; ml <= 40; ml++) {
+      expect(scaling.valueAt('Constitution', 'Enhancement', ml)).toBe(essenceOnly.valueAt('Constitution', 'Enhancement', ml));
+    }
+  });
+});
+
+describe('MasterworksScaling.levelsAhead', () => {
+  const affix = (name: string, type: string, value: number) => ({ name, type, value });
+
+  it('finds the shift that puts most of an item\'s values on their curves', () => {
+    // ML 30 values for an ML 28 item: Constitution +13, Fortification +146, Dodge +13.
+    expect(scaling.levelsAhead(28, [
+      affix('Constitution', 'Enhancement', 13), affix('Fortification', 'Enhancement', 146), affix('Dodge', 'Enhancement', 13),
+    ])).toBe(2);
+  });
+
+  it('needs two values to agree, and more of them than at the item\'s own ML', () => {
+    expect(scaling.levelsAhead(28, [affix('Fortification', 'Enhancement', 146)])).toBe(0);
+    // Legendary Cranium Sphere: Constitution +15 is ahead, Fortification +156 is ML 33's own.
+    expect(scaling.levelsAhead(33, [affix('Constitution', 'Enhancement', 15), affix('Fortification', 'Enhancement', 156)])).toBe(0);
+  });
+});
+

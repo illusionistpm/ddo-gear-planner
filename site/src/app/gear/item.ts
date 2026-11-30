@@ -4,7 +4,7 @@ import { Craftable, CraftableOptionFilter } from './craftable';
 import { CraftableOption } from './craftable-option';
 import { CraftableInit, RawItem, WeaponDamage } from './game-data-types';
 import { ITEM_BONUS_KINDS, ItemBonuses, masterworksLevels } from './item-bonus';
-import { masterworksScaling } from './masterworks-scaling';
+import { MasterworksEstimate, masterworksScaling } from './masterworks-scaling';
 import { getPackKeys } from './pack-filter';
 
 /** Raw item data, optionally with crafting slots given as objects rather than system names. */
@@ -22,6 +22,8 @@ export interface UpgradedAffix {
     by: CraftableOption | null;
     /** The item's own affix, when its Masterworks curse raised it to `affix`; otherwise null. */
     raisedFrom: Affix | null;
+    /** How its Masterworks curse treats the item's own value; null without one, or for an upgrade's value. */
+    masterworks: MasterworksEstimate | null;
 }
 
 /** The slots of an Essence Crafted item whose options scale with its ML. */
@@ -219,15 +221,43 @@ export class Item {
     }
 
     /**
-     * The value of an affix as a Masterworks curse `levels` higher leaves it on this item: its
-     * curve's value there if it's on the curve at the item's ML (masterworks-scaling.ts), else
-     * null. An estimate - the game doesn't say which effects scale.
+     * The level its values are those of: its ML, or a few levels more for an item whose values run
+     * ahead of it, as raid items' and artifacts' often do (MasterworksScaling.levelsAhead).
      */
-    masterworksValue(name: string, type: string, value: number, levels: number = this.masterworksLevels()): number | null {
+    masterworksLevel(): number {
+        const scaling = masterworksScaling();
+        if (!scaling) {
+            return this.ml;
+        }
+        // Keyed by ML: an Essence Crafted item's changes in place.
+        if (this.levelsAheadCache?.ml !== this.ml) {
+            this.levelsAheadCache = { ml: this.ml, ahead: scaling.levelsAhead(this.ml, this.affixes) };
+        }
+        return this.ml + this.levelsAheadCache.ahead;
+    }
+    private levelsAheadCache?: { ml: number; ahead: number };
+
+    /** How a Masterworks curse `levels` higher treats this value on the item; null for a Bool effect or no levels. */
+    masterworksEstimate(name: string, type: string, value: number, levels: number = this.masterworksLevels()): MasterworksEstimate | null {
+        // Checked first: the curves are built on first use, which no item without a curse should cost.
         if (!levels || !Affix.isRealType(type)) {
             return null;
         }
-        return masterworksScaling()?.project(name, type, Number(value), this.ml, levels) ?? null;
+        const scaling = masterworksScaling();
+        if (!scaling) {
+            return null;
+        }
+        return scaling.classify(name, type, Number(value), this.masterworksLevel(), levels);
+    }
+
+    /**
+     * The value of an affix as a Masterworks curse `levels` higher leaves it on this item: its
+     * curve's value there if it's on the curve at the item's level (masterworks-scaling.ts), else
+     * null. An estimate - the game doesn't say which effects scale.
+     */
+    masterworksValue(name: string, type: string, value: number, levels: number = this.masterworksLevels()): number | null {
+        const estimate = this.masterworksEstimate(name, type, value, levels);
+        return estimate?.kind === 'raised' ? estimate.value : null;
     }
 
     /** The affix as its Masterworks curse leaves it: a raised copy, or the affix itself. */
@@ -255,12 +285,13 @@ export class Item {
             if (!by) {
                 // An upgrade's value is its own, authored for the tier; only the item's own scale.
                 const raised = this.raisedByMasterworks(affix, levels);
-                shown.push({ affix: raised, replaced: null, by: null, raisedFrom: raised === affix ? null : affix });
+                shown.push({ affix: raised, replaced: null, by: null, raisedFrom: raised === affix ? null : affix,
+                    masterworks: this.masterworksEstimate(affix.name, affix.type, affix.value, levels) });
                 continue;
             }
             const replacement = by.replacementFor(affix);
             if (replacement && !shown.some(row => row.affix === replacement)) {
-                shown.push({ affix: replacement, replaced: affix, by, raisedFrom: null });
+                shown.push({ affix: replacement, replaced: affix, by, raisedFrom: null, masterworks: null });
             }
         }
         return shown;

@@ -81,11 +81,109 @@ export function extendCurve(values: ReadonlyArray<number>, toMl: number): number
   return extended;
 }
 
-export class MasterworksScaling {
-  /** Affix name|bonus type -> its value at each ML, index ML - 1, through MASTERWORKS_MAX_ML. */
-  private readonly curves = new Map<string, readonly number[]>();
+/** An affix as a raw item or Item carries it: enough to look it up on a curve. */
+interface AffixLike {
+  name: string;
+  type?: string;
+  value?: number | string;
+}
 
-  constructor(essence: RawEssenceCraftingData) {
+/**
+ * Effects whose values step up with content rather than with level (an item's enhancement bonus is
+ * +15 across most legendary levels, its filigree slots and rune arm charge tiers are counts), though
+ * item data can fit a line through them. No curve is derived for these.
+ */
+const NOT_LEVEL_SCALED: ReadonlySet<string> = new Set([
+  'Enhancement Bonus (Weapon)', 'Enhancement Bonus (Armor)', 'Max Filigree Slots', 'Maximum Charge Tier', 'Orb Bonus',
+]);
+
+/** Items from this effective level on are what curves are derived from: modern items, whose values follow the scale. */
+const DERIVE_FROM_LEVEL = 20;
+/** What a derived curve needs: items, distinct levels, and the share of them it gives exactly. */
+const DERIVE_MIN_POINTS = 15;
+const DERIVE_MIN_LEVELS = 5;
+const DERIVE_MIN_FIT = 0.65;
+/** How far ahead of its ML an item's values may run - raid items and artifacts run a level or three ahead. */
+const MAX_LEVEL_AHEAD = 3;
+
+/** How a Masterworks curse treats one value on an item (MasterworksScaling.classify). */
+export type MasterworksEstimate =
+  /** On its curve at the item's effective level, and higher where the curse puts it: `value`. */
+  | { kind: 'raised'; value: number; level: number; raisedLevel: number }
+  /** On its curve, which is no higher where the curse puts it. */
+  | { kind: 'unchanged'; level: number; raisedLevel: number }
+  /** Off its curve at the item's level, but the curve's value a few levels higher: the item is already ahead. */
+  | { kind: 'ahead'; level: number; aheadLevels: readonly number[] }
+  /** Off its curve: a fixed value, likely, which the curse can't magnify. */
+  | { kind: 'off'; level: number }
+  /** An effect that doesn't scale with level: it steps with content, or modern items all give one value. */
+  | { kind: 'fixed' }
+  /** No curve is known for the effect. */
+  | { kind: 'unknown' };
+
+function numericValue(value: number | string | undefined): number | null {
+  if (value === undefined || value === '') {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * The line floor(slope * level + offset) that gives the most of `points` exactly, over slopes through
+ * pairs of levels' most common values. What item data says an effect's curve is, where Essence
+ * Crafting has none.
+ */
+export function fitLine(points: ReadonlyArray<readonly [number, number]>): { slope: number; offset: number; matches: number } {
+  const byLevel = new Map<number, Map<number, number>>();
+  for (const [level, value] of points) {
+    const counts = byLevel.get(level) ?? new Map<number, number>();
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+    byLevel.set(level, counts);
+  }
+  const modes = [...byLevel].sort(([a], [b]) => a - b)
+    .map(([level, counts]) => [level, [...counts].sort((a, b) => b[1] - a[1])[0][0]] as const);
+  const slopes = new Set<number>([0]);
+  for (let i = 0; i < modes.length; i++) {
+    for (let j = i + 1; j < modes.length; j++) {
+      for (const nudge of [-1, 0, 1]) {
+        const slope = (modes[j][1] - modes[i][1] + nudge) / (modes[j][0] - modes[i][0]);
+        if (slope >= 0) {
+          slopes.add(Math.round(slope * 1e9) / 1e9);
+        }
+      }
+    }
+  }
+  let best = { slope: 0, offset: 0, matches: 0 };
+  for (const slope of slopes) {
+    // Each point is given exactly by offsets in [value - slope * level, + 1): find where most overlap.
+    const events: Array<[number, number]> = [];
+    for (const [level, value] of points) {
+      const low = value - slope * level;
+      events.push([low, 1], [low + 1, -1]);
+    }
+    events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let open = 0;
+    for (let i = 0; i < events.length; i++) {
+      open += events[i][1];
+      if (open > best.matches) {
+        const next = events[i + 1]?.[0] ?? events[i][0] + 1;
+        best = { slope, offset: (events[i][0] + next) / 2, matches: open };
+      }
+    }
+  }
+  return best;
+}
+
+export class MasterworksScaling {
+  /** Affix name|bonus type -> its value at each ML, index ML - 1, through MASTERWORKS_MAX_ML; null where unknown. */
+  private readonly curves = new Map<string, ReadonlyArray<number | null>>();
+  /** The curves from Essence Crafting (and aliases), which an item's effective level is judged by. */
+  private readonly publishedCurves = new Set<string>();
+  /** Effects modern items give one value of at every level: nothing for a curse to raise. */
+  private readonly flatEffects = new Set<string>();
+
+  constructor(essence: RawEssenceCraftingData, items: ReadonlyArray<{ ml?: number | string; affixes?: ReadonlyArray<AffixLike> }> = []) {
     const found = new Map<string, number[] | null>();
     const add = (name: string, type: string, values: ReadonlyArray<number> | undefined) => {
       // A curve that never changes has nothing to scale (and can't tell a scaled value from a fixed one).
@@ -131,39 +229,151 @@ export class MasterworksScaling {
     for (const [k, values] of found) {
       if (values) {
         this.curves.set(k, extendCurve(values, MASTERWORKS_MAX_ML));
+        this.publishedCurves.add(k);
       }
+    }
+    this.deriveCurvesFromItems(items);
+  }
+
+  /**
+   * Curves for effects Essence Crafting doesn't have (Quality and Profane bonuses, Vitality False
+   * Life...), from modern items' values: each item at its effective level, so a raid item a level
+   * ahead counts where its values belong. Only a line that gives most of them exactly is kept, from
+   * the lowest level it was seen to give one - a check that reproduces Essence Crafting's own curves
+   * at ML 20-36 for nearly every effect that has one.
+   */
+  private deriveCurvesFromItems(items: ReadonlyArray<{ ml?: number | string; affixes?: ReadonlyArray<AffixLike> }>) {
+    const points = new Map<string, Array<readonly [number, number]>>();
+    for (const item of items) {
+      const ml = Number(item.ml ?? 0);
+      const affixes = item.affixes ?? [];
+      if (!ml || ml > 36) {
+        continue;
+      }
+      const level = ml + this.levelsAhead(ml, affixes);
+      if (level < DERIVE_FROM_LEVEL) {
+        continue;
+      }
+      for (const affix of affixes) {
+        const value = numericValue(affix.value);
+        const k = key(affix.name, affix.type ?? '');
+        if (affix.type === 'Bool' || value === null || this.curves.has(k) || NOT_LEVEL_SCALED.has(affix.name)) {
+          continue;
+        }
+        points.set(k, [...(points.get(k) ?? []), [level, value] as const]);
+      }
+    }
+    for (const [k, effectPoints] of points) {
+      if (effectPoints.length < DERIVE_MIN_POINTS || new Set(effectPoints.map(([level]) => level)).size < DERIVE_MIN_LEVELS) {
+        continue;
+      }
+      const { slope, offset, matches } = fitLine(effectPoints);
+      if (matches / effectPoints.length < DERIVE_MIN_FIT) {
+        continue;
+      }
+      if (slope <= 0) {
+        this.flatEffects.add(k);
+        continue;
+      }
+      const at = (level: number) => Math.floor(slope * level + offset + 1e-9);
+      const from = Math.min(...effectPoints.filter(([level, value]) => at(level) === value).map(([level]) => level));
+      this.curves.set(k, Array.from({ length: MASTERWORKS_MAX_ML }, (_, i) => i + 1 >= from ? at(i + 1) : null));
     }
   }
 
-  /** The effect's value at `ml` on its curve, or null if it has none (or `ml` is off the end). */
+  /**
+   * How many levels ahead of its ML an item's values run (0-3): the shift that puts the most of its
+   * values with an Essence Crafting curve on it, if at least two agree on it and it beats none. Raid
+   * items and artifacts often run ahead; a curse raises them from where their values are.
+   */
+  levelsAhead(ml: number, affixes: ReadonlyArray<AffixLike>): number {
+    const counts = new Array<number>(MAX_LEVEL_AHEAD + 1).fill(0);
+    for (const affix of affixes) {
+      const value = numericValue(affix.value);
+      const k = key(affix.name, affix.type ?? '');
+      const curve = this.publishedCurves.has(k) ? this.curves.get(k) : undefined;
+      if (affix.type === 'Bool' || value === null || !curve) {
+        continue;
+      }
+      for (let ahead = 0; ahead <= MAX_LEVEL_AHEAD; ahead++) {
+        if (curve[ml + ahead - 1] === value) {
+          counts[ahead]++;
+        }
+      }
+    }
+    let best = 0;
+    for (let ahead = 1; ahead <= MAX_LEVEL_AHEAD; ahead++) {
+      if (counts[ahead] > counts[best]) {
+        best = ahead;
+      }
+    }
+    return best && counts[best] >= 2 ? best : 0;
+  }
+
+  /** The effect's value at `ml` on its curve, or null if it has none there (or `ml` is off the end). */
   valueAt(name: string, type: string, ml: number): number | null {
     return this.curves.get(key(name, type))?.[ml - 1] ?? null;
   }
 
+  /** Whether any curve is known for the effect. */
+  hasCurve(name: string, type: string): boolean {
+    return this.curves.has(key(name, type));
+  }
+
+  /** How a curse `levels` higher treats a value on an item whose values are those of `level`. */
+  classify(name: string, type: string, value: number, level: number, levels: number): MasterworksEstimate {
+    if (NOT_LEVEL_SCALED.has(name) || this.flatEffects.has(key(name, type))) {
+      return { kind: 'fixed' };
+    }
+    const curve = this.curves.get(key(name, type));
+    if (!curve || !level) {
+      return { kind: 'unknown' };
+    }
+    const here = curve[level - 1] ?? null;
+    if (here === null) {
+      return { kind: 'unknown' };
+    }
+    if (here === value) {
+      const raisedLevel = level + levels;
+      const raised = curve[raisedLevel - 1] ?? null;
+      return raised !== null && raised > value
+        ? { kind: 'raised', value: raised, level, raisedLevel }
+        : { kind: 'unchanged', level, raisedLevel };
+    }
+    const aheadLevels = [];
+    for (let ahead = 1; ahead <= MAX_LEVEL_AHEAD && level + ahead <= MASTERWORKS_MAX_ML; ahead++) {
+      if (curve[level + ahead - 1] === value) {
+        aheadLevels.push(level + ahead);
+      }
+    }
+    return aheadLevels.length ? { kind: 'ahead', level, aheadLevels } : { kind: 'off', level };
+  }
+
   /**
-   * What a value on an ML `ml` item becomes as if the item were `levels` higher: its curve's
-   * value there, when the value is on the curve at `ml` and that is higher. Null otherwise -
-   * no curve, a value off it (a fixed one the curse can't magnify), or no change.
+   * What a value on an item whose values are those of `level` becomes as if `levels` higher: its
+   * curve's value there, when the value is on the curve at `level` and that is higher. Null
+   * otherwise - no curve, a value off it (a fixed one the curse can't magnify), or no change.
    */
-  project(name: string, type: string, value: number, ml: number, levels: number): number | null {
-    if (!levels || !ml || this.valueAt(name, type, ml) !== value) {
+  project(name: string, type: string, value: number, level: number, levels: number): number | null {
+    if (!levels) {
       return null;
     }
-    const raised = this.valueAt(name, type, ml + levels);
-    return raised !== null && raised > value ? raised : null;
+    const estimate = this.classify(name, type, value, level, levels);
+    return estimate.kind === 'raised' ? estimate.value : null;
   }
 }
 
-let source: RawEssenceCraftingData | null = null;
+type ItemSource = ReadonlyArray<{ ml?: number | string; affixes?: ReadonlyArray<AffixLike> }>;
+let source: { essence: RawEssenceCraftingData; items: ItemSource } | null = null;
 let scaling: MasterworksScaling | null = null;
 
 /**
  * Gives the curves their data, once game data has loaded (GameDataService.load). Items read the
  * curves through masterworksScaling(), as they can't be handed a service.
  */
-export function useMasterworksScalingData(essence: RawEssenceCraftingData) {
-  if (essence !== source) {
-    source = essence;
+export function useMasterworksScalingData(essence: RawEssenceCraftingData, items: ItemSource = []) {
+  if (essence !== source?.essence || items !== source.items) {
+    source = { essence, items };
     scaling = null;
   }
 }
@@ -171,7 +381,7 @@ export function useMasterworksScalingData(essence: RawEssenceCraftingData) {
 /** The curves, or null before game data has loaded - when nothing is projected. */
 export function masterworksScaling(): MasterworksScaling | null {
   if (!scaling && source) {
-    scaling = new MasterworksScaling(source);
+    scaling = new MasterworksScaling(source.essence, source.items);
   }
   return scaling;
 }

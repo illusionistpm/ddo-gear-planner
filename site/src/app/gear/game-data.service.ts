@@ -43,7 +43,7 @@ export class GameDataService {
         this.sets = jsonModuleValue<RawSetData>(sets);
         this.filigree = jsonModuleValue<RawFiligreeData>(filigree);
         this.itemBonuses = jsonModuleValue<RawItemBonusData>(itemBonuses);
-        useMasterworksScalingData(this.essenceCrafting);
+        useMasterworksScalingData(this.essenceCrafting, this.items);
       });
     }
     return this.loadPromise;

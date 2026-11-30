@@ -19,7 +19,8 @@ import { UserGearService, UserItemLocation } from '../planner/user-gear.service'
 import { isCraftingSlotAvailable, normalizeAugmentSlots } from '../gear/augment-slots';
 import { CRAFTING_PICKER_MIN_OPTIONS } from '../crafting-option-picker/crafting-option-picker.component';
 import { CraftingSlotControlComponent } from '../crafting-slot-control/crafting-slot-control.component';
-import { ITEM_BONUS_KINDS, ItemBonusKind, masterworksHigher, masterworksLevels } from '../gear/item-bonus';
+import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
+import { MasterworksEstimate } from '../gear/masterworks-scaling';
 import { ItemBonusService } from '../gear/item-bonus.service';
 import { ITEM_BONUS_KIND_LABELS, ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 
@@ -186,8 +187,8 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
 
     // Ranked as if this item were equipped in its slot - which, for the equipped item, it is.
     const candidate = this.affixUi.candidateFor(this.curItem);
-    const masterworksNote = this.masterworksNote(this.curItem);
-    const rows = this.curItem.getUpgradedOwnAffixes().map(({ affix, replaced, by, raisedFrom }) => {
+    const item = this.curItem;
+    const rows = item.getUpgradedOwnAffixes().map(({ affix, replaced, by, raisedFrom, masterworks }) => {
       return {
         affix,
         className: this.affixUi.getClassForAffix(affix, undefined, candidate),
@@ -197,8 +198,7 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
         valueText: affix.hasRealType() ? this.affixUi.getAffixValueText(affix) : '',
         upgradeNote: replaced && by ? this.upgradeNote(replaced, by) : '',
         // A Bool effect has no power to raise; an upgrade's value is the tier's own.
-        masterworksNote: raisedFrom ? this.masterworksRaisedNote(this.curItem!, raisedFrom)
-          : affix.hasRealType() && !replaced ? masterworksNote : ''
+        masterworksNote: masterworks ? this.masterworksNote(item, raisedFrom ?? affix, masterworks) : ''
       };
     });
     done({ rows: rows.length });
@@ -214,18 +214,33 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /**
-   * The tooltip for an own value its Masterworks curse didn't raise, or '' without one: the value isn't on
-   * the usual curve for its ML, so it's likely fixed - the game says some older effects can't be magnified.
+   * The tooltip on one of the item's own values for its Masterworks curse (MasterworksEstimate), or ''
+   * where there's nothing to say: a value on its scale that the curse leaves as it is.
    */
-  private masterworksNote(item: Item): string {
-    const curse = item.bonuses.curse;
-    const levels = masterworksLevels(curse);
-    if (!curse || !levels) {
-      return '';
+  private masterworksNote(item: Item, own: Affix, estimate: MasterworksEstimate): string {
+    const curse = item.bonuses.curse?.name ?? '';
+    const was = `${own.name} ${this.affixUi.getAffixValueText(own)}`;
+    const ahead = item.masterworksLevel() > item.ml
+      ? ` (the item's values are those of ML ${item.masterworksLevel()}, ahead of its ML ${item.ml})` : '';
+    switch (estimate.kind) {
+      case 'raised':
+        return `${curse}: estimated as if ML ${estimate.raisedLevel}${ahead} - was ${was}`;
+      case 'unchanged':
+      case 'fixed':
+        return '';
+      case 'ahead': {
+        const levels = estimate.aheadLevels;
+        const range = levels.length > 1 ? `ML ${levels[0]}-${levels[levels.length - 1]}` : `ML ${levels[0]}`;
+        return `${curse}: ${was} is already the usual value for ${range}, above this item's ML ${estimate.level},`
+          + ` so the curse may not raise it. Shown as the item's own.`;
+      }
+      case 'off':
+        return `${curse}: ${was} isn't on the usual scale for ML ${estimate.level}, so it's likely fixed`
+          + ` - the game says some older effects can't be magnified. Shown as the item's own.`;
+      case 'unknown':
+        return `${curse}: no scale is known for ${own.type} ${own.name} bonuses, so what the curse does to`
+          + ` this one can't be estimated. Shown as the item's own.`;
     }
-    return `${curse.name} powers some of the item's effects as if it were ${masterworksHigher(levels)} higher`
-      + ` (ML ${item.ml + levels}). This value isn't on the usual scale for its level, so it's likely fixed`
-      + ` and is shown as the item's own.`;
   }
 
   /** "Curse of Major Masterworks: estimated as if ML 36 - Constitution +16 (was +15)", or '' when it raises nothing. */
@@ -241,12 +256,7 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
       : '';
   }
 
-  /** "Curse of Major Masterworks: estimated as if ML 36 - was Constitution +15": a raised row's tooltip. */
-  private masterworksRaisedNote(item: Item, raisedFrom: Affix): string {
-    const levels = item.masterworksLevels();
-    return `${item.bonuses.curse?.name}: estimated as if ML ${item.ml + levels}`
-      + ` - was ${raisedFrom.name} ${this.affixUi.getAffixValueText(raisedFrom)}`;
-  }
+
 
   private buildCraftingRows(): CraftingDisplayRow[] {
     const done = perfAggregateStart('GearDescriptionComponent.buildCraftingRows');

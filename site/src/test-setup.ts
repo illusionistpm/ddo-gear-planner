@@ -28,7 +28,7 @@ const fakeGameData: GameDataService = {
   load: () => Promise.resolve(),
 } as GameDataService;
 // Items read the Masterworks curves without a service; give them the stubbed data, as load() would.
-useMasterworksScalingData(fakeGameData.essenceCrafting);
+useMasterworksScalingData(fakeGameData.essenceCrafting, fakeGameData.items);
 
 const originalConfigureTestingModule = TestBed.configureTestingModule.bind(TestBed);
 TestBed.configureTestingModule = (moduleDef) => {

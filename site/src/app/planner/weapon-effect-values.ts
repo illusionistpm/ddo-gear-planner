@@ -25,6 +25,10 @@
 /** Which builds an effect helps: weapon damage, spell damage, or both. */
 export type WeaponEffectKind = 'physical' | 'magical' | 'any';
 
+/** What kind of effect it is, for the suggestion harness to weigh each kind apart. */
+export type WeaponEffectCategory = 'Legendary Green Steel' | 'Vulnerable' | 'crowd control' | 'damage over time'
+  | 'critical multiplier' | 'vorpal [W]' | 'Armor Destruction';
+
 export interface WeaponEffectValue {
   /** Worth this % of the build's damage. */
   percent: number;
@@ -34,24 +38,25 @@ export interface WeaponEffectValue {
    */
   asAffixes?: ReadonlyArray<{ name: string; value: number }>;
   kind: WeaponEffectKind;
+  category: WeaponEffectCategory;
   /** Effects in one group don't stack: a build gains the group's best once. Defaults to the effect's own name. */
   group?: string;
 }
 
-const crowdControl: WeaponEffectValue = { percent: 8, kind: 'physical' };
-const largeDamageOverTime: WeaponEffectValue = { percent: 5, kind: 'any' };
-const vulnerable: WeaponEffectValue = { percent: 20, kind: 'any', group: 'Vulnerable' };
+const crowdControl: WeaponEffectValue = { percent: 8, kind: 'physical', category: 'crowd control' };
+const largeDamageOverTime: WeaponEffectValue = { percent: 5, kind: 'any', category: 'damage over time' };
+const vulnerable: WeaponEffectValue = { percent: 20, kind: 'any', category: 'Vulnerable', group: 'Vulnerable' };
 /** Vulnerable from weapon hits (or vorpals) alone, which a caster doesn't land. */
 const vulnerableOnHit: WeaponEffectValue = { ...vulnerable, kind: 'physical' };
 /** +0.5[W], at a typical 1d8+2's 6.5 per [W] on a ~100 damage hit. Vorpals don't stack. */
-const halfW: WeaponEffectValue = { percent: 3.25, kind: 'physical', group: 'Vorpal' };
+const halfW: WeaponEffectValue = { percent: 3.25, kind: 'physical', category: 'vorpal [W]', group: 'Vorpal' };
 
 export const WEAPON_EFFECT_VALUES: ReadonlyMap<string, WeaponEffectValue> = new Map<string, WeaponEffectValue>([
   // Legendary Green Steel.
-  ['Legendary Dust', { percent: 35, kind: 'physical' }],
-  ['Legendary Ash', { percent: 20, kind: 'magical' }],
+  ['Legendary Dust', { percent: 35, kind: 'physical', category: 'Legendary Green Steel' }],
+  ['Legendary Ash', { percent: 20, kind: 'magical', category: 'Legendary Green Steel' }],
   ['Legendary Vacuum', vulnerable],
-  ['Legendary Slime', { percent: 10, kind: 'any' }],
+  ['Legendary Slime', { percent: 10, kind: 'any', category: 'Legendary Green Steel' }],
   // Vulnerable stacks on a weapon hit, or (3rd Degree Burns) a vorpal.
   ['Frostbite', vulnerableOnHit],
   ['Flamebitten', vulnerableOnHit],
@@ -60,15 +65,15 @@ export const WEAPON_EFFECT_VALUES: ReadonlyMap<string, WeaponEffectValue> = new 
   ['3rd Degree Burns', vulnerableOnHit],
 
   // Armor Destruction stacks on the target.
-  ['Improved Destruction', { percent: 0, kind: 'physical', group: 'Armor Destruction',
+  ['Improved Destruction', { percent: 0, kind: 'physical', category: 'Armor Destruction', group: 'Armor Destruction',
     asAffixes: [{ name: 'Armor-Piercing', value: 15 }, { name: 'Accuracy', value: 15 }] }],
-  ['Destruction', { percent: 0, kind: 'physical', group: 'Armor Destruction',
+  ['Destruction', { percent: 0, kind: 'physical', category: 'Armor Destruction', group: 'Armor Destruction',
     asAffixes: [{ name: 'Armor-Piercing', value: 10 }, { name: 'Accuracy', value: 10 }] }],
 
   // +1 critical multiplier on a 19 or 20.
-  ['Blunt Trauma', { percent: 5, kind: 'physical', group: 'critical multiplier' }],
-  ['Serrated', { percent: 5, kind: 'physical', group: 'critical multiplier' }],
-  ['Elasticity', { percent: 5, kind: 'physical', group: 'critical multiplier' }],
+  ['Blunt Trauma', { percent: 5, kind: 'physical', category: 'critical multiplier', group: 'critical multiplier' }],
+  ['Serrated', { percent: 5, kind: 'physical', category: 'critical multiplier', group: 'critical multiplier' }],
+  ['Elasticity', { percent: 5, kind: 'physical', category: 'critical multiplier', group: 'critical multiplier' }],
 
   // +0.5[W].
   ['Vorpal', halfW],

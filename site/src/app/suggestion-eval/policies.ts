@@ -4,6 +4,7 @@ import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { EquippedService } from '../planner/equipped.service';
 import { SuggestionScorerInputs, UTILITY_AFFIXES } from '../planner/suggestion-scorer';
+import { WEAPON_EFFECT_VALUES } from '../planner/weapon-effect-values';
 import {
   BuildState, Contribution, fillCrafting, flatTotalValue, gainOf, legacyObjective, meanFill, Need, NeedIndex, Objective, optionChoices
 } from './build-model';
@@ -68,7 +69,7 @@ export const liveScorer: Scorer = (ctx, state, open) => {
  * The app's own scorer v2 (EquippedService.getSuggestionScorer), with the state equipped like the
  * live scorer. It should reproduce the harness's "total value, augment-aware, planned artifact".
  */
-export function appScorerWith(options: Pick<SuggestionScorerInputs, 'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor'> = {}): Scorer {
+export function appScorerWith(options: Pick<SuggestionScorerInputs, 'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor' | 'weaponEffectCategoryFactor'> = {}): Scorer {
   return (ctx, state, open) => {
     liveScorer(ctx, state, open);
     const perSlot = new Map<string, (item: Item) => number>();
@@ -308,6 +309,8 @@ function isHardToFind(ctx: Ctx, need: Need): boolean {
 
 export const utilityWeight = (weight: number) => (_ctx: Ctx, need: Need) => UTILITY_AFFIXES.has(need.affix) ? weight : 1;
 
+const WEAPON_EFFECT_CATEGORIES = [...new Set([...WEAPON_EFFECT_VALUES.values()].map(value => value.category))];
+
 export const SCORERS: Array<[string, Scorer]> = [
   ['live getScore', liveScorer],
   ['app v2', appScorer],
@@ -318,6 +321,9 @@ export const SCORERS: Array<[string, Scorer]> = [
   ...[0, 0.5, 2, 4].map(factor => [`app v2, [W] x${factor}`, appScorerWith({ weaponDiceFactor: factor })] as [string, Scorer]),
   // The weapon effects' values (weapon-effect-values.ts) at other weights; they only move Weapon and Offhand.
   ...[0, 0.25, 0.5, 2].map(factor => [`app v2, effects x${factor}`, appScorerWith({ weaponEffectFactor: factor })] as [string, Scorer]),
+  // Each category of weapon effect without, at half, and at double (SUGGESTION_EVAL_POLICIES='effects:' runs only these).
+  ...WEAPON_EFFECT_CATEGORIES.flatMap(category => [0, 0.5, 2].map(factor => [`app v2, effects: ${category} x${factor}`,
+    appScorerWith({ weaponEffectCategoryFactor: c => c === category ? factor : 1 })] as [string, Scorer])),
   ['total value, items only', marginalScorer(legacyObjective, { augmentAware: false })],
   ['total value, augment-aware', marginalScorer(legacyObjective, { augmentAware: true })],
   ['total value, augment-aware + discount', marginalScorer(legacyObjective, { augmentAware: true, scarcity: scarcityWithDiscount(0.35) })],

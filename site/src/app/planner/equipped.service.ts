@@ -736,6 +736,7 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
       isIgnored: (affixName, bonusType) => this.isAffixTypeIgnored(affixName, bonusType),
       maxLevel: this.gearList.getMaxLevelFilter(),
       hiddenPacks: this.gearList.getHiddenPacks(),
+      showRaidItems: options.showRaidItems ?? this.gearList.getShowRaidItems(),
     }, slot);
   }
 

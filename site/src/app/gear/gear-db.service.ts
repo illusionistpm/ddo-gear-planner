@@ -457,6 +457,11 @@ export class GearDbService {
     return this.currentItemFilters.levelRange[1];
   }
 
+  /** Whether the filters show raid loot; when not, raid-only crafting options are left out too. */
+  getShowRaidItems(): boolean {
+    return this.currentItemFilters.showRaidItems;
+  }
+
   /** The packs the current filter hides (see pack-filter.ts). */
   getHiddenPacks(): ReadonlySet<string> {
     return this.currentItemFilters.hiddenPacks;

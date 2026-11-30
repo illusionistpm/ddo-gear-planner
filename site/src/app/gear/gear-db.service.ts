@@ -462,6 +462,11 @@ export class GearDbService {
     return this.currentItemFilters.showRaidItems;
   }
 
+  /** A crafting option only raids give (Wicked Viktranium), while the filters hide raid items. */
+  isOptionHiddenByRaidFilter(option: { readonly quests: ReadonlyArray<string> }): boolean {
+    return !this.currentItemFilters.showRaidItems && this.quests.isRaidOnly(option.quests);
+  }
+
   /** The packs the current filter hides (see pack-filter.ts). */
   getHiddenPacks(): ReadonlySet<string> {
     return this.currentItemFilters.hiddenPacks;
@@ -507,7 +512,7 @@ export class GearDbService {
           return this.baseAllLevelAffixToBonusTypes;
         }
 
-        return this._buildAffixToBonusTypes(gear, minLevel, maxLevel, hiddenPacks);
+        return this._buildAffixToBonusTypes(gear, minLevel, maxLevel, hiddenPacks, undefined, showRaidItems);
       });
       this._applyItemBonusTypes();
 
@@ -536,7 +541,8 @@ export class GearDbService {
     minLevel: number,
     maxLevel: number,
     hiddenPacks: ReadonlySet<string>,
-    universalTracker?: UniversalCompanionContributionTracker
+    universalTracker?: UniversalCompanionContributionTracker,
+    showRaidItems = true
   ) {
     const affixToBonusTypes = new Map<string, Map<string, number>>();
 
@@ -554,7 +560,7 @@ export class GearDbService {
         craftingOptionCount += item.crafting
           ?.reduce((count, craftable) => count + craftable.options.length, 0) || 0;
         this._addAffixesToMap(affixToBonusTypes, item.affixes, universalTracker);
-        this._addCraftingAffixesToMap(affixToBonusTypes, item.crafting, maxLevel, hiddenPacks, processedCraftingOptionLists, universalTracker);
+        this._addCraftingAffixesToMap(affixToBonusTypes, item.crafting, maxLevel, hiddenPacks, showRaidItems, processedCraftingOptionLists, universalTracker);
       }
     }
     itemsDone({
@@ -787,7 +793,7 @@ export class GearDbService {
   private _getItemAffixTypeIndex(): ItemAffixTypeIndex {
     if (!this.itemAffixTypeIndex) {
       this.itemAffixTypeIndex = perfMeasure('GearDbService.buildItemAffixTypeIndex', () =>
-        this._buildItemAffixTypeIndex(this.gear, this.getMaxLevelFilter()));
+        this._buildItemAffixTypeIndex(this.gear, this.getMaxLevelFilter(), this.currentItemFilters.showRaidItems));
     }
     return this.itemAffixTypeIndex;
   }
@@ -795,18 +801,18 @@ export class GearDbService {
   private _getAllGearAffixTypeIndex(): ItemAffixTypeIndex {
     if (!this.allGearAffixTypeIndex) {
       this.allGearAffixTypeIndex = perfMeasure('GearDbService.buildAllGearAffixTypeIndex', () =>
-        this._buildItemAffixTypeIndex(this.allGear, Infinity));
+        this._buildItemAffixTypeIndex(this.allGear, Infinity, true));
     }
     return this.allGearAffixTypeIndex;
   }
 
-  private _buildItemAffixTypeIndex(gear: Map<string, Array<Item>>, maxLevel: number): ItemAffixTypeIndex {
+  private _buildItemAffixTypeIndex(gear: Map<string, Array<Item>>, maxLevel: number, showRaidItems: boolean): ItemAffixTypeIndex {
     const index: ItemAffixTypeIndex = new Map();
     const craftingOptionListPairsCache = new Map<Array<CraftableOption>, Array<[string, string]>>();
     for (const items of gear.values()) {
       for (const item of items) {
         this._recordItemAffixSources(index, item, item.affixes);
-        this._recordItemCraftingSources(index, item, item.crafting, maxLevel, craftingOptionListPairsCache);
+        this._recordItemCraftingSources(index, item, item.crafting, maxLevel, showRaidItems, craftingOptionListPairsCache);
       }
     }
     return index;
@@ -828,6 +834,7 @@ export class GearDbService {
     item: Item,
     crafting: Array<Craftable> | undefined,
     maxLevel: number,
+    showRaidItems: boolean,
     craftingOptionListPairsCache: Map<Array<CraftableOption>, Array<[string, string]>>
   ) {
     if (!crafting) {
@@ -843,7 +850,7 @@ export class GearDbService {
       if (craftable.isColoredAugmentSystem) {
         continue;
       }
-      for (const [affixName, bonusType] of this._getCraftingOptionListPairs(craftable.options, maxLevel, craftingOptionListPairsCache)) {
+      for (const [affixName, bonusType] of this._getCraftingOptionListPairs(craftable.options, maxLevel, showRaidItems, craftingOptionListPairsCache)) {
         this._recordItemSource(index, item, affixName, bonusType);
       }
     }
@@ -869,12 +876,14 @@ export class GearDbService {
    * share it - mirroring the sharing _buildAffixToBonusTypes already exploits
    * via processedCraftingOptionLists. Options above the level filter's
    * maximum are left out; one below its minimum still counts, as it slots in
-   * just the same, and options only from hidden packs are left out. The cache
-   * must not outlive one `maxLevel` and hidden pack set.
+   * just the same, and options only from hidden packs are left out, as are
+   * raid-only ones unless showRaidItems. The cache must not outlive one
+   * `maxLevel`, hidden pack set and showRaidItems.
    */
   private _getCraftingOptionListPairs(
     options: Array<CraftableOption>,
     maxLevel: number,
+    showRaidItems: boolean,
     cache: Map<Array<CraftableOption>, Array<[string, string]>>
   ): Array<[string, string]> {
     const cached = cache.get(options);
@@ -898,7 +907,8 @@ export class GearDbService {
 
     const hiddenPacks = this.currentItemFilters.hiddenPacks;
     for (const option of options) {
-      if (!option.isWithinMaxLevel(maxLevel) || isOptionHiddenByPacks(option, hiddenPacks)) {
+      if (!option.isWithinMaxLevel(maxLevel) || isOptionHiddenByPacks(option, hiddenPacks)
+        || (!showRaidItems && this.quests.isRaidOnly(option.quests))) {
         continue;
       }
       for (const affix of option.affixes) {
@@ -947,6 +957,7 @@ export class GearDbService {
     crafting: Array<Craftable> | undefined,
     maxLevel: number,
     hiddenPacks: ReadonlySet<string>,
+    showRaidItems: boolean,
     processedCraftingOptionLists?: Set<Array<CraftableOption>>,
     universalTracker?: UniversalCompanionContributionTracker
   ) {
@@ -961,7 +972,8 @@ export class GearDbService {
 
       processedCraftingOptionLists?.add(craftable.options);
       for (const option of craftable.options) {
-        if (!option.isWithinMaxLevel(maxLevel) || isOptionHiddenByPacks(option, hiddenPacks)) {
+        if (!option.isWithinMaxLevel(maxLevel) || isOptionHiddenByPacks(option, hiddenPacks)
+          || (!showRaidItems && this.quests.isRaidOnly(option.quests))) {
           continue;
         }
 
@@ -1251,6 +1263,7 @@ export class GearDbService {
       let filteredAugments = augments.filter(aug =>
         aug.isWithinMaxLevel(maxLevel) &&
         !isOptionHiddenByPacks(aug, hiddenPacks) &&
+        !this.isOptionHiddenByRaidFilter(aug) &&
         aug.affixes.some(aff => this.affixSvc.resolvesToAffix(aff.name, affixName) && aff.type === bonusType)
       ) as CraftableOption[];
 

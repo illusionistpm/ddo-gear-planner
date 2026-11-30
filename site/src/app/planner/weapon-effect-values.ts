@@ -7,8 +7,9 @@
  * The rules the values follow, from a player's review (2026-11-27):
  *
  *  - Fixed damage ("6d6 fire damage on hit") doesn't scale with anything, so it's worth nothing at
- *    endgame. Nor are DCs under 100, damage-reduction bypasses, or damage on vorpal hits (Overwhelming
- *    Incineration averages ~5 a swing; Utter Disintegration ~20). Those effects aren't listed.
+ *    endgame. Nor are DCs under 100, damage-reduction bypasses, or what a vorpal hit alone triggers
+ *    (Overwhelming Incineration averages ~5 a swing; Utter Disintegration ~20; 3rd Degree Burns's
+ *    Vulnerable). Those effects aren't listed.
  *  - Keen and Impact are worth nothing: they don't stack with Improved Critical, which endgame builds have.
  *  - The large, non-scaling damage over time of the Dripping with Magma family, and the Alchemical
  *    attunements, are worth having.
@@ -46,7 +47,7 @@ export interface WeaponEffectValue {
 const crowdControl: WeaponEffectValue = { percent: 8, kind: 'physical', category: 'crowd control' };
 const largeDamageOverTime: WeaponEffectValue = { percent: 5, kind: 'any', category: 'damage over time' };
 const vulnerable: WeaponEffectValue = { percent: 20, kind: 'any', category: 'Vulnerable', group: 'Vulnerable' };
-/** Vulnerable from weapon hits (or vorpals) alone, which a caster doesn't land. */
+/** Vulnerable from weapon hits alone, which a caster doesn't land. */
 const vulnerableOnHit: WeaponEffectValue = { ...vulnerable, kind: 'physical' };
 /** +0.5[W], at a typical 1d8+2's 6.5 per [W] on a ~100 damage hit. Vorpals don't stack. */
 const halfW: WeaponEffectValue = { percent: 3.25, kind: 'physical', category: 'vorpal [W]', group: 'Vorpal' };
@@ -57,12 +58,13 @@ export const WEAPON_EFFECT_VALUES: ReadonlyMap<string, WeaponEffectValue> = new 
   ['Legendary Ash', { percent: 20, kind: 'magical', category: 'Legendary Green Steel' }],
   ['Legendary Vacuum', vulnerable],
   ['Legendary Slime', { percent: 10, kind: 'any', category: 'Legendary Green Steel' }],
-  // Vulnerable stacks on a weapon hit, or (3rd Degree Burns) a vorpal.
+  // Vulnerable stacks on a weapon hit. Not 3rd Degree Burns's, which come on a vorpal only: scored as
+  // Vacuum, it put the Undying Age weapons over most of what raiders wear (their pick first 28% of the
+  // time; without it, 50%).
   ['Frostbite', vulnerableOnHit],
   ['Flamebitten', vulnerableOnHit],
   ['Fire Vulnerability', vulnerableOnHit],
   ['Cold Vulnerability', vulnerableOnHit],
-  ['3rd Degree Burns', vulnerableOnHit],
 
   // Armor Destruction stacks on the target.
   ['Improved Destruction', { percent: 0, kind: 'physical', category: 'Armor Destruction', group: 'Armor Destruction',

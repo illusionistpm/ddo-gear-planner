@@ -300,7 +300,7 @@ settles most of them. What's listed:
 |---|---|
 | Legendary Dust (physical) | 35% |
 | Legendary Ash (magical) | 20% |
-| Legendary Vacuum; Vulnerable stacks (Frostbite, Fire Vulnerability, 3rd Degree Burns...: weapon hits and vorpals, so not for casters) | 20%, once |
+| Legendary Vacuum; Vulnerable stacks on a weapon hit (Frostbite, Fire Vulnerability...: not for casters) | 20%, once |
 | Legendary Slime | 10% |
 | Crowd control, DC 100+ or no save (Paralysis, Stone Prison, Guardbreaking, Felling the Oak...) | 8% each |
 | Large damage over time (Rippling Energy, Rupturing Echo, Lingering Acidic Burn...), Dripping with Magma and the Alchemical attunements, unless tracked as Weapon extras | 5% |
@@ -321,20 +321,32 @@ over the shields, orbs and rune arms most builds wear there. Ranked within its
 type, the player's own Offhand fell from rank 90 to 203.
 
 **Against the saved builds** (Weapon, 447 slots, ranked within the weapon's
-type):
+type; after the bracket bonus, on master's 0.75 own-crafting credit):
 
-| Effects at | Mean rank | MRR | Top 1 | Top 5 | Top 20 |
+| Effects | Mean rank | MRR | Top 1 | Top 5 | Top 20 |
 |---|---|---|---|---|---|
-| none | 11.0 | 0.356 | 19% | 47% | 85% |
-| as reviewed | 10.0 | **0.373** | 17% | 58% | 87% |
+| none | 9.7 | 0.388 | 23% | 55% | 89% |
+| as reviewed | 9.8 | **0.430** | **29%** | **59%** | 88% |
 
-The Slayer of the Living, the most-worn caster weapon, is first for 29 of the
-34 builds that wear it. That came once on-hit and vorpal Vulnerable stopped
-counting for casters; before, Club of the Undying Age edged it out. Most
-other weapons the players chose are first or second. Second is usually
-behind a plain "X of the Undying Age", whose Sealed in Fire slot takes a full
-Legendary Green Steel effect (Kukri of the Undying Age over Maw: better
-single-target damage, while Maw's crowd control is better against crowds).
+**Raid and crafting.** Split by whether the weapon the player chose is raid
+loot, and ranked only among weapons alike in that (`SUGGESTION_EVAL_RAID_SPLIT`,
+`SUGGESTION_EVAL_SAME_RAID`), effects take raid picks from first 38% of the
+time to 50% (MRR 0.595 -> 0.653). Non-raid picks lose to them (0.401 -> 0.333),
+almost all to Viktranium crafted weapons. Every Legendary Calamitous and
+Cataclysmic weapon can take Legendary Dust in its Woeful slot (the full
+effect). With those left out (`SUGGESTION_EVAL_EXCLUDE_SOURCES`), non-raid
+picks are even (0.520 / 0.511). So players skip the crafted best-in-slot
+weapons, likely for the cost. They stay at the top of the list for now: they
+are the better weapons.
+
+**Which category carries it.** Each category of effect was run without, at
+half and at double (the harness's `effects: <category> x...` scorers). Only
+one moved the result by more than 0.03 MRR: Vulnerable, for raid picks. It
+was all 3rd Degree Burns, which adds Vulnerable on a vorpal only. Valued as
+Legendary Vacuum, it put the Undying Age weapons over most of what raiders
+wear (first 28% of the time; without it, 50%). It's no longer listed, by the
+rule that what a vorpal alone triggers is worth little. Dropping on-hit
+Vulnerable instead hurts the non-raid picks. The rest hold within ±0.02.
 
 **Not built yet:**
 

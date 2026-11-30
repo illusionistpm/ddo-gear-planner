@@ -249,8 +249,8 @@ describe('EquippedService.getSuggestionScorer', () => {
 
       expect(score(weapon('Ashen', ['Legendary Ash']))).toBeGreaterThan(score(plain()));
       expect(score(weapon('Dusty', ['Legendary Dust']))).toBe(score(plain()));
-      // Vulnerable from weapon hits or vorpals needs a build that lands them; Vacuum's comes from spells too.
-      expect(score(weapon('Burning', ['3rd Degree Burns']))).toBe(score(plain()));
+      // Vulnerable from weapon hits needs a build that lands them; Vacuum's comes from spells too.
+      expect(score(weapon('Frostbitten', ['Frostbite']))).toBe(score(plain()));
       expect(score(weapon('Vacuum', ['Legendary Vacuum']))).toBeGreaterThan(score(plain()));
     });
 

@@ -7,7 +7,7 @@ import { CraftableOption } from '../gear/craftable-option';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { isOptionHiddenByPacks } from '../gear/pack-filter';
-import { WEAPON_EFFECT_VALUES, WeaponEffectKind } from './weapon-effect-values';
+import { WEAPON_EFFECT_VALUES, WeaponEffectCategory, WeaponEffectKind } from './weapon-effect-values';
 
 /**
  * Scores a slot's candidate items for the suggestion drawer: what each would add to the build's
@@ -152,6 +152,8 @@ export interface SuggestionScorerInputs {
   weaponDiceFactor?: number;
   /** A factor on the weapon effects' values (default 1), for the suggestion harness to tune them. */
   weaponEffectFactor?: number;
+  /** A further factor per category of weapon effect (default 1), for the harness to weigh each apart. */
+  weaponEffectCategoryFactor?: (category: WeaponEffectCategory) => number;
 }
 
 interface Need {
@@ -619,7 +621,7 @@ function weaponEffectNeeds(inputs: SuggestionScorerInputs, tracked: ReadonlySet<
   }, 0) / perPercent;
   const groups = new Map<string, Map<string, number>>();
   for (const [name, value] of WEAPON_EFFECT_VALUES) {
-    const percent = value.asAffixes ? asPercent(value.asAffixes) : value.percent;
+    const percent = (value.asAffixes ? asPercent(value.asAffixes) : value.percent) * (inputs.weaponEffectCategoryFactor?.(value.category) ?? 1);
     if (helps(value.kind) && !tracked.has(name) && percent > 0) {
       const group = value.group ?? name;
       groups.set(group, (groups.get(group) ?? new Map()).set(name, percent));

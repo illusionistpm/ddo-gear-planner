@@ -389,7 +389,7 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
 
         for (const option of craftable.options) {
           if (!option.isWithinMaxLevel(maxLevel) || isOptionHiddenByPacks(option, hiddenPacks)
-            || !item.isOptionAllowed(option)) {
+            || this.gearDB.isOptionHiddenByRaidFilter(option) || !item.isOptionAllowed(option)) {
             continue;
           }
           if (option.getMatchingBonusType(this.affixName, this.bonusType, this.affixSvc) == null) {
@@ -586,7 +586,7 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
   }
 
   /**
-   * The crafting options the list may suggest: those the level and pack filters let
+   * The crafting options the list may suggest: those the level, pack and raid filters let
    * through, the same ones findGearWithAffixAndType counted when it listed the item -
    * or, for an item listed as hidden by the filters, any.
    */
@@ -597,7 +597,8 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     }
     const maxLevel = this.gearDB.getMaxLevelFilter();
     const hiddenPacks = this.gearDB.getHiddenPacks();
-    return option => option.isWithinMaxLevel(maxLevel) && !isOptionHiddenByPacks(option, hiddenPacks);
+    return option => option.isWithinMaxLevel(maxLevel) && !isOptionHiddenByPacks(option, hiddenPacks)
+      && !this.gearDB.isOptionHiddenByRaidFilter(option);
   }
 
   findMatchingValue(item: Item): [string, string | number] {

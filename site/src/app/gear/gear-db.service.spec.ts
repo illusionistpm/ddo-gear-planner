@@ -637,6 +637,31 @@ describe('GearDbService', () => {
       expect(lunarGems()).toEqual([]);
     });
 
+    it('leaves raid-only augments out while raid items are hidden', () => {
+      const service: GearDbService = TestBed.inject(GearDbService);
+      const feareater = () => service.findAugmentsWithAffixAndType('Sovereign Nightmares', 'Bool')
+        .flatMap(craftable => craftable.options.map(option => option.name))
+        .filter(name => name === 'Feareater');
+
+      // Feareater drops only in The Dryad and the Demigod, a raid.
+      expect(feareater()).toEqual(['Feareater']);
+      TestBed.inject(FiltersService).setShowRaidItems(false);
+      expect(feareater()).toEqual([]);
+    });
+
+    it('stops counting an item for a bonus only raid-only crafting gives it while raid items are hidden', () => {
+      const service: GearDbService = TestBed.inject(GearDbService);
+      // Woeful Magma is Wicked Viktranium crafting, whose recipes take raid drops; Calamitous isn't raid loot.
+      const calamitous = () => service.findGearWithAffixAndType('Dripping with Magma', 'Bool')
+        .filter(item => item.name === 'Legendary Calamitous Dagger');
+
+      expect(calamitous().length).toBeGreaterThan(0);
+      TestBed.inject(FiltersService).setShowRaidItems(false);
+      expect(calamitous()).toEqual([]);
+      expect(service.findGearWithAffixAndType('Dripping with Magma', 'Bool', { ignoreFilters: true })
+        .some(item => item.name === 'Legendary Calamitous Dagger')).toBe(true);
+    });
+
     it('keeps the sources on the trimmed augment copies it returns', () => {
       const service: GearDbService = TestBed.inject(GearDbService);
       const heroic = service.findAugmentsWithAffixAndType('Magical Sheltering', 'Profane')

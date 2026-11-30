@@ -102,6 +102,32 @@ describe('MasterworksScaling curves from item data', () => {
     expect(scaling.hasCurve('Speed', 'Enhancement')).toBe(false);
   });
 
+  it("leaves legacy items out of a fit: old epic items' fixed Vitality False Life +20 doesn't hide modern items' curve", () => {
+    expect(scaling.valueAt('False Life', 'Vitality', 29)).toBe(44);
+    expect(scaling.classify('False Life', 'Vitality', 44, 29, 2)).toEqual({ kind: 'raised', value: 47, level: 29, raisedLevel: 31 });
+    expect(scaling.classify('False Life', 'Vitality', 20, 23, 2)).toEqual({ kind: 'off', level: 23 });
+  });
+
+  it("knows nothing of an effect too few items have, rather than calling it fixed", () => {
+    expect(scaling.classify('Doublestrike', 'Quality', 3, 30, 2)).toEqual({ kind: 'unknown' });
+  });
+
+  it('treats stepped effects as fixed', () => {
+    expect(scaling.classify('Concealment', 'Enhancement', 25, 30, 2)).toEqual({ kind: 'fixed' });
+  });
+
+  it("follows items' own curve where they keep off Essence Crafting's, which its options still follow", () => {
+    // Force Absorption on items rises a point every few levels (Cloak of Winter's End: 15, 16, 17 at ML 28, 32, 36).
+    expect(scaling.valueAt('Force Absorption', 'Enhancement', 36, 'item')).toBe(17);
+    expect(scaling.valueAt('Force Absorption', 'Enhancement', 36)).toBe(39);
+    expect(scaling.classify('Force Absorption', 'Enhancement', 16, 32, 2).kind).toBe('raised');
+    expect(scaling.classify('Force Absorption', 'Enhancement', 16, 32, 2, 'essence').kind).toBe('off');
+    expect(scaling.classify('Force Absorption', 'Enhancement', 36, 32, 2, 'essence').kind).toBe('raised');
+    // Bows' Ranged Alacrity is +20 throughout; Essence Crafting's tops out at +15.
+    expect(scaling.classify('Ranged Alacrity', 'Enhancement', 20, 30, 2)).toEqual({ kind: 'fixed' });
+    expect(scaling.classify('Ranged Alacrity', 'Enhancement', 15, 30, 2, 'essence').kind).toBe('unchanged');
+  });
+
   it('leaves the curves Essence Crafting gives alone', () => {
     for (let ml = 1; ml <= 40; ml++) {
       expect(scaling.valueAt('Constitution', 'Enhancement', ml)).toBe(essenceOnly.valueAt('Constitution', 'Enhancement', ml));

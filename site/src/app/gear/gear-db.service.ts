@@ -703,7 +703,7 @@ export class GearDbService {
     }
     const essenceMl = Math.min(maxLevel, this.essenceCrafting.maxLevel);
     for (const affix of this.essenceCrafting.getAllAffixesForML(maxLevel)) {
-      const value = scaling.project(affix.name, affix.type, affix.value, essenceMl, levels);
+      const value = scaling.project(affix.name, affix.type, affix.value, essenceMl, levels, 'essence');
       if (value !== null) {
         raised.push(new Affix({ name: affix.name, type: affix.type, value }));
       }

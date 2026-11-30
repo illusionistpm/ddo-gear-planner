@@ -4,7 +4,7 @@ import { Craftable, CraftableOptionFilter } from './craftable';
 import { CraftableOption } from './craftable-option';
 import { CraftableInit, RawItem, WeaponDamage } from './game-data-types';
 import { ITEM_BONUS_KINDS, ItemBonuses, masterworksLevels } from './item-bonus';
-import { MasterworksEstimate, masterworksScaling } from './masterworks-scaling';
+import { MasterworksEstimate, masterworksScaling, MasterworksSource } from './masterworks-scaling';
 import { getPackKeys } from './pack-filter';
 
 /** Raw item data, optionally with crafting slots given as objects rather than system names. */
@@ -237,8 +237,12 @@ export class Item {
     }
     private levelsAheadCache?: { ml: number; ahead: number };
 
-    /** How a Masterworks curse `levels` higher treats this value on the item; null for a Bool effect or no levels. */
-    masterworksEstimate(name: string, type: string, value: number, levels: number = this.masterworksLevels()): MasterworksEstimate | null {
+    /**
+     * How a Masterworks curse `levels` higher treats this value on the item - one of its own, or
+     * (`source` 'essence') an Essence Crafting option's; null for a Bool effect or no levels.
+     */
+    masterworksEstimate(name: string, type: string, value: number, levels: number = this.masterworksLevels(),
+        source: MasterworksSource = 'item'): MasterworksEstimate | null {
         // Checked first: the curves are built on first use, which no item without a curse should cost.
         if (!levels || !Affix.isRealType(type)) {
             return null;
@@ -247,7 +251,7 @@ export class Item {
         if (!scaling) {
             return null;
         }
-        return scaling.classify(name, type, Number(value), this.masterworksLevel(), levels);
+        return scaling.classify(name, type, Number(value), this.masterworksLevel(), levels, source);
     }
 
     /**
@@ -255,14 +259,15 @@ export class Item {
      * curve's value there if it's on the curve at the item's level (masterworks-scaling.ts), else
      * null. An estimate - the game doesn't say which effects scale.
      */
-    masterworksValue(name: string, type: string, value: number, levels: number = this.masterworksLevels()): number | null {
-        const estimate = this.masterworksEstimate(name, type, value, levels);
+    masterworksValue(name: string, type: string, value: number, levels: number = this.masterworksLevels(),
+        source: MasterworksSource = 'item'): number | null {
+        const estimate = this.masterworksEstimate(name, type, value, levels, source);
         return estimate?.kind === 'raised' ? estimate.value : null;
     }
 
     /** The affix as its Masterworks curse leaves it: a raised copy, or the affix itself. */
-    private raisedByMasterworks(affix: Affix, levels: number): Affix {
-        const raised = this.masterworksValue(affix.name, affix.type, affix.value, levels);
+    private raisedByMasterworks(affix: Affix, levels: number, source: MasterworksSource = 'item'): Affix {
+        const raised = this.masterworksValue(affix.name, affix.type, affix.value, levels, source);
         if (raised === null) {
             return affix;
         }
@@ -301,7 +306,7 @@ export class Item {
     getRaisedOptionAffixes(craftable: Craftable): Affix[] {
         const affixes = craftable.selected?.affixes ?? [];
         const levels = this.isScaledBySlotLevel(craftable) ? this.masterworksLevels() : 0;
-        return affixes.map(affix => levels ? this.raisedByMasterworks(affix, levels) : affix);
+        return affixes.map(affix => levels ? this.raisedByMasterworks(affix, levels, 'essence') : affix);
     }
 
     getActiveAffixes() {
@@ -437,7 +442,7 @@ export class Item {
                 continue;
             }
             const value = (this.isScaledBySlotLevel(craftable)
-                ? this.masterworksValue(affixName, bonusType, match.value, levels) : null) ?? Number(match.value);
+                ? this.masterworksValue(affixName, bonusType, match.value, levels, 'essence') : null) ?? Number(match.value);
             if (!best || value > Number(best.value)) {
                 best = { craftable, option: match.option, value, curse: null };
             }

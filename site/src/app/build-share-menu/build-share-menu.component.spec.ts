@@ -148,6 +148,18 @@ describe('BuildShareMenuComponent', () => {
     expect(analytics.track).toHaveBeenCalledWith('copy_build', expect.objectContaining({ copy_kind: 'ddobuilder', link_kind: 'none' }));
   });
 
+  it("leaves the clipboard alone for DDOBuilder when nothing is equipped, saying why", () => {
+    equipped.getSlotsSnapshot.mockReturnValue(new Map([['Weapon', null], ['Belt', null]]));
+    const component = open();
+
+    component.copyForDdoBuilder();
+
+    expect(Clipboard.copy).not.toHaveBeenCalled();
+    expect(component.justCopied).toBeNull();
+    expect(component.ddoBuilderNothingToCopy).toBe(true);
+    expect(analytics.track).not.toHaveBeenCalledWith('copy_build', expect.anything());
+  });
+
   it('does not copy anything for a link action clicked before the mint resolves - no async fallback', () => {
     const create$ = new Subject<{
       shortId: string;

@@ -41,6 +41,8 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
   shareCopyError: string | null = null;
   // Transient "Copied!" confirmation - which action last copied something.
   justCopied: ShareCopyKind | null = null;
+  /** Copy for DDOBuilder was tried on a build with no gear DDOBuilder can import (the Quiver aside). */
+  ddoBuilderNothingToCopy = false;
 
   private shareLinkSub?: Subscription;
   private copiedTimeout?: ReturnType<typeof setTimeout>;
@@ -101,7 +103,15 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
 
   /** The gear as DDOBuilder V2's Import from clipboard reads it (ddoBuilderGearText). */
   copyForDdoBuilder(): void {
-    this.finishShareCopy('ddobuilder', Clipboard.copy(ddoBuilderGearText(this.equipped.getSlotsSnapshot())));
+    const text = ddoBuilderGearText(this.equipped.getSlotsSnapshot());
+    if (!text) {
+      // Nothing it can import: copying '' would empty the clipboard and still say "Copied!".
+      this.ddoBuilderNothingToCopy = true;
+      this.cdr.markForCheck();
+      return;
+    }
+    this.ddoBuilderNothingToCopy = false;
+    this.finishShareCopy('ddobuilder', Clipboard.copy(text));
   }
 
   private performShareCopy(kind: ShareCopyKind, buildClipboardText: (url: string) => string): void {

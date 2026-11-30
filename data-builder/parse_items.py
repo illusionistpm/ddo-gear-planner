@@ -17,7 +17,7 @@ from shadowscale import SHADOWSCALE_SYSTEM, SHADOWSCALE_UPGRADE_SYSTEM, add_shad
 from upgrade_tiers import UPGRADE_TIER_SYSTEM, UpgradeTier, as_cell, get_replaced_entry, get_upgrade_entry, has_tier_markers, split_upgrade_tiers
 from get_snapshot_path import get_snapshot_path
 from parse_set_page import load_set_members
-from item_sources import LOCATION_HEADERS, SourceResolver, extract_sources, find_location_column, load_source_resolver, merge_resolved_source_packs, report_multi_source_entries
+from item_sources import LOCATION_HEADERS, SourceResolver, raid_crafting_sources, extract_sources, find_location_column, load_source_resolver, merge_resolved_source_packs, report_multi_source_entries
 
 from parse_alchemical_crafting import get_alchemical_crafting_systems, get_slots_added
 from weapon_stats import get_type_critical_profiles, parse_critical_profile, parse_damage
@@ -500,6 +500,7 @@ def get_items_from_page(
 
         row_text = row.getText(' ', strip=True)
         quests = sourceResolver.store_last(extract_sources(fields[questIdx], row_text, sourceResolver.knows, multiSourceEntries))
+        quests = raid_crafting_sources(item['name'], quests)
         if quests:
             item['quests'] = quests
 

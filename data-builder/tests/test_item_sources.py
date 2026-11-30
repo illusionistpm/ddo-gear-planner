@@ -5,7 +5,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 import item_sources
-from item_sources import PSEUDO_PACKS, SourceResolver, extract_sources, merge_resolved_source_packs, normalize_source_name
+from item_sources import PSEUDO_PACKS, SourceResolver, extract_sources, raid_crafting_sources, merge_resolved_source_packs, normalize_source_name
 
 # Trimmed real location cells from the wiki snapshot.
 LUNAR_GEM_CELL = '''<td>
@@ -212,3 +212,12 @@ def test_store_last_moves_store_sources_to_the_end_and_keeps_the_rest_in_order()
         'Lahar', 'Quest A', 'DDO Store', 'Stone of Experience',
     ]
     assert resolver.store_last(['Quest A']) == ['Quest A']
+
+
+def test_legendary_cataclysmic_items_come_from_the_raid_whose_drops_craft_them():
+    crafted = ['Viktranium Experiment crafting']
+    assert raid_crafting_sources('Legendary Cataclysmic Dagger', crafted) == ['Relentless']
+    assert raid_crafting_sources('Legendary Cataclysmic Tower Shield', crafted) == ['Relentless']
+    # Calamitous takes only common ingredients; heroic Cataclysmic isn't covered.
+    assert raid_crafting_sources('Legendary Calamitous Dagger', crafted) == crafted
+    assert raid_crafting_sources('Cataclysmic Buckler', ['Lamordia']) == ['Lamordia']

@@ -42,6 +42,14 @@ SOURCE_PACK_HINTS = {
     'Sharn quests': 'Masterminds of Sharn',
 }
 
+# Items the wiki lists as crafted, where the recipe needs raid-only
+# ingredients and a station inside the raid: Legendary Cataclysmic weapons and
+# shields take Legendary Bleak Mementos, which drop only in Relentless, and are
+# made at a station there. The raid is their source, so they count as raid loot.
+RAID_CRAFTED_ITEMS = (
+    (re.compile(r'^Legendary Cataclysmic '), 'Relentless'),
+)
+
 # The location column's header, by page. When a table has several, the last wins.
 LOCATION_HEADERS = ('Location', 'Locations', 'Quest', 'Quests')
 
@@ -54,6 +62,15 @@ _DIFFICULTY_SUFFIX = re.compile(r'\s*\((heroic|epic|legendary)\)$')
 _KIND_SUFFIX = re.compile(r'\s*\((quest|npc)\)$')
 _CRAFTING_SUFFIX = re.compile(r'\s+crafting$')
 _PARENTHESISED_SUFFIX = re.compile(r'\s*\([^()]*\)$')
+
+
+def raid_crafting_sources(item_name, sources):
+    """The item's sources, with the raid in place of a crafting source when
+    the item can only be crafted from what the raid drops."""
+    for pattern, raid in RAID_CRAFTED_ITEMS:
+        if pattern.match(item_name):
+            return [raid]
+    return sources
 
 
 def normalize_source_name(name):

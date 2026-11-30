@@ -3,9 +3,9 @@ from bs4 import BeautifulSoup
 from parse_quests import FREE_TO_PLAY, canonicalise_pack_layer, drop_free_to_play, get_free_quests_from_category_page, get_free_sources, merge_pack_layer, add_crafting_raid_sources, get_adventure_pack_name_map_from_page, get_area_pack_map_from_wilderness_page, get_expansion_pack_pages_from_category, get_coupons_from_page, get_official_packs, get_pack_info, get_pack_releases_from_page, get_quest_pack_map_from_level_page, get_quest_pack_map_from_pack_page, get_quest_pack_map_from_sectioned_page
 
 
-def test_add_crafting_raid_sources_marks_ritual_table_as_raid_source():
-    assert add_crafting_raid_sources(['Tempest Spine']) == ['Tempest Spine', 'Ritual Table']
-    assert add_crafting_raid_sources(['Ritual Table']) == ['Ritual Table']
+def test_add_crafting_raid_sources_marks_raid_crafting_as_raid_sources():
+    assert add_crafting_raid_sources(['Tempest Spine']) == ['Tempest Spine', 'Ritual Table', 'Wicked Viktranium Experiment Crafting']
+    assert add_crafting_raid_sources(['Ritual Table', 'Wicked Viktranium Experiment Crafting']) == ['Ritual Table', 'Wicked Viktranium Experiment Crafting']
 
 
 def test_get_quest_pack_map_from_sectioned_page_uses_pack_heading():

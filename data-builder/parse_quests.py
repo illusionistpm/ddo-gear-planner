@@ -17,8 +17,11 @@ from get_snapshot_path import get_snapshot_path
 # source can't give one of those quests a pack; drop_free_to_play removes it.
 FREE_TO_PLAY = 'Free to Play'
 
+# Crafting only raid drops pay for. Wicked Viktranium Experiment Crafting's
+# device is inside Relentless and every recipe costs Legendary Bleak Mementos.
 CRAFTING_RAID_SOURCES = (
     'Ritual Table',
+    'Wicked Viktranium Experiment Crafting',
 )
 
 

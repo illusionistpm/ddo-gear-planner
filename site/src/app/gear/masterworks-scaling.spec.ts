@@ -150,5 +150,24 @@ describe('MasterworksScaling.levelsAhead', () => {
     // Legendary Cranium Sphere: Constitution +15 is ahead, Fortification +156 is ML 33's own.
     expect(scaling.levelsAhead(33, [affix('Constitution', 'Enhancement', 15), affix('Fortification', 'Enhancement', 156)])).toBe(0);
   });
+
+  it('takes one value for raid loot and artifacts, which usually run ahead, and goes no further than it must', () => {
+    const insightfulSeeker = [affix('Seeker', 'Insight', 7)];
+    expect(scaling.levelsAhead(33, insightfulSeeker)).toBe(0);
+    expect(scaling.levelsAhead(33, insightfulSeeker, { artifact: true })).toBe(1);
+    expect(scaling.levelsAhead(33, insightfulSeeker, { quests: ['Den of Vipers'] })).toBe(1);
+    // A quest that isn't a raid, or a raid item that also drops elsewhere, isn't enough.
+    expect(scaling.levelsAhead(33, insightfulSeeker, { quests: ['The Wizard\'s Labyrinth'] })).toBe(0);
+    expect(scaling.levelsAhead(33, insightfulSeeker, { quests: ['Den of Vipers', 'The Wizard\'s Labyrinth'] })).toBe(0);
+  });
+
+  it("places Rocard, Champion's Cuffs - a raid artifact - where its values belong, judged by item data's curves too", () => {
+    const rocard = items.find(item => item.name === 'Rocard, Champion\'s Cuffs')!;
+    const level = 33 + scaling.levelsAhead(33, rocard.affixes!, rocard);
+    expect(level).toBe(34);
+    // Insightful Seeker +7 is ML 34's; Insightful Armor-Piercing +11 is on item data's curve there too.
+    expect(scaling.classify('Seeker', 'Insight', 7, level, 2).kind).toBe('unchanged');
+    expect(scaling.classify('Armor-Piercing', 'Insight', 11, level, 2)).toEqual({ kind: 'raised', value: 12, level: 34, raisedLevel: 36 });
+  });
 });
 

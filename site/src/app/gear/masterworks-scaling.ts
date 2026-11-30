@@ -1,3 +1,5 @@
+import questData from '@data/quests.json';
+
 import { RawEssenceCraftingData } from './game-data-types';
 
 /**
@@ -79,6 +81,25 @@ export function extendCurve(values: ReadonlyArray<number>, toMl: number): number
     extended.push(period ? extended[extended.length - period] + rise : extended[extended.length - 1]);
   }
   return extended;
+}
+
+/** Where an item drops and whether it's an artifact: what says its values may run ahead of its ML. */
+export interface LootKind {
+  quests?: ReadonlyArray<string>;
+  artifact?: boolean;
+}
+
+/** An item as game data or an Item carries it: enough to place its values on curves. */
+interface RawItemLike extends LootKind {
+  ml?: number | string;
+  affixes?: ReadonlyArray<AffixLike>;
+}
+
+const RAIDS: ReadonlySet<string> = new Set(questData.raids);
+
+/** Whether an item is an artifact, or drops only in raids. */
+function runsAhead(loot: LootKind): boolean {
+  return !!loot.artifact || (!!loot.quests?.length && loot.quests.every(quest => RAIDS.has(quest)));
 }
 
 /** An affix as a raw item or Item carries it: enough to look it up on a curve. */
@@ -204,7 +225,7 @@ export class MasterworksScaling {
    */
   private readonly itemCurves = new Map<string, ReadonlyArray<number | null> | null>();
 
-  constructor(essence: RawEssenceCraftingData, items: ReadonlyArray<{ ml?: number | string; affixes?: ReadonlyArray<AffixLike> }> = []) {
+  constructor(essence: RawEssenceCraftingData, items: ReadonlyArray<RawItemLike> = []) {
     const found = new Map<string, number[] | null>();
     const add = (name: string, type: string, values: ReadonlyArray<number> | undefined) => {
       // A curve that never changes has nothing to scale (and can't tell a scaled value from a fixed one).
@@ -268,7 +289,7 @@ export class MasterworksScaling {
    * effect Essence Crafting has, but whose values on the latest items are nearly all off its curve
    * and on one of their own, gets that curve for items (itemCurves).
    */
-  private deriveCurvesFromItems(items: ReadonlyArray<{ ml?: number | string; affixes?: ReadonlyArray<AffixLike> }>) {
+  private deriveCurvesFromItems(items: ReadonlyArray<RawItemLike>) {
     const all = new Map<string, Array<readonly [number, number]>>();
     const modern = new Map<string, Array<readonly [number, number]>>();
     const latest = new Map<string, Array<readonly [number, number]>>();
@@ -280,7 +301,7 @@ export class MasterworksScaling {
       if (!ml || ml > 36) {
         continue;
       }
-      const level = ml + this.levelsAhead(ml, affixes);
+      const level = ml + this.levelsAhead(ml, affixes, item, 'published');
       if (level < DERIVE_FROM_LEVEL) {
         continue;
       }
@@ -376,15 +397,23 @@ export class MasterworksScaling {
 
   /**
    * How many levels ahead of its ML an item's values run (0-3): the shift that puts the most of its
-   * values with an Essence Crafting curve on it, if at least two agree on it and it beats none. Raid
-   * items and artifacts often run ahead; a curse raises them from where their values are.
+   * values on their curves, if it beats none and at least two values agree on it - or one, for raid
+   * loot and artifacts, which run ahead far more often (at ML 28-36: 60% of raid-only items and 74%
+   * of artifacts, against 9% of other items). The nearer shift wins a tie. A curse raises an item
+   * from where its values are.
+   *
+   * `curves` 'published' judges by Essence Crafting's curves alone, as deriving curves from items
+   * must; otherwise every known curve counts, items' own included.
    */
-  levelsAhead(ml: number, affixes: ReadonlyArray<AffixLike>): number {
+  levelsAhead(ml: number, affixes: ReadonlyArray<AffixLike>, loot: LootKind = {},
+    curves: 'published' | 'all' = 'all'): number {
     const counts = new Array<number>(MAX_LEVEL_AHEAD + 1).fill(0);
     for (const affix of affixes) {
       const value = numericValue(affix.value);
       const k = key(affix.name, affix.type ?? '');
-      const curve = this.publishedCurves.has(k) ? this.curves.get(k) : undefined;
+      const curve = curves === 'published'
+        ? (this.publishedCurves.has(k) ? this.curves.get(k) : undefined)
+        : (this.itemCurves.has(k) ? this.itemCurves.get(k) ?? undefined : this.curves.get(k));
       if (affix.type === 'Bool' || value === null || !curve) {
         continue;
       }
@@ -400,7 +429,7 @@ export class MasterworksScaling {
         best = ahead;
       }
     }
-    return best && counts[best] >= 2 ? best : 0;
+    return best && counts[best] >= (runsAhead(loot) ? 1 : 2) ? best : 0;
   }
 
   /** The effect's value at `ml` on its curve, or null if it has none there (or `ml` is off the end). */
@@ -465,7 +494,7 @@ export class MasterworksScaling {
   }
 }
 
-type ItemSource = ReadonlyArray<{ ml?: number | string; affixes?: ReadonlyArray<AffixLike> }>;
+type ItemSource = ReadonlyArray<RawItemLike>;
 let source: { essence: RawEssenceCraftingData; items: ItemSource } | null = null;
 let scaling: MasterworksScaling | null = null;
 

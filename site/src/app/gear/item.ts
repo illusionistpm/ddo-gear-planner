@@ -231,7 +231,7 @@ export class Item {
         }
         // Keyed by ML: an Essence Crafted item's changes in place.
         if (this.levelsAheadCache?.ml !== this.ml) {
-            this.levelsAheadCache = { ml: this.ml, ahead: scaling.levelsAhead(this.ml, this.affixes) };
+            this.levelsAheadCache = { ml: this.ml, ahead: scaling.levelsAhead(this.ml, this.affixes, this) };
         }
         return this.ml + this.levelsAheadCache.ahead;
     }

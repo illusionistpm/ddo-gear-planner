@@ -191,13 +191,14 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
     const candidate = this.affixUi.candidateFor(this.curItem);
     const item = this.curItem;
     const rows = item.getUpgradedOwnAffixes().map(({ affix, replaced, by, raisedFrom, masterworks }) => {
+      const valueText = affix.hasRealType() ? this.affixUi.getAffixValueText(affix) : '';
       return {
         affix,
         className: this.affixUi.getClassForAffix(affix, undefined, candidate),
         tooltip: this.affixUi.getAffixTooltip(affix, undefined, this.curItem?.slot, candidate),
         important: this.equipped.isImportantAffix(affix.name),
         details: this.affixUi.getAffixDetails(affix, this.curItem?.ml),
-        valueText: affix.hasRealType() ? this.affixUi.getAffixValueText(affix) : '',
+        valueText,
         upgradeNote: replaced && by ? this.upgradeNote(replaced, by) : '',
         // A Bool effect has no power to raise; an upgrade's value is the tier's own.
         masterworksNote: masterworks ? this.masterworksNote(item, raisedFrom ?? affix, masterworks) : '',
@@ -217,49 +218,47 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /**
-   * The tooltip on one of the item's own values for its Masterworks curse (MasterworksEstimate), or ''
-   * where there's nothing to say: a value on its scale that the curse leaves as it is.
+   * The tooltip on one of the item's own values for its Masterworks curse, or '' where there's nothing to
+   * say (a value the curse leaves as it is, on its scale or fixed). Plain words: what the curse does to the
+   * value, as far as can be told, and the value the planner counts.
    */
   private masterworksNote(item: Item, own: Affix, estimate: MasterworksEstimate): string {
-    const curse = item.bonuses.curse?.name ?? '';
-    const was = `${own.name} ${this.affixUi.getAffixValueText(own)}`;
-    const ahead = item.masterworksLevel() > item.ml
-      ? ` (the item's values are those of ML ${item.masterworksLevel()}, ahead of its ML ${item.ml})` : '';
+    const curse = item.bonuses.curse?.name ?? 'The curse';
+    const counted = this.affixUi.getAffixValueText(own);
     switch (estimate.kind) {
       case 'raised':
-        return `${curse}: estimated as if ML ${estimate.raisedLevel}${ahead} - was ${was}`;
+        return `Raised from ${this.affixUi.getAffixValue(own)} by ${curse}. An estimate: it's what an ML ${estimate.raisedLevel}`
+          + ` item usually has.`;
       case 'unchanged':
       case 'fixed':
         return '';
       case 'ahead': {
         const levels = estimate.aheadLevels;
         const range = levels.length > 1 ? `ML ${levels[0]}-${levels[levels.length - 1]}` : `ML ${levels[0]}`;
-        return `${curse}: ${was} is already the usual value for ${range}, above this item's ML ${estimate.level},`
-          + ` so the curse may not raise it. Shown as the item's own.`;
+        return `Already higher than usual for this item's level - it's what an ${range} item has - so ${curse}`
+          + ` may not raise it further. Counted as ${counted}.`;
       }
       case 'off':
-        return `${curse}: ${was} isn't on the usual scale for ML ${estimate.level}, so it's likely fixed`
-          + ` - the game says some older effects can't be magnified. Shown as the item's own.`;
+        return `${curse} probably doesn't raise this: it isn't the usual value for an item of this level, which`
+          + ` suggests it's fixed. Counted as ${counted}.`;
       case 'unknown':
-        return `${curse}: no scale is known for ${own.type} ${own.name} bonuses, so what the curse does to`
-          + ` this one can't be estimated. Shown as the item's own.`;
+        return `${curse} may raise this, but too few items have it to tell by how much. Counted as ${counted}.`;
     }
   }
 
-  /** "Curse of Major Masterworks: estimated as if ML 36 - Constitution +16 (was +15)", or '' when it raises nothing. */
+  /** "Raised by Curse of Major Masterworks: Constitution +14 to +15. An estimate: ...", or '' when it raises nothing. */
   private masterworksCraftingNote(item: Item, craft: Craftable): string {
     const own = craft.selected?.affixes ?? [];
     const raised = item.getRaisedOptionAffixes(craft);
     const changes = raised
       .map((affix, i) => affix === own[i] ? ''
-        : `${affix.name} ${this.affixUi.getAffixValueText(affix)} (was ${this.affixUi.getAffixValueText(own[i])})`)
+        : `${affix.name} ${this.affixUi.getAffixValue(own[i])} to ${this.affixUi.getAffixValue(affix)}`)
       .filter(change => change);
     return changes.length
-      ? `${item.bonuses.curse?.name}: estimated as if ML ${item.ml + item.masterworksLevels()} - ${changes.join(', ')}`
+      ? `Raised by ${item.bonuses.curse?.name}: ${changes.join(', ')}. An estimate: it's what an`
+        + ` ML ${item.ml + item.masterworksLevels()} item usually has.`
       : '';
   }
-
-
 
   private buildCraftingRows(): CraftingDisplayRow[] {
     const done = perfAggregateStart('GearDescriptionComponent.buildCraftingRows');

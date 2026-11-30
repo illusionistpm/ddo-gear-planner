@@ -69,21 +69,23 @@
           class="show-on-hover far fa-heart heart col-1"
           (click)="equipped.toggleImportantAffix(row.affix.name)"></button>
         }
-        <div class="col ps-1"><app-affix-name [name]="row.affix.name" [details]="row.details" [panel]="detailsTip" />
-          @if (row.upgradeNote) {
-            <app-tap-tooltip [text]="row.upgradeNote" label="Show what the upgrade changed" [panel]="detailsTip">
-              <i class="fas fa-angles-up small ms-1 upgraded-affix-icon" aria-hidden="true"></i>
-            </app-tap-tooltip>
-          }
-          @if (row.masterworksNote) {
-            <app-tap-tooltip [text]="row.masterworksNote" label="Show what the Masterworks curse changes" [panel]="detailsTip">
-              <i class="fas small ms-1 upgraded-affix-icon" aria-hidden="true"
-                [class]="row.masterworksRaised ? 'fa-angles-up masterworks-raised-icon' : 'fa-angle-up masterworks-affix-icon'"></i>
-            </app-tap-tooltip>
-          }
-        </div>
-        @if (row.valueText) {
-          <div class="col-5">{{row.valueText}}</div>
+        <div class="col ps-1"><app-affix-name [name]="row.affix.name" [details]="row.details" [panel]="detailsTip" /></div>
+        <!-- The value, with what changed it beside it: an upgrade tier, or a Masterworks curse -->
+        @if (row.valueText || row.upgradeNote || row.masterworksNote) {
+          <!-- Marks of what changed the value hang just before it, in the gutter, so the value keeps its width. -->
+          <div class="col-5 affix-value"><span class="affix-value-marks">
+            @if (row.upgradeNote) {
+              <app-tap-tooltip [text]="row.upgradeNote" label="Show what the upgrade changed" [panel]="detailsTip">
+                <i class="fas fa-angles-up small upgraded-affix-icon" aria-hidden="true"></i>
+              </app-tap-tooltip>
+            }
+            @if (row.masterworksNote) {
+              <app-tap-tooltip [text]="row.masterworksNote" label="Show what the Masterworks curse changes" [panel]="detailsTip">
+                <i class="fas small upgraded-affix-icon" aria-hidden="true"
+                  [class]="row.masterworksRaised ? 'fa-angles-up masterworks-raised-icon' : 'fa-angle-up masterworks-affix-icon'"></i>
+              </app-tap-tooltip>
+            }
+          </span>{{row.valueText}}</div>
         }
         <app-tap-tooltip-panel #detailsTip />
       </div>

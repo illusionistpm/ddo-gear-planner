@@ -52,8 +52,8 @@ export function masterworksDescription(option: CraftableOption | undefined): str
   if (!option || !levels) {
     return '';
   }
-  return `${option.name} powers some of the item's effects as if it were ${masterworksHigher(levels)} higher.`
-    + ` The game doesn't say which. The planner raises the values that are on the usual scale for the item's level,`
-    + ` and Essence Crafting's, to that scale's value ${masterworksHigher(levels)} higher - an estimate. Other values,`
-    + ` augments and other crafted slots are left as they are and marked.`;
+  return `${option.name} makes some of the item's effects as strong as on an item ${masterworksHigher(levels)} higher.`
+    + ` The game doesn't say which, so the planner estimates: values that grow with item level are raised to what`
+    + ` a higher-level item usually has. Augments, crafted slots other than Essence Crafting, and values that`
+    + ` don't grow with level stay as they are.`;
 }

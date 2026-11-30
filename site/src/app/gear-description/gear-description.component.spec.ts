@@ -171,8 +171,7 @@ describe('GearDescriptionComponent', () => {
     expect(affixRow('Seeker')!.querySelector('.masterworks-raised-icon')).toBeTruthy();
     expect(affixRow('Seeker')!.textContent).toContain('10');
     const seekerNote = component.affixRows.find(row => row.affix.name === 'Seeker')!.masterworksNote;
-    expect(seekerNote).toContain(`estimated as if ML ${ring.ml + 2}`);
-    expect(seekerNote).toContain('was Seeker');
+    expect(seekerNote).toBe(`Raised from +9 by Curse of Major Masterworks. An estimate: it's what an ML ${ring.ml + 2} item usually has.`);
     expect(affixRow('Ethereal')!.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
     expect(ring.affixes.find(affix => affix.name === 'Seeker')!.value).toBe(9);
 
@@ -184,7 +183,7 @@ describe('GearDescriptionComponent', () => {
     expect(affixRow('Seeker')!.textContent).toContain('9');
   });
 
-  it('marks a value off its usual scale as likely fixed, leaving it as it is', () => {
+  it('marks a value off its usual scale as probably fixed, leaving it as it is', () => {
     const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Belt');
     const belt = new Item({ name: 'Test Belt', slot: 'Belt', type: 'Belt', ml: 32, quests: [], url: '',
       affixes: [{ name: 'Strength', type: 'Enhancement', value: 6 }] });
@@ -195,7 +194,8 @@ describe('GearDescriptionComponent', () => {
 
     const row = component.affixRows.find(each => each.affix.name === 'Strength')!;
     expect(row.affix.value).toBe(6);
-    expect(row.masterworksNote).toContain('likely fixed');
+    expect(row.masterworksNote).toBe('Curse of Major Masterworks probably doesn\'t raise this: it isn\'t the usual value for an item of'
+      + ' this level, which suggests it\'s fixed. Counted as +6 Enhancement.');
   });
 
   it('says, for each value on Legendary Cranium Sphere, how its Masterworks curse treats it', () => {
@@ -209,10 +209,12 @@ describe('GearDescriptionComponent', () => {
 
     // ML 33: Fortification +156 is on its scale, which reaches +163 at ML 35.
     expect(row('Fortification', 'Enhancement').affix.value).toBe(163);
-    expect(row('Fortification', 'Enhancement').masterworksNote).toContain('estimated as if ML 35');
+    expect(row('Fortification', 'Enhancement').masterworksNote).toContain('Raised from +156');
+    expect(row('Fortification', 'Enhancement').masterworksNote).toContain('what an ML 35 item usually has');
     // +15 is the usual value only from ML 34.
     expect(row('Constitution', 'Enhancement').affix.value).toBe(15);
-    expect(row('Constitution', 'Enhancement').masterworksNote).toContain('already the usual value for ML 34-36');
+    expect(row('Constitution', 'Enhancement').masterworksNote).toBe('Already higher than usual for this item\'s level - it\'s what an'
+      + ' ML 34-36 item has - so Curse of Major Masterworks may not raise it further. Counted as +15 Enhancement.');
     // Quality bonuses' scale comes from item data: +3 at ML 33, +4 at 35.
     expect(row('Constitution', 'Quality').affix.value).toBe(4);
     // Raised values are marked like upgrades; a note on one left alone has the single chevron.
@@ -221,7 +223,7 @@ describe('GearDescriptionComponent', () => {
     expect(row('Nightshield clicky', 'Bool').masterworksNote).toBe('');
   });
 
-  it('says nothing of a value the curse leaves as it is, on its scale or fixed, and says when no scale is known', () => {
+  it('says nothing of a value the curse leaves as it is, on its scale or fixed, and says when it cannot tell', () => {
     const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Belt');
     const belt = new Item({ name: 'Test Belt', slot: 'Belt', type: 'Belt', ml: 31, quests: [], url: '',
       affixes: [{ name: 'Constitution', type: 'Enhancement', value: 14 }, { name: 'Speed', type: 'Enhancement', value: 30 },
@@ -234,7 +236,8 @@ describe('GearDescriptionComponent', () => {
     expect(component.affixRows.find(each => each.affix.name === 'Constitution')!.masterworksNote).toBe('');
     // Speed is +30 on every modern item: nothing to say.
     expect(component.affixRows.find(each => each.affix.name === 'Speed')!.masterworksNote).toBe('');
-    expect(component.affixRows.find(each => each.affix.name === 'Armor Class')!.masterworksNote).toContain('no scale is known');
+    expect(component.affixRows.find(each => each.affix.name === 'Armor Class')!.masterworksNote).toBe(
+      'Curse of Major Masterworks may raise this, but too few items have it to tell by how much. Counted as +20 Shield.');
   });
 
   it('always offers the Masterworks curses in the curse picker, with a note saying what they do', async () => {
@@ -260,7 +263,7 @@ describe('GearDescriptionComponent', () => {
     major.dispatchEvent(new Event('mouseenter'));
     fixture.detectChanges();
     const detail = document.body.querySelector('.crafting-picker-detail')!;
-    expect(detail.querySelector('.crafting-picker-detail-description')!.textContent).toContain('as if it were 2 levels higher');
+    expect(detail.querySelector('.crafting-picker-detail-description')!.textContent).toContain('as strong as on an item 2 levels higher');
     expect(detail.textContent).not.toContain('Does nothing for the tracked affixes');
     expect(entry('Curse of Minor Masterworks')!.querySelector('.crafting-picker-entry-note')!.textContent!.trim())
       .toBe('Boosts some values (+1 ML)');
@@ -270,7 +273,7 @@ describe('GearDescriptionComponent', () => {
     fixture.detectChanges();
     expect(ring.bonuses.curse?.name).toBe('Curse of Major Masterworks');
     expect(curseRow.querySelector('.crafting-picker-toggle')!.classList).toContain('crafting-picker-toggle-explained');
-    expect(TestBed.inject(AffixUiService).getCraftingOptionDetails(ring.bonuses.curse)!.description).toContain('as if it were 2 levels higher');
+    expect(TestBed.inject(AffixUiService).getCraftingOptionDetails(ring.bonuses.curse)!.description).toContain('as strong as on an item 2 levels higher');
   });
 
   it('leaves the label blank for Empty only, to show muted: an option that grants just a set bonus is a choice', () => {

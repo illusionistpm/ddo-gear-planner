@@ -128,6 +128,20 @@ describe('MasterworksScaling curves from item data', () => {
     expect(scaling.classify('Ranged Alacrity', 'Enhancement', 15, 30, 2, 'essence').kind).toBe('unchanged');
   });
 
+  it('fits effects too few items have alone together with those sharing their Essence Crafting curve', () => {
+    // No one element's Quality spell power has enough items; all of them together rise steadily.
+    expect(scaling.valueAt('Fire Spell Power', 'Quality', 30)).toBe(36);
+    expect(scaling.valueAt('Fire Spell Power', 'Quality', 36)).toBe(41);
+    expect(scaling.valueAt('Negative Spell Power', 'Quality', 36)).toBe(41);
+    // Quality skills are +5 throughout.
+    expect(scaling.classify('Spellcraft', 'Quality', 5, 33, 2)).toEqual({ kind: 'fixed' });
+  });
+
+  it("takes no pooled curve that rests on one step: Quality saves are +2 then +3, and that's all items show", () => {
+    expect(scaling.classify('Will Save', 'Quality', 3, 34, 2)).toEqual({ kind: 'unknown' });
+    expect(scaling.classify('Doublestrike', 'Quality', 3, 32, 2)).toEqual({ kind: 'unknown' });
+  });
+
   it('leaves the curves Essence Crafting gives alone', () => {
     for (let ml = 1; ml <= 40; ml++) {
       expect(scaling.valueAt('Constitution', 'Enhancement', ml)).toBe(essenceOnly.valueAt('Constitution', 'Enhancement', ml));

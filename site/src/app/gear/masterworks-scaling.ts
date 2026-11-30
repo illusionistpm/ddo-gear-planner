@@ -341,6 +341,7 @@ export class MasterworksScaling {
         this.curves.set(k, curve);
       }
     }
+    this.derivePooledCurves(all, modern, supported);
 
     for (const [k, points] of latest) {
       if (!supported(points, OWN_CURVE_MIN_POINTS, OWN_CURVE_MIN_LEVELS)) {
@@ -356,6 +357,72 @@ export class MasterworksScaling {
         this.itemCurves.set(k, curve);
       }
     }
+  }
+
+  /**
+   * Curves for effects too few items have to fit alone (Quality saves: 6 to 11 items each), from the
+   * items of every effect of the same bonus type whose plain version follows the same Essence Crafting
+   * curve - Fortitude, Reflex and Will Save share one, so their Quality versions are fitted together.
+   * Only a pooled curve whose items show it rising at least twice is kept, so a curve isn't taken from
+   * a single step; one flat throughout is fixed. Each effect takes it only if its own items agree.
+   */
+  private derivePooledCurves(
+    all: ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>,
+    modern: ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>,
+    supported: (points: ReadonlyArray<readonly [number, number]> | undefined, minPoints: number, minLevels: number) => boolean
+  ) {
+    const families = new Map<string, Array<{ k: string; points: ReadonlyArray<readonly [number, number]> }>>();
+    for (const [k, allPoints] of all) {
+      if (this.curves.has(k) || this.flatEffects.has(k)) {
+        continue;
+      }
+      const split = k.lastIndexOf('|');
+      const family = this.publishedFamily(k.slice(0, split));
+      if (!family) {
+        continue;
+      }
+      const modernPoints = modern.get(k);
+      const familyKey = `${k.slice(split + 1)}|${family}`;
+      families.set(familyKey, [...(families.get(familyKey) ?? []), { k, points: modernPoints?.length ? modernPoints : allPoints }]);
+    }
+    for (const members of families.values()) {
+      const pooled = members.flatMap(member => member.points);
+      if (members.length < 2 || !supported(pooled, DERIVE_MIN_POINTS, DERIVE_MIN_LEVELS)) {
+        continue;
+      }
+      const curve = this.curveThrough(pooled, DERIVE_MIN_FIT);
+      if (curve === undefined) {
+        continue;
+      }
+      if (curve && new Set(pooled.filter(([level, value]) => curve[level - 1] === value).map(([, value]) => value)).size < 3) {
+        continue;
+      }
+      const counts = new Map<number, number>();
+      pooled.forEach(([, value]) => counts.set(value, (counts.get(value) ?? 0) + 1));
+      const flatValue = curve === null ? [...counts].sort((a, b) => b[1] - a[1])[0][0] : null;
+      for (const { k, points } of members) {
+        const agree = points.filter(([level, value]) => curve ? curve[level - 1] === value : value === flatValue).length;
+        if (agree / points.length < DERIVE_MIN_FIT) {
+          continue;
+        }
+        if (curve) {
+          this.curves.set(k, curve);
+        } else {
+          this.flatEffects.add(k);
+        }
+      }
+    }
+  }
+
+  /** The Essence Crafting curve an effect's plain version follows, as a key: what effects that share it share. */
+  private publishedFamily(name: string): string | null {
+    for (const type of ['Enhancement', 'Resistance', 'Competence', 'Equipment', 'Insight']) {
+      const k = key(name, type);
+      if (this.publishedCurves.has(k)) {
+        return this.curves.get(k)!.slice(0, 36).join(',');
+      }
+    }
+    return null;
   }
 
   /**

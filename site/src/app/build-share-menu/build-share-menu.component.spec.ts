@@ -11,6 +11,7 @@ import { QueryParamsService } from '../build/query-params.service';
 import { ShortLinksService } from '../build/short-links.service';
 import { ShareLinkResolverService } from '../build/share-link-resolver.service';
 import { BuildShareMenuComponent } from './build-share-menu.component';
+import { Item, ItemInit } from '../gear/item';
 
 function makeState(overrides: Partial<CurrentBuildState> = {}): CurrentBuildState {
   return {
@@ -41,8 +42,10 @@ describe('BuildShareMenuComponent', () => {
     queryParams.encodeCurrentBuild.mockReturnValue('z1.encoded');
     equipped = {
       getGearDescription: vi.fn().mockName('EquippedService.getGearDescription'),
-      getEquippedItemCount: vi.fn().mockName('EquippedService.getEquippedItemCount')
+      getEquippedItemCount: vi.fn().mockName('EquippedService.getEquippedItemCount'),
+      getSlotsSnapshot: vi.fn().mockName('EquippedService.getSlotsSnapshot')
     } as unknown as MockedObject<EquippedService>;
+    equipped.getSlotsSnapshot.mockReturnValue(new Map([['Weapon', null], ['Belt', new Item({ name: 'Agile Belt', slot: 'Belt' } as ItemInit)]]));
     equipped.getGearDescription.mockReturnValue('Weapon: Sword');
     equipped.getEquippedItemCount.mockReturnValue(0);
     analytics = {
@@ -132,6 +135,17 @@ describe('BuildShareMenuComponent', () => {
 
     expect(shortLinks.create).not.toHaveBeenCalled();
     expect(Clipboard.copy).toHaveBeenCalledWith('Weapon: Sword');
+  });
+
+  it('copies the gear as DDOBuilder imports it, and says where to paste it', () => {
+    const component = open();
+
+    component.copyForDdoBuilder();
+
+    expect(shortLinks.create).not.toHaveBeenCalled();
+    expect(Clipboard.copy).toHaveBeenCalledWith('Belt: Agile Belt\n');
+    expect(component.justCopied).toBe('ddobuilder');
+    expect(analytics.track).toHaveBeenCalledWith('copy_build', expect.objectContaining({ copy_kind: 'ddobuilder', link_kind: 'none' }));
   });
 
   it('does not copy anything for a link action clicked before the mint resolves - no async fallback', () => {

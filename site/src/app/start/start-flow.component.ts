@@ -1,5 +1,5 @@
 import { LowerCasePipe, NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 
@@ -29,6 +29,9 @@ import {
   casts, defaultWeapons, emptyAnswers, fights, greenSteelAffix, greenSteelChoices, isTwoHandedOnly, levelRangeOf,
   tranceDeadlyFor, usesTactics, withRoles
 } from './new-build-plan';
+import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
+import { ITEM_BONUS_SYSTEM_NAMES, ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
+import { AnalyticsService } from '../shared/analytics.service';
 import { NewBuildService } from './new-build.service';
 import { startNewBuild } from './start-new-build';
 
@@ -79,6 +82,9 @@ interface ArtifactRow {
 })
 export class StartFlowComponent implements OnInit, OnDestroy {
   readonly labels = STEP_LABELS;
+  readonly bonusSystems = ITEM_BONUS_KINDS.map(kind => ({ kind, name: ITEM_BONUS_SYSTEM_NAMES[kind] }));
+  private readonly itemBonusSettings = inject(ItemBonusSettingsService);
+  private readonly analytics = inject(AnalyticsService);
   readonly attributes = ATTRIBUTES;
   readonly schools = SPELL_SCHOOLS;
   readonly tactics = TACTICS;
@@ -394,6 +400,22 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     this.update({ showRare: show });
   }
 
+  // Advanced bonuses: a preference of the player's, not of this build (ItemBonusSettingsService), so
+  // switched straight away rather than kept with the answers - and Cancel doesn't switch it back.
+
+  get anyBonusSystemEnabled(): boolean {
+    return this.itemBonusSettings.getEnabledKindsSnapshot().size > 0;
+  }
+
+  isBonusSystemEnabled(kind: ItemBonusKind): boolean {
+    return this.itemBonusSettings.isEnabled(kind);
+  }
+
+  setBonusSystemEnabled(kind: ItemBonusKind, enabled: boolean): void {
+    this.itemBonusSettings.setEnabled(kind, enabled);
+    this.analytics.track('toggle_item_bonus_system', { kind, enabled, from: 'setup' });
+  }
+
   /**
    * "Only packs I own" starts from the packs this browser last chose, else from
    * what everyone has for free (as the filter sheet does). "Every pack" also
@@ -638,6 +660,8 @@ export class StartFlowComponent implements OnInit, OnDestroy {
       step: 'sources', label: 'Packs',
       value: a.hiddenPacks.length ? `${this.shownPackCount} of ${this.packs.options.length} packs` : 'Every pack'
     });
+    const bonuses = this.bonusSystems.filter(system => this.isBonusSystemEnabled(system.kind)).map(system => system.name);
+    rows.push({ step: 'sources', label: 'Advanced bonuses', value: bonuses.length ? bonuses.join(', ') : 'Off' });
     if (this.isMartial) {
       rows.push({ step: 'weapons', label: 'Weapons', value: a.weaponTypes === null ? 'Any' : listOrNone(a.weaponTypes) });
     }

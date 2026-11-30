@@ -11,6 +11,13 @@ export const ITEM_BONUS_KIND_LABELS: Readonly<Record<ItemBonusKind, string>> = {
   curse: 'Curse',
 };
 
+/** Each system's name where the player switches it on: the Filters sheet and the guided setup. */
+export const ITEM_BONUS_SYSTEM_NAMES: Readonly<Record<ItemBonusKind, string>> = {
+  mythic: 'Mythic Boosts',
+  reaper: 'Reaper Bonuses',
+  curse: 'Curses',
+};
+
 /**
  * Which of the Mythic Boost, Reaper bonus and Curse systems the player plans with. All off by default:
  * most players don't chase them, so until one is switched on the planner behaves as if it didn't exist -

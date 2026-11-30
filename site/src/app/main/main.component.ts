@@ -6,7 +6,9 @@ import { Subscription, combineLatest, distinctUntilChanged, take } from 'rxjs';
 import { AffixEditorService } from '../planner/affix-editor.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
-import { troveNameKey, UserGearService } from '../planner/user-gear.service';
+import { GearCompleteHintService } from '../planner/gear-complete-hint.service';
+import { TroveImportService } from '../planner/trove-import.service';
+import { TroveImportCounts, UserGearService } from '../planner/user-gear.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
 import { FiltersService } from '../planner/filters.service';
@@ -60,6 +62,13 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   filterPeekSuppressed = false;
   /** The intro has just been finished: its closing "you're all set" message is up. */
   wrapUpShown = false;
+  /** The once-only pointer to the shopping list, once the player's gear fills the build (GearCompleteHintService). */
+  gearCompleteHintShown = false;
+  /** Whether owned gear from a Trove export is loaded, which the wrap-up offers until it is. */
+  troveLoaded = false;
+  /** What the wrap-up's own Trove button just loaded, to confirm it in place of the offer. */
+  troveLoadedHere: TroveImportCounts | null = null;
+  private hintSubscriptions = new Subscription();
   /** For the wrap-up: the sign-in suggestion is only for someone signed out. */
   signedIn = false;
   private signedInSubscription?: Subscription;
@@ -143,6 +152,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     private userGear: UserGearService,
+    private troveImport: TroveImportService,
+    private gearCompleteHint: GearCompleteHintService,
     private gearDb: GearDbService,
     private analytics: AnalyticsService,
     private filters: FiltersService,
@@ -170,6 +181,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit() {
     this.userGear.loadFromStorage();
+    this.troveLoaded = this.userGear.size > 0;
+    this.hintSubscriptions.add(this.userGear.userItemsChanged$.subscribe(() => this.troveLoaded = this.userGear.size > 0));
+    this.hintSubscriptions.add(this.gearCompleteHint.pending$.subscribe(pending => this.gearCompleteHintShown = pending));
     // Clears ownershipCheckedForShortId (confirmOwnershipIfSignedIn's memo,
     // below) on every genuine auth transition - it answers "is shortId X
     // mine?" for whichever account is signed in right now, so it's stale
@@ -342,6 +356,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     this.filterSheetSubscription?.unsubscribe();
     this.filterSubscription?.unsubscribe();
     this.onboardingSubscription?.unsubscribe();
+    this.hintSubscriptions.unsubscribe();
     this.signedInSubscription?.unsubscribe();
     this.tabSubscription?.unsubscribe();
     this.routeParamsSubscription?.unsubscribe();
@@ -874,50 +889,32 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     this.auth.signIn();
   }
 
-  wrapUpOpenShoppingList() {
-    this.analytics.track('wrap_up_action', { action: 'shopping_list' });
-    this.dismissWrapUp();
-    this.shoppingListView.open('wrap_up');
+  /** The wrap-up's Trove button: the same import as the Filters sheet's Owned Gear. */
+  async wrapUpLoadTrove(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.troveImport.isTroveFileName(file.name)) {
+      return;
+    }
+    this.analytics.track('wrap_up_action', { action: 'trove' });
+    this.troveLoadedHere = await this.troveImport.importFile(file);
+  }
+
+  gearCompleteOpenShoppingList() {
+    this.analytics.track('gear_complete_hint', { action: 'shopping_list' });
+    this.gearCompleteHint.dismiss();
+    this.shoppingListView.open('gear_complete');
+  }
+
+  dismissGearCompleteHint() {
+    this.analytics.track('gear_complete_hint', { action: 'dismiss' });
+    this.gearCompleteHint.dismiss();
   }
 
   /** A TroveExport.csv from the Filters sheet, which has already checked it is a .csv. */
   onTroveFileSelected(file: File) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      // readAsText always yields a string.
-      const text = reader.result as string;
-      const counts = this.userGear.importFromTroveCsv(text, this.getValidItemNames(), this.getTroveCraftingOptionNames());
-      this.userGear.recordImport(file.name, counts);
-      this.analytics.track('import_trove_csv', {
-        imported_item_count_bucket: this.getImportCountBucket(counts.items),
-        imported_augment_count_bucket: this.getImportCountBucket(counts.augments)
-      });
-    };
-    reader.readAsText(file);
-  }
-
-  private getValidItemNames(): Set<string> {
-    return new Set(this.gearDb.getAllItemNames().map(troveNameKey));
-  }
-
-  private getTroveCraftingOptionNames(): Set<string> {
-    return new Set(this.gearDb.getTroveTrackableCraftingOptionNames().map(troveNameKey));
-  }
-
-  private getImportCountBucket(count: number): string {
-    if (count === 0) {
-      return '0';
-    }
-    if (count <= 10) {
-      return '1-10';
-    }
-    if (count <= 50) {
-      return '11-50';
-    }
-    if (count <= 100) {
-      return '51-100';
-    }
-    return '101+';
+    void this.troveImport.importFile(file);
   }
 
   private refreshOnboardingState() {

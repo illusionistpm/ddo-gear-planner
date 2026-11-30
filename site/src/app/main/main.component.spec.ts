@@ -23,6 +23,10 @@ import { CloseRequestService } from '../shared/close-request.service';
 import { EditHistoryService } from '../build/edit-history.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
+import { GearDbService } from '../gear/gear-db.service';
+import { Item } from '../gear/item';
+import { GearCompleteHintService } from '../planner/gear-complete-hint.service';
+import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-view.service';
 
 describe('MainComponent', () => {
   let component: MainComponent;
@@ -30,6 +34,9 @@ describe('MainComponent', () => {
   const onboardingStateKey = 'ddo-planner-onboarding-state-v1';
   const legacyOnboardingKey = 'ddo-planner-onboarding-affix-type-opened';
   const viewStateKeys = [
+    'ddo-planner-gear-complete-hint-shown',
+    'ddo-user-gear',
+    'ddo-user-gear-import',
     'ddo-gear-planner-active-tab',
     'ddo-gear-planner-tracked-affix-group-mode',
     'ddo-gear-planner-tracked-affix-collapsed'
@@ -212,7 +219,7 @@ describe('MainComponent', () => {
     expect(el.querySelector('#affixesPanel .affix-editor')).not.toBeNull();
   });
 
-  it('ends the intro on a wrap-up: sign in (while signed out), the shopping list, and Got it for good', async () => {
+  it('ends the intro on a wrap-up: sign in (while signed out), Trove, and Got it for good', async () => {
     const el: HTMLElement = fixture.nativeElement;
     const onboarding = TestBed.inject(PlannerOnboardingService);
     expect(el.querySelector('.planner-wrap-up')).toBeNull();
@@ -225,7 +232,9 @@ describe('MainComponent', () => {
     const wrapUp = el.querySelector('.planner-wrap-up');
     expect(wrapUp).not.toBeNull();
     expect(wrapUp?.textContent).toContain('Sign in to save this build');
-    expect(wrapUp?.textContent).toContain('Shopping list');
+    expect(wrapUp?.querySelector('.planner-wrap-up-trove')).not.toBeNull();
+    // The list waits for gear: GearCompleteHintService points at it once the slots are full.
+    expect(wrapUp?.textContent).not.toContain('Shopping list');
 
     // Signed in, there's nothing to suggest about saving.
     component.signedIn = true;
@@ -238,6 +247,69 @@ describe('MainComponent', () => {
 
     expect(el.querySelector('.planner-wrap-up')).toBeNull();
     expect(onboarding.shouldShowWrapUp()).toBe(false);
+  });
+
+  it("offers Trove in the wrap-up until gear is loaded, and confirms what its button loaded", async () => {
+    const el: HTMLElement = fixture.nativeElement;
+    TestBed.inject(PlannerOnboardingService).completeIntro();
+    await new Promise(resolve => setTimeout(resolve));
+    fixture.detectChanges();
+
+    const input = el.querySelector<HTMLInputElement>('.planner-wrap-up input[type="file"]')!;
+    const csv = 'SubscriptionHash,Character,Location,Tab,Name\nx,Tester,Inventory,1,Key of Rhukaan Draal\n';
+    Object.defineProperty(input, 'files', { value: [new File([csv], 'TroveExport.csv')], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('.planner-wrap-up-trove-loaded')?.textContent).toContain('Loaded 1 item and 0 augments');
+    });
+    expect(el.querySelector('.planner-wrap-up-trove')).toBeNull();
+    expect(el.querySelector('.planner-wrap-up-trove-button')).toBeNull();
+  });
+
+  describe('once the gear fills the build', () => {
+    const fillSlots = () => {
+      const equipped = TestBed.inject(EquippedService);
+      const gearDb = TestBed.inject(GearDbService);
+      for (const slot of equipped.getSlotNames().filter(name => name !== 'Quiver' && name !== 'Offhand')) {
+        const item = gearDb.getGearBySlot(slot).find(candidate => !candidate.artifact)!;
+        equipped.set(new Item(item));
+      }
+    };
+
+    it('points at the shopping list once, when the player fills the last slot', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      fillSlots();
+      fixture.detectChanges();
+
+      expect(el.querySelector('.planner-gear-complete')?.textContent).toContain('Shopping list');
+      (el.querySelector('.planner-gear-complete-open') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(TestBed.inject(ShoppingListViewService).isOpen).toBe(true);
+      TestBed.inject(ShoppingListViewService).close();
+      fillSlots();
+      fixture.detectChanges();
+      expect(el.querySelector('.planner-gear-complete')).toBeNull();
+    });
+
+    it('stays away for a "Not now", and for a build that arrives full', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const hint = TestBed.inject(GearCompleteHintService);
+      fillSlots();
+      const full = TestBed.inject(QueryParamsService).encodeCurrentBuild();
+      fixture.detectChanges();
+      (el.querySelector('.planner-gear-complete-dismiss') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelector('.planner-gear-complete')).toBeNull();
+
+      localStorage.removeItem('ddo-planner-gear-complete-hint-shown');
+      (hint as unknown as { done: boolean }).done = false;
+      TestBed.inject(QueryParamsService).updateFromParams(convertToParamMap({ b: full }));
+      fixture.detectChanges();
+      expect(hint.isGearComplete()).toBe(true);
+      expect(el.querySelector('.planner-gear-complete')).toBeNull();
+    });
   });
 
   it('renders non-production admin access inside the account menu, not the bar', () => {

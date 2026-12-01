@@ -15,6 +15,7 @@ import {
   storeHideIrrelevantFiligree
 } from '../planner/planner-view-state-storage';
 import { buildFiligreeGroups, FiligreeEntry, FiligreeFacts, FiligreeGroup } from './filigree-picker-rows';
+import { hasFinePointer } from '../shared/fine-pointer';
 
 /**
  * Picks the filigree for one slot of the weapon or artifact. Standalone and loaded on first use
@@ -57,8 +58,7 @@ export class FiligreePickerComponent implements OnChanges {
   ) {
     // On touch screens the keyboard would cover the list, so the search box waits to be tapped.
     // Focused once rendered: the popup is moved into <body> on opening, which blurs anything focused before.
-    const finePointer = typeof window.matchMedia !== 'function' || window.matchMedia('(pointer: fine)').matches;
-    if (finePointer) {
+    if (hasFinePointer()) {
       afterNextRender({ write: () => this.searchBox?.nativeElement.focus() }, { injector });
     }
   }

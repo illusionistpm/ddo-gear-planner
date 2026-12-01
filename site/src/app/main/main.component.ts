@@ -6,7 +6,7 @@ import { Subscription, combineLatest, distinctUntilChanged, take } from 'rxjs';
 import { AffixEditorService } from '../planner/affix-editor.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
-import { GearCompleteHintService } from '../planner/gear-complete-hint.service';
+import { GearCompleteHint, GearCompleteHintService } from '../planner/gear-complete-hint.service';
 import { TroveImportService } from '../planner/trove-import.service';
 import { TroveImportCounts, UserGearService } from '../planner/user-gear.service';
 import { GearDbService } from '../gear/gear-db.service';
@@ -28,6 +28,7 @@ import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-
 import { CraftingSlotsViewService } from '../planner/crafting-slots/crafting-slots-view.service';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 import { SupportLinkComponent } from '../support-link/support-link.component';
+import { BuildActionsComponent, BuildActionsMenu } from '../build-actions/build-actions.component';
 import { PageChromeBack } from '../page-chrome/page-chrome.component';
 import { CloseRequestRelease, CloseRequestService } from '../shared/close-request.service';
 import { FilterSheetService } from '../planner/filter-sheet.service';
@@ -62,8 +63,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   filterPeekSuppressed = false;
   /** The intro has just been finished: its closing "you're all set" message is up. */
   wrapUpShown = false;
-  /** The once-only pointer to the shopping list, once the player's gear fills the build (GearCompleteHintService). */
-  gearCompleteHintShown = false;
+  /** What's left to do once the player's gear fills the build: augments, sharing, the shopping list (GearCompleteHintService). */
+  gearCompleteHint: GearCompleteHint | null = null;
   /** Whether owned gear from a Trove export is loaded, which the wrap-up offers until it is. */
   troveLoaded = false;
   /** What the wrap-up's own Trove button just loaded, to confirm it in place of the offer. */
@@ -93,6 +94,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('plannerChrome') private plannerChrome?: ElementRef<HTMLElement>;
   @ViewChild('tabPanels') private tabPanels?: ElementRef<HTMLElement>;
   @ViewChild(SupportLinkComponent) private support?: SupportLinkComponent;
+  @ViewChild(BuildActionsComponent) private buildActions?: BuildActionsComponent;
 
   private chromeObserver?: ResizeObserver;
 
@@ -153,7 +155,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     private userGear: UserGearService,
     private troveImport: TroveImportService,
-    private gearCompleteHint: GearCompleteHintService,
+    private gearCompleteHints: GearCompleteHintService,
     private gearDb: GearDbService,
     private analytics: AnalyticsService,
     private filters: FiltersService,
@@ -183,7 +185,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     this.userGear.loadFromStorage();
     this.troveLoaded = this.userGear.size > 0;
     this.hintSubscriptions.add(this.userGear.userItemsChanged$.subscribe(() => this.troveLoaded = this.userGear.size > 0));
-    this.hintSubscriptions.add(this.gearCompleteHint.pending$.subscribe(pending => this.gearCompleteHintShown = pending));
+    this.hintSubscriptions.add(this.gearCompleteHints.hint$.subscribe(hint => this.gearCompleteHint = hint));
     // Clears ownershipCheckedForShortId (confirmOwnershipIfSignedIn's memo,
     // below) on every genuine auth transition - it answers "is shortId X
     // mine?" for whichever account is signed in right now, so it's stale
@@ -903,13 +905,32 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   gearCompleteOpenShoppingList() {
     this.analytics.track('gear_complete_hint', { action: 'shopping_list' });
-    this.gearCompleteHint.dismiss();
     this.shoppingListView.open('gear_complete');
+  }
+
+  /** To the crafting slots view, where the hint steps aside until the augments are in. */
+  gearCompleteOpenCraftingSlots() {
+    this.analytics.track('gear_complete_hint', { action: 'crafting_slots' });
+    this.selectTab('equipment');
+    if (!this.craftingSlotsOpen) {
+      this.craftingSlotsView.open('hint');
+    }
+  }
+
+  gearCompleteOpenShare() {
+    this.analytics.track('gear_complete_hint', { action: 'share' });
+    this.buildActions?.openShareMenu();
+  }
+
+  onBuildMenuOpened(menu: BuildActionsMenu) {
+    if (menu === 'share') {
+      this.gearCompleteHints.shareOpened();
+    }
   }
 
   dismissGearCompleteHint() {
     this.analytics.track('gear_complete_hint', { action: 'dismiss' });
-    this.gearCompleteHint.dismiss();
+    this.gearCompleteHints.dismiss();
   }
 
   /** A TroveExport.csv from the Filters sheet, which has already checked it is a .csv. */

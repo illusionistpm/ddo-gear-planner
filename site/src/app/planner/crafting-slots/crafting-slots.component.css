@@ -64,8 +64,30 @@
     font-weight: 600;
 }
 
-.crafting-only-empty:disabled {
+.crafting-only-empty:disabled,
+.crafting-auto-fill:disabled {
     opacity: 0.5;
+}
+
+.crafting-bar-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+}
+
+/* The one filled button in the bar: the quick way through every empty slot. */
+.crafting-auto-fill {
+    align-items: center;
+    background: var(--primary-fill-color);
+    border: 1px solid var(--primary-fill-color);
+    border-radius: 999px;
+    color: var(--on-accent-text-color);
+    display: inline-flex;
+    font-size: 0.8rem;
+    font-weight: 600;
+    gap: var(--space-4);
+    line-height: 1.2;
+    padding: var(--space-4) var(--space-12);
 }
 
 .crafting-group {
@@ -247,7 +269,8 @@
     padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
 }
 
-.crafting-swap-status .fa-right-left {
+.crafting-swap-status .fa-right-left,
+.crafting-swap-status .fa-wand-magic-sparkles {
     color: var(--primary-color);
 }
 

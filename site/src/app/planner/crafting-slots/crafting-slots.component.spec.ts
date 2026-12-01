@@ -354,6 +354,53 @@ describe('CraftingSlotsComponent', () => {
       expect(filigreeRows()).toEqual(['Empty slot']);
     });
   });
+
+  describe('Auto fill', () => {
+    const chosen = (gearSlot: string) => equipped.getSlotsSnapshot().get(gearSlot)!.crafting
+      .map(craft => craft.selected.getParamDescription());
+    const status = () => el().querySelector('.crafting-swap-status')!.textContent!.trim().replace(/\s+/g, ' ');
+    const click = (selector: string) => {
+      el().querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+    };
+
+    it('fills the empty slots with what the goals need, as one edit, and undoes it', async () => {
+      equipped.setImportantAffixes(['Strength', 'Dexterity']);
+      equipped.set(item('Helm', 'Helm', 'Sun Augment Slot', 'Blue Augment Slot'));
+      equipped.set(item('Belt', 'Belt', 'Red Augment Slot'));
+      await render();
+      const writes = vi.spyOn(equipped, '_updateRouterState');
+
+      click('.crafting-auto-fill');
+
+      // One Strength and one Dexterity: a third +1 Enhancement would add nothing, so that slot stays empty.
+      const filled = [...chosen('Helm'), ...chosen('Belt')];
+      expect(filled.filter(Boolean).map(name => name.split(' ').pop()).sort()).toEqual(['Gem', 'Stone']);
+      expect(filled.filter(name => !name).length).toBe(1);
+      expect(writes).toHaveBeenCalledTimes(1);
+      expect(status()).toContain('Filled 2 slots with what does most for your build goals. 1 left empty');
+
+      click('.crafting-fill-undo');
+
+      expect([...chosen('Helm'), ...chosen('Belt')]).toEqual(['', '', '']);
+      expect(status()).toBe('');
+    });
+
+    it('says so when nothing helps the goals, and is off with no empty slot', async () => {
+      equipped.set(item('Helm', 'Helm', 'Sun Augment Slot'));
+      await render();
+
+      click('.crafting-auto-fill');
+      expect(chosen('Helm')).toEqual(['']);
+      expect(status()).toContain('Nothing left to add');
+
+      const helm = item('Helm', 'Helm', 'Sun Augment Slot');
+      helm.crafting[0].selected = helm.crafting[0].options[1];
+      equipped.set(helm);
+      fixture.detectChanges();
+      expect(el().querySelector<HTMLButtonElement>('.crafting-auto-fill')!.disabled).toBe(true);
+    });
+  });
 });
 
 function item(gearSlot: string, name: string, ...systems: string[]): Item {

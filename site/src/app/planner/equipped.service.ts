@@ -39,7 +39,9 @@ import {
   valuesForAffixType
 } from '../affixes/build-totals';
 import { expandTrackedAffixNames } from '../affixes/tracked-affix-family';
-import { makeSuggestionScorer, SuggestionScorer, SuggestionScorerOptions, utilityWeightFactor } from './suggestion-scorer';
+import {
+  BuildCraft, makeSuggestionScorer, SuggestionScorer, SuggestionScorerOptions, utilityWeightFactor, withSuggestedCrafting
+} from './suggestion-scorer';
 import { combineBonusTypeValues, isSummedBonusType } from '../affixes/summed-bonus-types';
 import { plainGearText } from '../build/gear-text';
 
@@ -462,6 +464,65 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
     this._updateRouterState();
     this.equippedItemSubject.next({ slot: item.slot, itemName: item.name });
     done({ slot: item.slot, item: item.name });
+  }
+
+  /**
+   * Edits to several equipped items made as one: one URL write, so one step of undo. Each item must be
+   * the one already in its slot, edited (its crafting, say) - nothing here carries a replaced item's
+   * bonuses over, or checks the off hand, as set() does for a new item.
+   */
+  setEdited(items: ReadonlyArray<Item>) {
+    const edited = items.filter(item => this.getSlotValue(item.slot)?.name === item.name);
+    if (!edited.length) {
+      return;
+    }
+    this.beginDerivedStateBatch();
+    try {
+      edited.forEach(item => this._set(new Item(item)));
+    } finally {
+      this.endDerivedStateBatch();
+    }
+    this._updateRouterState();
+    edited.forEach(item => this.equippedItemSubject.next({ slot: item.slot, itemName: item.name }));
+  }
+
+  /**
+   * What the crafting slots view's Auto fill would put in the equipped gear's empty crafting slots:
+   * the suggestion scorer's own fill of the build, best gain for the build goals first.
+   */
+  planEmptyCrafting(): BuildCraft[] {
+    // A slot name no item is in, so the scorer counts every equipped item as the build.
+    return this.getSuggestionScorer('').buildCrafting();
+  }
+
+  /**
+   * Fills the equipped gear's empty crafting slots (planEmptyCrafting), as one edit. Returns the
+   * items as they were, for an undo, and how many slots were filled.
+   */
+  fillEmptyCrafting(): { before: Item[]; filled: number } {
+    const bySlot = new Map<string, BuildCraft[]>();
+    for (const craft of this.planEmptyCrafting()) {
+      bySlot.set(craft.slot, [...(bySlot.get(craft.slot) ?? []), craft]);
+    }
+    const before: Item[] = [];
+    const after: Item[] = [];
+    let filled = 0;
+    for (const [slot, crafts] of bySlot) {
+      const item = this.getSlotValue(slot);
+      if (!item) {
+        continue;
+      }
+      const copy = withSuggestedCrafting(item, crafts);
+      const changed = crafts.filter(({ index }) =>
+        copy.crafting?.[index]?.getSelectedParamDescription() !== item.crafting?.[index]?.getSelectedParamDescription()).length;
+      if (changed) {
+        before.push(new Item(item));
+        after.push(copy);
+        filled += changed;
+      }
+    }
+    this.setEdited(after);
+    return { before, filled };
   }
 
   /** Sets the bonus of `kind` on the item equipped in `slot`, or removes it. */

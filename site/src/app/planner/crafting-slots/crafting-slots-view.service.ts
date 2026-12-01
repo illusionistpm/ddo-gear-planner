@@ -7,8 +7,8 @@ import { AnalyticsService } from '../../shared/analytics.service';
 import { EquippedService } from '../equipped.service';
 import { FragmentViewService } from '../fragment-view';
 
-/** What opened the crafting slots view: the Equipment panel's switch, or a URL saying it's open. */
-export type CraftingSlotsEntryPoint = 'switch' | 'url';
+/** What opened the crafting slots view: the Equipment panel's switch, the gear-complete hint, or a URL saying it's open. */
+export type CraftingSlotsEntryPoint = 'switch' | 'hint' | 'url';
 
 /**
  * Whether the Equipment panel shows every crafting slot on the equipped gear,

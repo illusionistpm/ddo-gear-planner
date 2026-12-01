@@ -299,12 +299,21 @@ export interface SuggestedCraft {
   system: string;
 }
 
+/** A crafting option for an empty crafting slot of an item the build already wears. */
+export interface BuildCraft extends SuggestedCraft {
+  /** The gear slot the item is in. */
+  slot: string;
+}
+
 /**
  * Scores a candidate (see makeSuggestionScorer). `suggestedCrafting` says what it would put in the
  * candidate's empty crafting slots - the options the score counts - so the drawer can show them.
+ * `buildCrafting` says what the scorer filled the rest of the build's empty crafting slots with before
+ * scoring: the crafting slots view's Auto fill. Made for a slot no item is in, that's the whole build.
  */
 export type SuggestionScorer = ((item: Item) => number) & {
   suggestedCrafting(item: Item): SuggestedCraft[];
+  buildCrafting(): BuildCraft[];
 };
 
 /** How many of each crafting list's options to try per candidate, best first against the build. */
@@ -322,7 +331,7 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
   const diceCredit = weaponDiceCredit(gearDB);
   const weaponCredit = weaponFactor && weaponBuild ? (item: Item) => diceCredit(item) * weaponFactor : () => 0;
   if (!needs.length) {
-    return Object.assign((item: Item) => weaponCredit(item), { suggestedCrafting: () => [] });
+    return Object.assign((item: Item) => weaponCredit(item), { suggestedCrafting: () => [], buildCrafting: () => [] });
   }
   const byAffix = new Map<string, number[]>();
   needs.forEach((need, i) => byAffix.set(need.affix, [...(byAffix.get(need.affix) ?? []), i]));
@@ -404,6 +413,12 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
       choiceCache.set(key, choices);
     }
     return choices;
+  };
+
+  /** A slot the player has given a colour (or crafting system) but nothing in yet keeps it. */
+  const choicesWithinSystem = (craftable: Craftable): Choice[] => {
+    const system = craftable.selectedCraftingSystemName;
+    return system ? choicesFor(craftable).filter(choice => !choice.system || choice.system === system) : choicesFor(craftable);
   };
 
   const otherSetNames = others.flatMap(([, item]) => item.getSets() ?? []);
@@ -498,13 +513,17 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
       .map(entry => ({ ...entry, choices: choicesOf(entry.craftable) }));
   };
   /** Fills the empty crafting slots of `items` (their craftables), returning the values reached. */
-  const fill = (start: number[], items: ReadonlyArray<ReadonlyArray<Craftable>>): number[] => {
+  const fill = (start: number[], items: ReadonlyArray<ReadonlyArray<Craftable>>,
+                picked?: (entry: Pending, choice: Choice) => void): number[] => {
     const values = start.slice();
-    fillGreedily(values, items.flatMap(craftables => pendingOf(craftables, choicesFor)), []);
+    fillGreedily(values, items.flatMap(craftables => pendingOf(craftables, choicesWithinSystem)), [], picked);
     return values;
   };
 
-  const filledBase = fill(baseValues, others.map(([, item]) => item.crafting ?? []));
+  const craftableSlots = new Map(others.flatMap(([s, item]) => (item.crafting ?? []).map(craftable => [craftable, s] as const)));
+  const buildPicks: BuildCraft[] = [];
+  const filledBase = fill(baseValues, others.map(([, item]) => item.crafting ?? []), (entry, choice) =>
+    buildPicks.push({ slot: craftableSlots.get(entry.craftable) ?? '', index: entry.index, option: choice.option, system: choice.system }));
   const hasArtifact = others.some(([, item]) => item.artifact);
   const stand = hasArtifact ? null : plannedArtifactCraftables(gearDB);
   let artifactBase = filledBase;
@@ -638,7 +657,7 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
     }
     return total;
   };
-  return Object.assign(score, { suggestedCrafting: (item: Item) => evaluate(item).crafts });
+  return Object.assign(score, { suggestedCrafting: (item: Item) => evaluate(item).crafts, buildCrafting: () => buildPicks.slice() });
 }
 
 function trackedNeeds(inputs: SuggestionScorerInputs): Need[] {

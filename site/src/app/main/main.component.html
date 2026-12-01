@@ -43,7 +43,7 @@
           with their hosts in the bar, whose triggers the menu rows stand in
           for - so closing the menu doesn't take an open popover with it.
         -->
-        <app-build-actions #buildActions>
+        <app-build-actions #buildActions (menuOpened)="onBuildMenuOpened($event)">
             <app-support-link barUtility #support [collapseTriggerOnPhone]="true" (opened)="credits.close()"></app-support-link>
             <app-credits barUtility #credits [hideTrigger]="true" (opened)="support.close()"></app-credits>
 
@@ -175,19 +175,50 @@
                 <button type="button" class="onboarding-action-button" (click)="dismissWrapUp()">Got it</button>
             </div>
         </section>
-    } @else if (gearCompleteHintShown && !shoppingListOpen) {
-        <!-- Once, when the player's gear first fills the build: the list has something to say now. -->
-        <section class="planner-onboarding-hint planner-wrap-up planner-gear-complete instruction-callout-panel" aria-label="Every slot filled">
+    } @else if (gearCompleteHint && !shoppingListOpen) {
+        <!-- When the player's gear first fills the build: what's left to do with it, best first
+             (GearCompleteHintService). It steps aside while the augments are being filled, and
+             comes back with the rest. The first step left is the primary button. -->
+        @let steps = gearCompleteHint.steps;
+        <section class="planner-onboarding-hint planner-wrap-up planner-gear-complete instruction-callout-panel"
+            [attr.aria-label]="gearCompleteHint.progressed ? 'Next up' : 'Every slot filled'">
             <div>
-                <div class="planner-wrap-up-label">Every slot filled</div>
-                <h2>Ready to farm it?</h2>
+                <div class="planner-wrap-up-label">{{gearCompleteHint.progressed ? 'Next up' : 'Every slot filled'}}</div>
+                <h2>{{gearCompleteHint.progressed ? 'Take it from here' : 'Finish it off'}}</h2>
                 <ul class="planner-wrap-up-tips">
-                    <li>The <strong>Shopping list</strong> gathers everything this build needs and where it drops, so you can plan your route.</li>
+                    @for (step of steps; track step) {
+                        @switch (step) {
+                            @case ('crafting') {
+                                <li class="planner-gear-complete-crafting-tip">Fill the augments still missing under <strong>Crafting slots</strong>: every slot on your gear in one list, and <strong>Auto fill</strong> puts in what does most for your goals.</li>
+                            }
+                            @case ('share') {
+                                <li class="planner-gear-complete-share-tip"><strong>Share</strong> it: copy the gear into DDOBuilder, or the build as text and a link to post on the forums.</li>
+                            }
+                            @case ('shopping') {
+                                <li class="planner-gear-complete-shopping-tip">The <strong>Shopping list</strong> gathers everything this build needs and where it drops, so you can plan your route.</li>
+                            }
+                        }
+                    }
                 </ul>
             </div>
             <div class="planner-onboarding-actions">
                 <button type="button" class="planner-wrap-up-secondary planner-gear-complete-dismiss" (click)="dismissGearCompleteHint()">Not now</button>
-                <button type="button" class="onboarding-action-button planner-gear-complete-open" (click)="gearCompleteOpenShoppingList()">Open shopping list</button>
+                @for (step of steps; track step; let first = $first) {
+                    @switch (step) {
+                        @case ('crafting') {
+                            <button type="button" class="planner-gear-complete-crafting" [class.onboarding-action-button]="first"
+                                [class.planner-wrap-up-secondary]="!first" (click)="gearCompleteOpenCraftingSlots()">Fill augments</button>
+                        }
+                        @case ('share') {
+                            <button type="button" class="planner-gear-complete-share" [class.onboarding-action-button]="first"
+                                [class.planner-wrap-up-secondary]="!first" (click)="gearCompleteOpenShare()">Share</button>
+                        }
+                        @case ('shopping') {
+                            <button type="button" class="planner-gear-complete-open" [class.onboarding-action-button]="first"
+                                [class.planner-wrap-up-secondary]="!first" (click)="gearCompleteOpenShoppingList()">Open shopping list</button>
+                        }
+                    }
+                }
             </div>
         </section>
     }

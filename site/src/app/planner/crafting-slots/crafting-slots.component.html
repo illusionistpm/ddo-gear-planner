@@ -16,12 +16,19 @@
         }
       </div>
     }
-    <button type="button" class="crafting-only-empty" [class.active]="onlyEmpty" [attr.aria-pressed]="onlyEmpty"
-      [disabled]="!hasEmptySlots && !onlyEmpty" (click)="setOnlyEmpty(!onlyEmpty)">Only empty slots</button>
+    <span class="crafting-bar-actions">
+      <button type="button" class="crafting-only-empty" [class.active]="onlyEmpty" [attr.aria-pressed]="onlyEmpty"
+        [disabled]="!hasEmptySlots && !onlyEmpty" (click)="setOnlyEmpty(!onlyEmpty)">Only empty slots</button>
+      <button type="button" class="crafting-auto-fill" [disabled]="!hasEmptyCraftingSlots"
+        title="Put what does most for your build goals in every empty slot" (click)="autoFill()">
+        <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span>
+        Auto fill
+      </button>
+    </span>
   </div>
 
   <!-- Always there, so a screen reader hears what goes into it. -->
-  <div class="crafting-swap-status" role="status" [class.active]="swapSource || lastSwap">
+  <div class="crafting-swap-status" role="status" [class.active]="swapSource || lastSwap || lastFill || fillMessage">
     @if (swapSource; as source) {
       <span class="fas fa-right-left" aria-hidden="true"></span>
       <span class="crafting-swap-message">
@@ -35,6 +42,12 @@
     } @else if (lastSwap) {
       <span class="crafting-swap-message">{{lastSwap.message}}</span>
       <button type="button" class="crafting-swap-action" (click)="undoSwap()">Undo</button>
+    } @else if (lastFill) {
+      <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span>
+      <span class="crafting-swap-message">{{lastFill.message}}</span>
+      <button type="button" class="crafting-swap-action crafting-fill-undo" (click)="undoFill()">Undo</button>
+    } @else if (fillMessage) {
+      <span class="crafting-swap-message">{{fillMessage}}</span>
     }
   </div>
 

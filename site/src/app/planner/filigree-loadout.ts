@@ -1,6 +1,6 @@
 import type { Affix } from '../affixes/affix';
 import type { AffixService } from '../affixes/affix.service';
-import { getMaxFiligreeSlots } from '../affixes/filigree-affix';
+import { FILIGREE_TRACKING_MIN_LEVEL, getMaxFiligreeSlots } from '../affixes/filigree-affix';
 import {
   countFiligreeSetPieces, CountedFiligree, countHostFiligree, FILIGREE_HOSTS, FiligreeHost, FiligreeLoadout,
   MAX_ARTIFACT_FILIGREE_SLOTS, MAX_WEAPON_FILIGREE_SLOTS
@@ -92,4 +92,12 @@ export function filigreeContributionsFor(contributions: ReadonlyArray<FiligreeCo
     bonusType?: string): FiligreeContribution[] {
   return contributions.filter(entry => entry.affix.name === affixName
     && (bonusType === undefined || entry.affix.type === bonusType));
+}
+
+/**
+ * Whether a host's filigree shows at all: the item holds some, and either the level range reaches
+ * filigree or some is already slotted.
+ */
+export function isFiligreeHostShown(capacity: number, slotted: number, maxLevel: number): boolean {
+  return capacity > 0 && (maxLevel >= FILIGREE_TRACKING_MIN_LEVEL || slotted > 0);
 }

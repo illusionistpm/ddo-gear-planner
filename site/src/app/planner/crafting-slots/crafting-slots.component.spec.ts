@@ -7,12 +7,18 @@ import { CraftingSlotControlComponent } from '../../crafting-slot-control/crafti
 import { Craftable } from '../../gear/craftable';
 import { CraftableOption } from '../../gear/craftable-option';
 import { Item } from '../../gear/item';
+import { MAX_FILIGREE_SLOTS_AFFIX } from '../../affixes/filigree-affix';
 import { UserItemLocationTooltipPipe } from '../../shared/user-item-location-tooltip.pipe';
 import { TapTooltipComponent, TapTooltipPanelComponent } from '../../tap-tooltip/tap-tooltip.component';
 import { AffixNameComponent } from '../../affix-name/affix-name.component';
 import { AffixDetailsComponent } from '../../affix-details/affix-details.component';
 import { SlotIconComponent } from '../../slot-icon/slot-icon.component';
+import { FiligreeSlotsComponent } from '../../filigree-slots/filigree-slots.component';
+import { GearDbService } from '../../gear/gear-db.service';
+import { SuggestionDrawerService } from '../../suggestion-drawer/suggestion-drawer.service';
 import { EquippedService } from '../equipped.service';
+import { FiligreeLoadoutService } from '../filigree-loadout.service';
+import { FiltersService } from '../filters.service';
 import { CraftingSlotsComponent } from './crafting-slots.component';
 
 describe('CraftingSlotsComponent', () => {
@@ -22,7 +28,7 @@ describe('CraftingSlotsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [
-        CraftingSlotsComponent, CraftingSlotControlComponent, CraftingOptionPickerComponent,
+        CraftingSlotsComponent, CraftingSlotControlComponent, CraftingOptionPickerComponent, FiligreeSlotsComponent,
         UserItemLocationTooltipPipe
       ],
       imports: [FormsModule, NgbModule, SlotIconComponent, TapTooltipComponent, TapTooltipPanelComponent, AffixNameComponent, AffixDetailsComponent]
@@ -233,6 +239,89 @@ describe('CraftingSlotsComponent', () => {
       expect(row('Purple Augment Slot').querySelector('.crafting-swap-here')).toBeTruthy();
     });
   });
+
+  describe('filigree', () => {
+    let filigree: FiligreeLoadoutService;
+
+    beforeEach(() => {
+      filigree = TestBed.inject(FiligreeLoadoutService);
+      // After GearDbService exists, which resets the range.
+      TestBed.inject(GearDbService);
+      TestBed.inject(FiltersService).setLevelRange(1, 34);
+    });
+
+    const click = (button: Element | null) => {
+      (button as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+    const filigreeGroup = () => group('Filigree');
+    const filigreeRows = () => Array.from(filigreeGroup().querySelectorAll('.filigree-slot-row'))
+      .map(row => row.querySelector('.filigree-slot-name, .filigree-slot-empty')!.textContent!.trim());
+
+    it('shows the weapon filigree slots, even with no crafting slots on the gear, and counts the empty ones', async () => {
+      equipped.set(weapon());
+      filigree.set('weapon', 0, { name: 'Celerity: Dexterity', rare: false });
+      await render();
+
+      expect(el().querySelector('.crafting-slots-none')).toBeNull();
+      expect(chips()).toEqual(['Filigree: 9 empty']);
+      expect(text('.crafting-filigree-host-title')).toEqual(['Sentient weapon filigree']);
+      expect(text('.crafting-filigree-host-item')).toEqual(['Test Longsword']);
+      expect(text('.crafting-filigree-host-count')).toEqual(['1/10']);
+      // Always expanded: no toggle of the card's own.
+      expect(filigreeGroup().querySelector('.filigree-slots-toggle')).toBeNull();
+      expect(filigreeRows()).toEqual(['Celerity: Dexterity', 'Empty slot']);
+    });
+
+    it('comes after the crafting groups', async () => {
+      equipped.set(weapon('Sun Augment Slot'));
+      await render();
+
+      expect(text('.crafting-group-name')).toEqual(['Sun Augment Slot', 'Filigree']);
+      expect(chips()).toEqual(['Sun: 1 empty', 'Filigree: 10 empty']);
+    });
+
+    it('leaves filigree out below level 20 while none is slotted', async () => {
+      equipped.set(weapon());
+      TestBed.inject(FiltersService).setLevelRange(1, 19);
+      await render();
+
+      expect(el().querySelector('.crafting-slots-none')).toBeTruthy();
+    });
+
+    it('shows each set\'s progress over both hosts, and opens the set from it', async () => {
+      equipped.set(weapon());
+      equipped.set(artifact(3));
+      filigree.set('weapon', 0, { name: 'Celerity: Dexterity', rare: false });
+      filigree.set('artifact', 0, { name: 'Celerity: Reflex', rare: false });
+      await render();
+
+      expect(text('.crafting-filigree-host-title')).toEqual(['Sentient weapon filigree', 'Minor artifact filigree']);
+      // Two of Celerity counted together reach its first tier; the third adds Permanent Haste.
+      expect(text('.filigree-set-progress-name')).toEqual(['Celerity']);
+      expect(text('.filigree-set-progress-pieces')).toEqual(['2 slotted']);
+      expect(text('.filigree-set-progress-next')).toEqual(['1 more for Permanent Haste']);
+      // Nine left in the weapon, two in the artifact.
+      expect(chips()).toEqual(['Filigree: 11 empty']);
+
+      const drawer = TestBed.inject(SuggestionDrawerService);
+      click(filigreeGroup().querySelector('.filigree-set-progress-button'));
+      expect(drawer.currentState).toEqual({ kind: 'filigreeSet', setName: 'Celerity' });
+    });
+
+    it('shows only the empty slot, and leaves out a full host, with only empty slots on', async () => {
+      equipped.set(weapon());
+      equipped.set(artifact(1));
+      filigree.set('weapon', 0, { name: 'Celerity: Dexterity', rare: false });
+      filigree.set('artifact', 0, { name: 'Celerity: Reflex', rare: false });
+      await render();
+
+      click(el().querySelector('.crafting-only-empty'));
+
+      expect(text('.crafting-filigree-host-title')).toEqual(['Sentient weapon filigree']);
+      expect(filigreeRows()).toEqual(['Empty slot']);
+    });
+  });
 });
 
 function item(gearSlot: string, name: string, ...systems: string[]): Item {
@@ -263,4 +352,15 @@ function ownOptions(system: string): CraftableOption[] {
     sharedOptions.set(system, options);
   }
   return options;
+}
+
+function weapon(...systems: string[]): Item {
+  return item('Weapon', 'Test Longsword', ...systems);
+}
+
+function artifact(slots: number): Item {
+  return new Item({
+    name: 'Test Artifact', slot: 'Trinket', type: 'Trinkets', ml: 30, crafting: [], quests: [], artifact: true,
+    affixes: [{ name: MAX_FILIGREE_SLOTS_AFFIX, type: 'Untyped', value: slots }],
+  });
 }

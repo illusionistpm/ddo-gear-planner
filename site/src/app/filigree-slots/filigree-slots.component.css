@@ -8,6 +8,13 @@
     padding-top: var(--space-4);
 }
 
+/* In the crafting view: the rows sit straight under the host's heading. */
+.filigree-slots.is-embedded {
+    margin-top: 0;
+    border-top: 0;
+    padding: var(--space-4) var(--space-8);
+}
+
 .filigree-slots-toggle {
     display: flex;
     gap: var(--space-4);

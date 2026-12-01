@@ -4,9 +4,9 @@ import { Subscription, merge } from 'rxjs';
 
 import { EquippedService } from '../planner/equipped.service';
 import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
+import { isFiligreeHostShown } from '../planner/filigree-loadout';
 import { FiligreeDbService } from '../gear/filigree-db.service';
 import { CountedFiligree, FILIGREE_HOST_TEXT, FiligreeChoice, FiligreeHost } from '../gear/filigree';
-import { FILIGREE_TRACKING_MIN_LEVEL } from '../affixes/filigree-affix';
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
 import { describeFiligreeAffixes } from '../gear/filigree-text';
@@ -29,6 +29,9 @@ const expandedHosts = new Set<FiligreeHost>();
  * Collapsed by default to one line with a count, as ten rows would swamp the card. Expanded, it
  * lists the filigrees and one empty slot after them while the item has room; removing one slides
  * the rest up. Each slot opens the picker in a popup, as an augment slot does; it is loaded on first use.
+ *
+ * `embedded`, in the crafting slots view, drops the collapsible header: the rows are always out,
+ * under a heading the view gives them.
  */
 @Component({
   selector: 'app-filigree-slots',
@@ -38,6 +41,10 @@ const expandedHosts = new Set<FiligreeHost>();
 })
 export class FiligreeSlotsComponent implements OnInit, OnDestroy {
   @Input() host: FiligreeHost = 'weapon';
+  /** Always expanded, with no header of its own. */
+  @Input() embedded = false;
+  /** Only the empty slot, as the crafting view's "Only empty slots" shows. */
+  @Input() onlyEmpty = false;
 
   visible = false;
   expanded = false;
@@ -67,7 +74,7 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit() {
-    this.expanded = expandedHosts.has(this.host);
+    this.expanded = this.embedded || expandedHosts.has(this.host);
     this.subscription = merge(
       this.filigree.getLoadoutObservable(),
       this.equipped.getVisibleSetBonusesObservable(),
@@ -77,6 +84,10 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subscription?.unsubscribe();
+  }
+
+  get visibleRows(): FiligreeSlotRow[] {
+    return this.onlyEmpty ? this.rows.filter(row => !row.choice) : this.rows;
   }
 
   get title(): string {
@@ -159,11 +170,9 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
   }
 
   private refresh() {
-    const hasChoices = this.filigree.getLoadout()[this.host].length > 0;
     this.capacity = this.filigree.getCapacity(this.host);
     // Below level 20 there's no filigree to slot; one already slotted still shows.
-    const inRange = this.gearDb.getMaxLevelFilter() >= FILIGREE_TRACKING_MIN_LEVEL;
-    this.visible = this.capacity > 0 && (inRange || hasChoices);
+    this.visible = isFiligreeHostShown(this.capacity, this.filigree.getLoadout()[this.host].length, this.gearDb.getMaxLevelFilter());
 
     const shown = this.filigree.getShown(this.host);
     const counted = new Map<number, CountedFiligree>(this.filigree.getCounted()

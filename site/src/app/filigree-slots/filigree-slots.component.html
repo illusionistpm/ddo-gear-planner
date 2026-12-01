@@ -1,14 +1,16 @@
 @if (visible) {
-  <div class="filigree-slots">
-    <button type="button" class="filigree-slots-toggle" [attr.aria-expanded]="expanded" [title]="title" (click)="toggleExpanded()">
-      <span class="filigree-slots-expander" [class.expanded]="expanded" aria-hidden="true">&#8250;</span>
-      <app-slot-icon icon="cut-diamond"></app-slot-icon>
-      <span class="filigree-slots-label">Filigree</span>
-      <span class="filigree-slots-count">{{filledCount}}/{{capacity}}</span>
-    </button>
+  <div class="filigree-slots" [class.is-embedded]="embedded">
+    @if (!embedded) {
+      <button type="button" class="filigree-slots-toggle" [attr.aria-expanded]="expanded" [title]="title" (click)="toggleExpanded()">
+        <span class="filigree-slots-expander" [class.expanded]="expanded" aria-hidden="true">&#8250;</span>
+        <app-slot-icon icon="cut-diamond"></app-slot-icon>
+        <span class="filigree-slots-label">Filigree</span>
+        <span class="filigree-slots-count">{{filledCount}}/{{capacity}}</span>
+      </button>
+    }
     @if (expanded) {
       <div class="filigree-slots-body">
-        @for (row of rows; track row.index) {
+        @for (row of visibleRows; track row.index) {
           <div class="filigree-slot-row" [class.filigree-slot-duplicate]="row.duplicate">
             <!-- A popup like the augment picker's: in <body>, closed by a click outside it or Escape. -->
             <div ngbDropdown #slotDropdown="ngbDropdown" class="filigree-slot-dropdown" container="body"

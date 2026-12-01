@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { EquippedService } from '../planner/equipped.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { FiltersService } from '../planner/filters.service';
+import { RawItem } from '../gear/game-data-types';
+import itemsList from '@data/items.json';
 import { TrackedAffixDerivationService } from './tracked-affix-derivation.service';
 
 // Which bonus types a tracked affix shows, and with what values, against the
@@ -51,11 +53,19 @@ describe('TrackedAffixDerivationService', () => {
     });
   });
 
-  // The raid filter hides the Legendary Alchemical crafting, whose source is a raid, along
-  // with the raid items. An equipped Legendary Alchemical item's own crafting is still in play.
-  describe('with raid items hidden', () => {
+  // A filter that hides the Alchemical items, or (the raid filter) the Legendary ones' crafting,
+  // whose source is a raid, takes Alchemical bonuses out of what gear in the filters can give.
+  // An equipped Legendary Alchemical item's own crafting is still in play.
+  const alchemicalTypes = new Set((itemsList as RawItem[])
+    .filter(item => item.crafting?.some(system => system.includes('Alchemical')))
+    .map(item => item.type ?? ''));
+  const hidingFilters: Array<[string, (filters: FiltersService) => void]> = [
+    ['raid items', filters => filters.setShowRaidItems(false)],
+    ['the Alchemical item types', filters => filters.setHiddenTypes(new Set(alchemicalTypes))],
+  ];
+  describe.each(hidingFilters)('with %s hidden', (_, hide) => {
     beforeEach(() => {
-      TestBed.inject(FiltersService).setShowRaidItems(false);
+      hide(TestBed.inject(FiltersService));
     });
 
     it('offers no Alchemical Dexterity while no equipped item can have it', () => {

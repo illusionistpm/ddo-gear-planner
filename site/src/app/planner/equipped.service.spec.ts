@@ -13,6 +13,7 @@ import { CraftableOption } from '../gear/craftable-option';
 import { Craftable } from '../gear/craftable';
 import { ItemBonusService } from '../gear/item-bonus.service';
 import { ItemBonusSettingsService } from './item-bonus-settings.service';
+import { GearDbService } from '../gear/gear-db.service';
 
 function makeParamsAdapter(record: Record<string, unknown>) {
   return {
@@ -259,6 +260,26 @@ describe('EquippedService', () => {
     expect(description).toContain('Offhand: Test Shield');
     expect(description).toContain('Weapon: empty');
     expect(description).not.toContain('undefined');
+  });
+
+  it('describes every slot, crafting slots and their choices included, in the shared plain text', () => {
+    // Pins "Copy text only" / "Copy text + link" byte for byte, empty and
+    // unchosen crafting slots included, so the text can't drift when its walk
+    // over the gear is shared with other exports.
+    const service: EquippedService = TestBed.inject(EquippedService);
+    const gearDb = TestBed.inject(GearDbService);
+    const necklace = gearDb.findGearBySlot('Necklace', 'Key of Rhukaan Draal')!;
+    expect(necklace.getCraftingByName('Blue Augment Slot')!.selectByParamDescription('Diamond of Constitution +14')).toBe(true);
+    service.set(necklace);
+    service.set(gearDb.findGearBySlot('Cloak', 'Sailcloth Cloak')!);
+
+    expect(service.getGearDescription()).toBe(
+      'Weapon: empty\nOffhand: empty\nArmor: empty\nBelt: empty\nBoots: empty\nBracers: empty\n'
+      + 'Cloak: Sailcloth Cloak\n - Blue Augment Slot: \n'
+      + 'Gloves: empty\nGoggles: empty\nHelm: empty\n'
+      + 'Necklace: Key of Rhukaan Draal\n - Green Augment Slot: \n - Yellow Augment Slot: \n'
+      + ' - Blue Augment Slot: Diamond of Constitution +14\n'
+      + 'Ring1: empty\nRing2: empty\nTrinket: empty\nQuiver: empty\n');
   });
 
   it('keeps rune arms equipped with crossbows and filters offhand choices to rune arms', () => {

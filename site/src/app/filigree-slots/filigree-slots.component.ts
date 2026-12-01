@@ -51,6 +51,8 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
   rows: FiligreeSlotRow[] = [];
   capacity = 0;
   filledCount = 0;
+  /** "Slots 5-10 not unlocked yet", when the player has said the item isn't fully upgraded; else ''. */
+  lockedText = '';
 
   pickerIndex: number | null = null;
   pickerComponent: Type<unknown> | null = null;
@@ -62,6 +64,7 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     index: number;
     current: FiligreeChoice | null;
     pick: (choice: FiligreeChoice | null) => void;
+    lockRest: (() => void) | null;
   };
 
   constructor(
@@ -149,6 +152,8 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
       index,
       current: row.choice,
       pick: (choice: FiligreeChoice | null) => this.choose(index, choice),
+      // Only the empty slot after the last filigree can close the rest.
+      lockRest: row.choice ? null : () => this.lockFrom(index),
     };
     return this.cachedPickerInputs;
   }
@@ -169,10 +174,26 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     this.choose(row.index, null);
   }
 
+  /** The item has only `unlocked` slots open so far. */
+  lockFrom(unlocked: number) {
+    this.filigree.setUnlocked(this.host, unlocked);
+    this.analytics.track('lock_filigree_slots', { host: this.host, unlocked });
+    this.closePicker();
+  }
+
+  /** Opens every slot the item holds again. */
+  unlock() {
+    this.filigree.setUnlocked(this.host, null);
+    this.analytics.track('unlock_filigree_slots', { host: this.host });
+  }
+
   private refresh() {
     this.capacity = this.filigree.getCapacity(this.host);
-    // Below level 20 there's no filigree to slot; one already slotted still shows.
-    this.visible = isFiligreeHostShown(this.capacity, this.filigree.getLoadout()[this.host].length, this.gearDb.getMaxLevelFilter());
+    const itemCapacity = this.filigree.getItemCapacity(this.host);
+    // Below level 20 there's no filigree to slot; one already slotted still shows. The item's own
+    // capacity decides, so a host with no slots unlocked yet still shows, to unlock them from.
+    this.visible = isFiligreeHostShown(itemCapacity, this.filigree.getLoadout()[this.host].length, this.gearDb.getMaxLevelFilter());
+    this.lockedText = lockedSlotsText(this.capacity, itemCapacity);
 
     const shown = this.filigree.getShown(this.host);
     const counted = new Map<number, CountedFiligree>(this.filigree.getCounted()
@@ -194,4 +215,14 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     }
     this.changeDetector.markForCheck();
   }
+}
+
+/** "Slots 5-10 not unlocked yet", "Slot 10 not unlocked yet", or '' with every slot open. */
+export function lockedSlotsText(open: number, itemCapacity: number): string {
+  if (open >= itemCapacity) {
+    return '';
+  }
+  return open + 1 === itemCapacity
+    ? `Slot ${itemCapacity} not unlocked yet`
+    : `Slots ${open + 1}\u2013${itemCapacity} not unlocked yet`;
 }

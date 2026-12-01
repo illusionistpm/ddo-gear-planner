@@ -9,7 +9,7 @@ import {
 } from '../gear/filigree';
 import type { Item } from '../gear/item';
 import {
-  countLoadoutFiligree, filigreeCapacity, FiligreeContribution, filigreeContributionsFor, filigreeContributionsOf,
+  countLoadoutFiligree, filigreeCapacity, FiligreeContribution, filigreeContributionsFor, filigreeContributionsOf, filigreeItemCapacity,
   FiligreeHosts, filigreeSetPiecesOf, findFiligreeHosts
 } from './filigree-loadout';
 import { parseFiligreeLoadout, serializeFiligreeLoadout } from './filigree-params';
@@ -78,7 +78,37 @@ export class FiligreeLoadoutService {
 
   /** How many filigrees the host holds: 10 for any main-hand weapon, the artifact's Max Filigree Slots, 0 with none equipped. */
   getCapacity(host: FiligreeHost): number {
-    return filigreeCapacity(host, this.getHosts());
+    return filigreeCapacity(host, this.getHosts(), this.loadout);
+  }
+
+  /** How many slots the item holds once fully upgraded, whatever the player has unlocked. */
+  getItemCapacity(host: FiligreeHost): number {
+    return filigreeItemCapacity(host, this.getHosts());
+  }
+
+  /** The slots the player has said are unlocked in the host, or null for all the item holds. */
+  getUnlocked(host: FiligreeHost): number | null {
+    return this.loadout.unlocked?.[host] ?? null;
+  }
+
+  /**
+   * Says how many of the host's slots are unlocked, for an item not fully upgraded yet; null opens
+   * every slot the item holds again. Filigrees past the limit are kept, unshown, as for a smaller artifact.
+   */
+  setUnlocked(host: FiligreeHost, unlocked: number | null) {
+    const limits = { ...this.loadout.unlocked };
+    if (unlocked === null) {
+      delete limits[host];
+    } else {
+      limits[host] = Math.max(0, Math.floor(unlocked));
+    }
+    const loadout: FiligreeLoadout = { weapon: this.loadout.weapon, artifact: this.loadout.artifact };
+    if (Object.keys(limits).length) {
+      loadout.unlocked = limits;
+    }
+    this.loadout = loadout;
+    this.loadoutSubject.next(this.loadout);
+    this.editsSubject.next();
   }
 
   /**
@@ -128,7 +158,8 @@ export class FiligreeLoadoutService {
       return `Already in the ${text.noun}`;
     }
     if (this.getNextSlot(host) === null) {
-      return 'No room left';
+      // Full of what the player has unlocked, not of what the item holds.
+      return this.getCapacity(host) < this.getItemCapacity(host) ? 'No more slots unlocked' : 'No room left';
     }
     return '';
   }

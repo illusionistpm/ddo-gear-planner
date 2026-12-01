@@ -59,6 +59,28 @@ describe('FiligreeLoadoutService', () => {
     expect(service.append('artifact', { name: DEX, rare: false })).toBe(false);
   });
 
+  it('opens only the slots the player has unlocked, keeping filigrees past them, until unlocked again', () => {
+    slots.set('Weapon', weapon());
+    service.append('weapon', { name: DEX, rare: false });
+    service.append('weapon', { name: REFLEX, rare: false });
+    let edits = 0;
+    service.edits().subscribe(() => edits++);
+
+    service.setUnlocked('weapon', 1);
+    expect(edits).toBe(1);
+    expect(service.getCapacity('weapon')).toBe(1);
+    expect(service.getItemCapacity('weapon')).toBe(10);
+    expect(service.getShown('weapon')).toEqual([{ name: DEX, rare: false }]);
+    expect(service.getCounted().map(entry => entry.choice.name)).toEqual([DEX]);
+    expect(service.getAppendBlocker('weapon', REFLEX)).toBe('No more slots unlocked');
+    expect(service.serialize()).toBe('{"w":[["Celerity: Dexterity"],["Celerity: Reflex"]],"wu":1}');
+
+    service.setUnlocked('weapon', null);
+    expect(service.getUnlocked('weapon')).toBeNull();
+    expect(service.getShown('weapon').length).toBe(2);
+    expect(service.serialize()).toBe('{"w":[["Celerity: Dexterity"],["Celerity: Reflex"]]}');
+  });
+
   it('signals edits for the player\'s changes but not for a restored loadout', () => {
     slots.set('Weapon', weapon());
     let edits = 0;

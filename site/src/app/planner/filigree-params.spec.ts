@@ -37,6 +37,24 @@ describe('filigree params', () => {
     });
   });
 
+  it('keeps how many slots each host has unlocked, even with nothing slotted', () => {
+    const loadout = emptyFiligreeLoadout();
+    loadout.unlocked = { weapon: 0 };
+    expect(JSON.parse(serializeFiligreeLoadout(loadout)!)).toEqual({ wu: 0 });
+
+    loadout.weapon = [{ name: 'Celerity: Reflex', rare: false }];
+    loadout.unlocked = { weapon: 4, artifact: 2 };
+    expect(JSON.parse(serializeFiligreeLoadout(loadout)!)).toEqual({ w: [['Celerity: Reflex']], wu: 4, au: 2 });
+    expect(parseFiligreeLoadout(serializeFiligreeLoadout(loadout), known)).toEqual(loadout);
+  });
+
+  it('ignores an unlocked count that is not a slot count', () => {
+    const raw = JSON.stringify({ w: [['Celerity: Reflex']], wu: -1, au: 2.5 });
+
+    expect(parseFiligreeLoadout(raw, known)).toEqual({ weapon: [{ name: 'Celerity: Reflex', rare: false }], artifact: [] });
+    expect(parseFiligreeLoadout(JSON.stringify({ wu: 'x', au: 99 }), known)).toEqual(emptyFiligreeLoadout());
+  });
+
   it('reads nothing from a missing or unparseable param', () => {
     expect(parseFiligreeLoadout(null, known)).toEqual(emptyFiligreeLoadout());
     expect(parseFiligreeLoadout('{not json', known)).toEqual(emptyFiligreeLoadout());

@@ -5,7 +5,7 @@
         <span class="filigree-slots-expander" [class.expanded]="expanded" aria-hidden="true">&#8250;</span>
         <app-slot-icon icon="cut-diamond"></app-slot-icon>
         <span class="filigree-slots-label">Filigree</span>
-        <span class="filigree-slots-count">{{filledCount}}/{{capacity}}</span>
+        <span class="filigree-slots-count">{{filledCount}}/{{capacity}}@if (lockedText) {<span class="fas fa-lock filigree-slots-count-lock" aria-label="Some slots not unlocked yet"></span>}</span>
       </button>
     }
     @if (expanded) {
@@ -50,6 +50,13 @@
                 <span class="x-glyph" aria-hidden="true"></span>
               </button>
             }
+          </div>
+        }
+        @if (lockedText) {
+          <div class="filigree-slot-locked">
+            <span class="fas fa-lock" aria-hidden="true"></span>
+            <span class="filigree-slot-locked-text">{{lockedText}}</span>
+            <button type="button" class="btn btn-link btn-sm filigree-slot-unlock" (click)="unlock()">Unlock</button>
           </div>
         }
       </div>

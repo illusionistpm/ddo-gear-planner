@@ -120,6 +120,32 @@
     flex: none;
 }
 
+.filigree-slots-count-lock {
+    margin-left: var(--space-4);
+    font-size: 0.7rem;
+}
+
+/* The slots past what the player has unlocked, and a way to open them again. */
+.filigree-slot-locked {
+    display: flex;
+    gap: var(--space-8);
+    align-items: center;
+    padding: var(--space-4) var(--space-4) var(--space-4) 1.75rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-style: italic;
+}
+
+.filigree-slot-locked .fa-lock {
+    font-size: 0.7rem;
+}
+
+.filigree-slot-unlock {
+    padding: 0;
+    font-size: inherit;
+    font-style: normal;
+}
+
 .filigree-slots-loading {
     padding: var(--space-4) var(--space-8);
     color: var(--text-secondary);

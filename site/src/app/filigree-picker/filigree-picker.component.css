@@ -102,6 +102,11 @@
     font-style: italic;
 }
 
+.filigree-picker-lock .fa-lock {
+    color: var(--text-secondary);
+    margin-right: var(--space-4);
+}
+
 .filigree-picker-none {
     padding: var(--space-8);
     color: var(--text-secondary);

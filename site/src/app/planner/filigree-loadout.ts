@@ -43,8 +43,8 @@ export function findFiligreeHosts(slots: ReadonlyMap<string, Item | null>): Fili
   return { weapon: weapon ? { slot: 'Weapon', item: weapon } : null, artifact };
 }
 
-/** The most slots the host can open: 10 for any weapon, an artifact's Max Filigree Slots, 0 with none equipped. */
-export function filigreeCapacity(host: FiligreeHost, hosts: FiligreeHosts): number {
+/** The most slots the item can open: 10 for any weapon, an artifact's Max Filigree Slots, 0 with none equipped. */
+export function filigreeItemCapacity(host: FiligreeHost, hosts: FiligreeHosts): number {
   const held = hosts[host];
   if (!held) {
     return 0;
@@ -52,9 +52,16 @@ export function filigreeCapacity(host: FiligreeHost, hosts: FiligreeHosts): numb
   return host === 'weapon' ? MAX_WEAPON_FILIGREE_SLOTS : Math.min(getMaxFiligreeSlots(held.item), MAX_ARTIFACT_FILIGREE_SLOTS);
 }
 
-/** Every filigree that counts, both hosts: as many of each host's as it holds. */
+/** The slots open in the host: what the item holds, or fewer when the player has only unlocked so many. */
+export function filigreeCapacity(host: FiligreeHost, hosts: FiligreeHosts, loadout: FiligreeLoadout): number {
+  const itemCapacity = filigreeItemCapacity(host, hosts);
+  const unlocked = loadout.unlocked?.[host];
+  return unlocked === undefined ? itemCapacity : Math.min(itemCapacity, unlocked);
+}
+
+/** Every filigree that counts, both hosts: as many of each host's as it has open. */
 export function countLoadoutFiligree(loadout: FiligreeLoadout, hosts: FiligreeHosts): CountedFiligree[] {
-  return FILIGREE_HOSTS.flatMap(host => countHostFiligree(host, loadout[host], filigreeCapacity(host, hosts)));
+  return FILIGREE_HOSTS.flatMap(host => countHostFiligree(host, loadout[host], filigreeCapacity(host, hosts, loadout)));
 }
 
 /** Filigree set -> pieces, over counted filigrees. */

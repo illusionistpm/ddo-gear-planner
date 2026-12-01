@@ -3,15 +3,18 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 
+import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { AnalyticsService } from '../shared/analytics.service';
 import { AuthService } from '../shared/auth.service';
 import { Clipboard } from '../shared/clipboard';
 import { CurrentBuildState } from '../build/current-build.service';
 import { ddoBuilderGearText } from '../build/ddobuilder/ddobuilder-export';
 import { EquippedService } from '../planner/equipped.service';
+import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
+import { forumBuildText } from '../build/forum-export';
 import { ShareLinkResolverService, ShareLinkState } from '../build/share-link-resolver.service';
 
-export type ShareCopyKind = 'link' | 'text-link' | 'text' | 'ddobuilder';
+export type ShareCopyKind = 'link' | 'text-link' | 'text' | 'ddobuilder' | 'forum';
 
 const COPIED_CONFIRMATION_MS = 1500;
 // Long enough to read where to paste it.
@@ -52,7 +55,9 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
     private readonly equipped: EquippedService,
     private readonly analytics: AnalyticsService,
     private readonly auth: AuthService,
-    private readonly cdr: ChangeDetectorRef
+    private readonly cdr: ChangeDetectorRef,
+    private readonly affixPackages: AffixPackagesService,
+    private readonly filigree: FiligreeLoadoutService
   ) { }
 
   ngOnInit(): void {
@@ -112,6 +117,21 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
     }
     this.ddoBuilderNothingToCopy = false;
     this.finishShareCopy('ddobuilder', Clipboard.copy(text));
+  }
+
+  /** The build as BBCode for a post on the DDO forums (forumBuildText), with its share link. */
+  copyForForums(): void {
+    this.performShareCopy('forum', url => {
+      const { packages, others } = this.affixPackages.describeGoalsForSharing(this.equipped.getImportantAffixes());
+      return forumBuildText({
+        name: this.buildState.name,
+        goalPackages: packages,
+        otherGoals: others,
+        slots: this.equipped.getSlotsSnapshot(),
+        filigree: { weapon: this.filigree.getShown('weapon'), artifact: this.filigree.getShown('artifact') },
+        url
+      });
+    });
   }
 
   private performShareCopy(kind: ShareCopyKind, buildClipboardText: (url: string) => string): void {

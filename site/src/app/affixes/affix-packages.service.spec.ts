@@ -51,6 +51,60 @@ describe('AffixPackagesService', () => {
     });
   });
 
+  describe('describeGoalsForSharing', () => {
+    it('names a package with up to three goals taken out, with what is missing, and lists the rest singly', () => {
+      service.addPackage('Basic');
+      service.addPackage('Melee');
+      equipped.removeImportantAffix('Deathblock');
+      equipped.removeImportantAffix('Undying');
+      equipped.addImportantAffixes(['Strength']);
+
+      expect(service.describeGoalsForSharing(equipped.getImportantAffixes())).toEqual({
+        packages: [{ name: 'Basic', without: ['Deathblock', 'Undying'] }, { name: 'Melee', without: [] }],
+        others: ['Strength']
+      });
+    });
+
+    it('breaks a package with more than three goals taken out into its goals, a percent companion folded into its goal', () => {
+      service.addPackage('Basic');
+      for (const affix of ['Deathblock', 'Undying', 'Speed', 'Dodge']) {
+        equipped.removeImportantAffix(affix);
+      }
+
+      const { packages, others } = service.describeGoalsForSharing(equipped.getImportantAffixes());
+
+      expect(packages).toEqual([]);
+      expect(others).toContain('False Life');
+      expect(others).not.toContain('False Life (%)');
+      expect(others).toHaveLength(service.packages.get('Basic')!.length - 4);
+    });
+
+    it('lists a small package\'s goals singly when naming it and what is missing would be no shorter', () => {
+      // Fire has three goals: "Fire (without one)" is two entries, the same as its other two.
+      const rest = service.spellpowerPackages.get('Fire')!.slice(1);
+      equipped.addImportantAffixes(rest);
+
+      expect(service.describeGoalsForSharing(equipped.getImportantAffixes())).toEqual({ packages: [], others: rest });
+    });
+
+    it('leaves the goals bar\'s summary as it was: a package with a goal taken out is not named there', () => {
+      service.addPackage('Basic');
+      equipped.removeImportantAffix('Deathblock');
+
+      expect(service.summarize(equipped.getImportantAffixes()).packages).toEqual([]);
+    });
+  });
+
+  it('names the goals beyond the selected packages, the ones summarize counts', () => {
+    service.addPackage('Basic');
+    equipped.addImportantAffixes(['Strength', 'Stunning']);
+
+    expect(service.describeGoals(equipped.getImportantAffixes())).toEqual({
+      packages: ['Basic'],
+      others: ['Strength', 'Stunning']
+    });
+  });
+
   it('starts an empty build on the Basic package', () => {
     service.addDefaultPackage();
 

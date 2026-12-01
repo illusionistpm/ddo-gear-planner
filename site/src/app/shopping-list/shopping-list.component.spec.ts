@@ -461,12 +461,51 @@ describe('ShoppingListComponent', () => {
     expect(service.setFilter).toHaveBeenCalledWith('needed');
   });
 
-  it('says when there is nothing to get, and when everything is ticked off', () => {
+  it('says when there is nothing to get', () => {
     show({}, 'all', []);
     expect(el().querySelector('.shopping-list-empty')?.textContent).toContain('Nothing to get yet');
+    expect(el().querySelector('.shopping-list-complete')).toBeNull();
+  });
 
-    show(Object.fromEntries(entries.map(candidate => [candidate.key, 1 as const])), 'needed');
-    expect(el().querySelector('.shopping-list-empty')?.textContent).toContain('Everything is ticked off');
+  describe('once everything is ticked off', () => {
+    const allGot = () => Object.fromEntries(entries.map(candidate => [candidate.key, 1 as const]));
+
+    it('says the build is complete, in place of an empty list, and only then', () => {
+      const allButOne = allGot();
+      delete allButOne[ring2.key];
+      show(allButOne, 'needed');
+      expect(el().querySelector('.shopping-list-complete')).toBeNull();
+
+      show(allGot(), 'needed');
+      expect(el().querySelector('.shopping-list-complete')?.textContent).toContain('Build complete');
+      expect(el().querySelector('.shopping-list-empty')).toBeNull();
+
+      // Still there with every row shown, ticked.
+      show(allGot(), 'all');
+      expect(el().querySelector('.shopping-list-complete')).not.toBeNull();
+    });
+
+    it('offers the next build, and the way back to this one', () => {
+      const next = vi.fn();
+      const back = vi.fn();
+      fixture.componentInstance.startNextBuild.subscribe(next);
+      fixture.componentInstance.toPlanner.subscribe(back);
+      show(allGot());
+
+      el().querySelector<HTMLButtonElement>('.shopping-list-complete-next')!.click();
+      el().querySelector<HTMLButtonElement>('.shopping-list-complete-back')!.click();
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(back).toHaveBeenCalledTimes(1);
+    });
+
+    it('tracks the list being finished, once', () => {
+      const track = vi.spyOn(TestBed.inject(AnalyticsService), 'track').mockReturnValue(undefined);
+      show(allGot());
+      show(allGot(), 'needed');
+      expect(track.mock.calls.filter(([name]) => name === 'shopping_list_complete')).toEqual([
+        ['shopping_list_complete', { item_count: 5 }]
+      ]);
+    });
   });
 
   describe('arranging the route', () => {

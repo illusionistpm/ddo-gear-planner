@@ -1,10 +1,10 @@
-@if (!overview.groups.length) {
+@if (isEmpty) {
   <p class="crafting-slots-none">None of your equipped gear has crafting slots yet. Equip some, and its augment slots and upgrades show up here, grouped by type.</p>
 } @else {
   <div class="crafting-slots-bar">
-    @if (overview.summary.length) {
-      <div class="crafting-summary" role="group" aria-label="Augment slots by color">
-        @for (chip of overview.summary; track chip.groupName) {
+    @if (summaryChips.length) {
+      <div class="crafting-summary" role="group" aria-label="Slots by type">
+        @for (chip of summaryChips; track chip.groupName) {
           <button type="button" class="crafting-summary-chip" [class.has-empty]="chip.empty > 0"
             [attr.aria-label]="chip.label + (chip.empty ? ': ' + chip.empty + ' empty' : '')"
             (click)="jumpTo(chip)">
@@ -42,8 +42,8 @@
     @if (isShown(group)) {
       <section class="crafting-group" [id]="groupId(group.name)">
         <h3 class="crafting-group-heading">
-          <button type="button" class="crafting-group-header" [attr.aria-expanded]="!isCollapsed(group)"
-            [attr.aria-controls]="groupId(group.name) + '-rows'" (click)="toggle(group)">
+          <button type="button" class="crafting-group-header" [attr.aria-expanded]="!isCollapsed(group.name)"
+            [attr.aria-controls]="groupId(group.name) + '-rows'" (click)="toggle(group.name)">
             <span class="fas fa-chevron-down crafting-group-chevron" aria-hidden="true"></span>
             <span class="crafting-group-name">{{group.name}}</span>
             @if (group.empty) {
@@ -51,7 +51,7 @@
             }
           </button>
         </h3>
-        @if (!isCollapsed(group)) {
+        @if (!isCollapsed(group.name)) {
           <ul class="crafting-group-rows" [id]="groupId(group.name) + '-rows'">
             @for (row of visibleRows(group); track row.key) {
               <!-- The gear it's on is an icon, named on hover (or a tap, on touch), so a row is one line. -->
@@ -87,5 +87,59 @@
         }
       </section>
     }
+  }
+  @if (isFiligreeShown) {
+    <section class="crafting-group crafting-filigree" [id]="groupId(filigreeGroup)">
+      <h3 class="crafting-group-heading">
+        <button type="button" class="crafting-group-header" [attr.aria-expanded]="!isCollapsed(filigreeGroup)"
+          [attr.aria-controls]="groupId(filigreeGroup) + '-rows'" (click)="toggle(filigreeGroup)">
+          <span class="fas fa-chevron-down crafting-group-chevron" aria-hidden="true"></span>
+          <span class="crafting-group-name">{{filigreeGroup}}</span>
+          @if (filigreeOverview.empty) {
+            <span class="crafting-group-empty">{{filigreeOverview.empty}} empty</span>
+          }
+        </button>
+      </h3>
+      @if (!isCollapsed(filigreeGroup)) {
+        <div [id]="groupId(filigreeGroup) + '-rows'">
+          <!-- What the slots are building toward: sets count over both hosts, so they sit above both.
+               Each opens the set's bonuses and pieces in the drawer, as its card under the gear does. -->
+          @if (filigreeOverview.sets.length) {
+            <ul class="filigree-set-progress" aria-label="Filigree sets">
+              @for (set of filigreeOverview.sets; track set.name) {
+                <li>
+                  <button type="button" class="filigree-set-progress-button" (click)="openFiligreeSet(set.name)"
+                    [title]="'Bonuses and pieces of ' + set.name">
+                    <app-slot-icon icon="cut-diamond"></app-slot-icon>
+                    <span class="filigree-set-progress-name">{{set.name}}</span>
+                    <span class="filigree-set-progress-pieces">{{set.pieces}} slotted</span>
+                    <span class="filigree-set-progress-next">
+                      @if (set.nextThreshold !== null) {
+                        {{set.nextThreshold - set.pieces}} more for {{set.nextText || 'the next tier'}}
+                      } @else {
+                        Every tier reached
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @for (host of filigreeOverview.hosts; track host.host) {
+            @if (!onlyEmpty || host.empty) {
+              <div class="crafting-filigree-host">
+                <h4 class="crafting-filigree-host-heading">
+                  <span class="crafting-slot-icon"><app-slot-icon [slot]="host.gearSlot"></app-slot-icon></span>
+                  <span class="crafting-filigree-host-title">{{host.title}}</span>
+                  <span class="crafting-filigree-host-item">{{host.itemName}}</span>
+                  <span class="crafting-filigree-host-count">{{host.slotted}}/{{host.capacity}}</span>
+                </h4>
+                <app-filigree-slots [host]="host.host" [embedded]="true" [onlyEmpty]="onlyEmpty"></app-filigree-slots>
+              </div>
+            }
+          }
+        </div>
+      }
+    </section>
   }
 }

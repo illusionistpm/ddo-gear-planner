@@ -1,19 +1,23 @@
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChildren
 } from '@angular/core';
-import { combineLatest, Subscription } from 'rxjs';
+import { combineLatest, merge, Subscription, tap } from 'rxjs';
 
 import { CraftingSlotControlComponent } from '../../crafting-slot-control/crafting-slot-control.component';
 import { isAugmentSystemName } from '../../gear/augment-slots';
 import { CraftableOption } from '../../gear/craftable-option';
+import { GearDbService } from '../../gear/gear-db.service';
 import { Item } from '../../gear/item';
 import { slotLabel, slotNumber } from '../../gear/slot-display';
 import { AnalyticsService } from '../../shared/analytics.service';
-import { EquippedService } from '../equipped.service';
+import { SuggestionDrawerService } from '../../suggestion-drawer/suggestion-drawer.service';
+import { EquippedService, VisibleSetBonus } from '../equipped.service';
+import { FiligreeLoadoutService } from '../filigree-loadout.service';
 import {
   CraftingSlotGroup, CraftingSlotOverview, CraftingSlotRow, CraftingSlotSummary, deriveCraftingSlotOverview, isCraftingSlotEmpty
 } from './crafting-slot-groups';
 import { canStartCraftingSlotSwap, canSwapCraftingSlots, swapCraftingSlots } from './crafting-slot-swap';
+import { deriveFiligreeOverview, FILIGREE_GROUP, FiligreeOverview } from './filigree-overview';
 
 /** How long a swap's Undo stays on offer. */
 const UNDO_SWAP_MS = 10_000;
@@ -39,6 +43,10 @@ interface LastSwap {
  * canSwapCraftingSlots): tap its row's swap button, then "Swap here" on one of
  * the rows that light up - the same two taps with a mouse, a finger or the
  * keyboard. A short Undo follows, since a stray tap is easy on a phone.
+ *
+ * The weapon's and artifact's filigree come last, in a group of their own: both hosts' slots
+ * together, under the sets they're building toward, as sets count over both. A set opens its
+ * details in the drawer, as its card under the gear does.
  */
 @Component({
   selector: 'app-crafting-slots',
@@ -52,6 +60,11 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
 
   readonly slotNumber = slotNumber;
   overview: CraftingSlotOverview = { groups: [], summary: [] };
+  readonly filigreeGroup = FILIGREE_GROUP;
+  filigreeOverview: FiligreeOverview = { hosts: [], sets: [], empty: 0 };
+  /** The augment colours' chips, then Filigree's while a host holds filigree. */
+  summaryChips: CraftingSlotSummary[] = [];
+  private visibleSetBonuses: ReadonlyArray<VisibleSetBonus> = [];
   onlyEmpty = false;
   /** The row whose augment is being swapped, by key. */
   swapSourceKey: string | null = null;
@@ -60,20 +73,43 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
   private undoTimer?: ReturnType<typeof setTimeout>;
   private readonly collapsed = new Set<string>();
   private subscription?: Subscription;
+  private filigreeSubscription?: Subscription;
 
   constructor(
     private readonly equipped: EquippedService,
     private readonly changeDetector: ChangeDetectorRef,
     private readonly host: ElementRef<HTMLElement>,
-    private readonly analytics: AnalyticsService
+    private readonly analytics: AnalyticsService,
+    private readonly filigree: FiligreeLoadoutService,
+    private readonly gearDb: GearDbService,
+    private readonly drawer: SuggestionDrawerService
   ) {}
 
   ngOnInit(): void {
     this.subscription = combineLatest(Array.from(this.equipped.getSlots().values())).subscribe(() => this.rederive());
+    this.filigreeSubscription = merge(
+      this.equipped.getVisibleSetBonusesObservable().pipe(tap(sets => this.visibleSetBonuses = sets)),
+      this.filigree.getLoadoutObservable(),
+      this.gearDb.filters.getItemFilters()
+    ).subscribe(() => {
+      this.rederiveFiligree();
+      this.changeDetector.markForCheck();
+    });
+  }
+
+  private rederiveFiligree(): void {
+    this.filigreeOverview = deriveFiligreeOverview(this.filigree, this.gearDb.getMaxLevelFilter(), this.visibleSetBonuses);
+    const { hosts, empty } = this.filigreeOverview;
+    this.summaryChips = hosts.length
+      ? [...this.overview.summary,
+        { label: FILIGREE_GROUP, groupName: FILIGREE_GROUP, total: hosts.reduce((sum, host) => sum + host.capacity, 0), empty }]
+      : this.overview.summary;
   }
 
   private rederive(): void {
     this.overview = deriveCraftingSlotOverview(this.equipped.getSlotsSnapshot());
+    // A host comes and goes with the weapon or artifact.
+    this.rederiveFiligree();
     this.updateSwapTargets();
     // A change in one slot changes how options rank in the others, which keep their inputs.
     this.controls?.forEach(control => control.refresh());
@@ -82,11 +118,27 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
+    this.filigreeSubscription?.unsubscribe();
     clearTimeout(this.undoTimer);
   }
 
   get hasEmptySlots(): boolean {
-    return this.overview.groups.some(group => group.empty > 0);
+    return this.overview.groups.some(group => group.empty > 0) || this.filigreeOverview.empty > 0;
+  }
+
+  /** Nothing to show at all: no crafting slots, and no weapon or artifact holding filigree. */
+  get isEmpty(): boolean {
+    return !this.overview.groups.length && !this.filigreeOverview.hosts.length;
+  }
+
+  get isFiligreeShown(): boolean {
+    return this.filigreeOverview.hosts.length > 0 && (!this.onlyEmpty || this.filigreeOverview.empty > 0);
+  }
+
+  /** A set's details, in the drawer, as its card under the gear opens them. */
+  openFiligreeSet(setName: string): void {
+    this.analytics.track('open_filigree_set', { source: 'crafting_slots' });
+    this.drawer.openFiligreeSet(setName);
   }
 
   visibleRows(group: CraftingSlotGroup): CraftingSlotRow[] {
@@ -97,13 +149,13 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
     return !this.onlyEmpty || group.empty > 0;
   }
 
-  isCollapsed(group: CraftingSlotGroup): boolean {
-    return this.collapsed.has(group.name);
+  isCollapsed(groupName: string): boolean {
+    return this.collapsed.has(groupName);
   }
 
-  toggle(group: CraftingSlotGroup): void {
-    if (!this.collapsed.delete(group.name)) {
-      this.collapsed.add(group.name);
+  toggle(groupName: string): void {
+    if (!this.collapsed.delete(groupName)) {
+      this.collapsed.add(groupName);
     }
   }
 

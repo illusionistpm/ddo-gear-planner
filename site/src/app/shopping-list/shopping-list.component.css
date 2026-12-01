@@ -49,6 +49,7 @@
 
 .shopping-list-arrange,
 .shopping-list-arrange-done,
+.shopping-list-check,
 .shopping-list-reset-route {
     align-items: center;
     background: var(--surface-color);
@@ -62,6 +63,7 @@
 }
 
 .shopping-list-arrange:hover,
+.shopping-list-check:hover,
 .shopping-list-reset-route:hover {
     border-color: var(--primary-color);
     color: var(--primary-color);
@@ -748,6 +750,82 @@
         height: 1.25rem;
         width: 1.25rem;
     }
+}
+
+/* Your own list before farming: what's already in the bank? */
+.shopping-ownership-prompt {
+    align-items: center;
+    background: rgba(var(--primary-color-rgb), 0.08);
+    border: 1px solid rgba(var(--primary-color-rgb), 0.35);
+    border-left: 4px solid var(--primary-color);
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    margin: var(--space-12) 0;
+    padding: var(--space-12) var(--space-16);
+}
+
+.shopping-ownership-text {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.shopping-ownership-label {
+    color: var(--primary-color);
+    font-size: 0.72rem;
+    font-weight: 900;
+    margin-bottom: var(--space-4);
+    text-transform: uppercase;
+}
+
+.shopping-ownership-text h3 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin: 0 0 var(--space-4);
+}
+
+.shopping-ownership-text p {
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.shopping-ownership-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+}
+
+.shopping-ownership-actions button {
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.2;
+    padding: var(--space-8) var(--space-12);
+}
+
+.shopping-ownership-dismiss {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+}
+
+.shopping-ownership-trove {
+    background: var(--surface-elevated-color);
+    border: 1px solid var(--primary-color);
+    color: var(--primary-color);
+}
+
+.shopping-ownership-check {
+    background: var(--primary-fill-color);
+    border: 1px solid var(--primary-color);
+    color: var(--on-accent-text-color);
+}
+
+.shopping-ownership-actions button:hover,
+.shopping-ownership-actions button:focus-visible {
+    box-shadow: 0 0 0 2px var(--focus-ring-color);
 }
 
 /* Your own list, all ticked off: the build's done. */

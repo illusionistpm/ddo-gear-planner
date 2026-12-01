@@ -1,0 +1,49 @@
+@if (check; as c) {
+  <div class="ownership-check-bar">
+    <p class="ownership-check-intro">
+      Mark each piece you already have. What's left is your route.
+      @if (hasOwned(c)) {
+        Pieces in your Trove export start as <strong>Have it</strong>: set any on the wrong character back to <strong>Need it</strong>.
+      }
+    </p>
+    <span class="ownership-check-count" aria-live="polite">{{c.got}} of {{c.total}} got</span>
+    <button type="button" class="ownership-check-done" (click)="finish()">
+      <i class="fas fa-check" aria-hidden="true"></i>
+      Done
+    </button>
+  </div>
+
+  @for (group of c.groups; track group.id) {
+    <section class="ownership-group" [attr.aria-label]="group.slot">
+      <h3 class="ownership-group-heading">
+        <span class="ownership-group-slot">{{group.slot}}</span>
+        @if (group.rows.length > 1) {
+          <button type="button" class="ownership-group-all" [disabled]="allGot(group)" (click)="setGroup(group, true)"
+            [attr.aria-label]="'Have all of ' + group.slot">Have all</button>
+        }
+      </h3>
+      <ul class="ownership-rows">
+        @for (row of group.rows; track row.key) {
+          <li class="ownership-row" [class.got]="row.got" [class.is-part]="row.kindLabel">
+            <div class="ownership-row-text">
+              <span class="ownership-row-name">{{row.label}}</span>
+              @if (row.kindLabel) {
+                <span class="ownership-row-kind">{{row.kindLabel}}</span>
+              }
+              @if (row.ownedLocations) {
+                <span class="owned-badge ownership-row-owned">Owned</span>
+                <span class="ownership-row-where">{{where(row)}}</span>
+              }
+            </div>
+            <span class="ownership-toggle" role="group" [attr.aria-label]="row.label">
+              <button type="button" class="ownership-have" [class.active]="row.got" [attr.aria-pressed]="row.got"
+                (click)="set(row, true)">Have it</button>
+              <button type="button" class="ownership-need" [class.active]="!row.got" [attr.aria-pressed]="!row.got"
+                (click)="set(row, false)">Need it</button>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

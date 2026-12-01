@@ -1,10 +1,12 @@
 import {
-  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, OnInit,
+  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, inject, Injector, Input, NgZone, OnChanges, OnDestroy, OnInit,
   Output, QueryList, Type, ViewChild, ViewChildren
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 import { AnalyticsService } from '../shared/analytics.service';
+import { TroveImportService } from '../planner/trove-import.service';
+import { TroveImportCounts } from '../planner/user-gear.service';
 import { FriendShoppingList } from '../planner/shopping-list/friend-shopping-list.service';
 import { ShoppingListService } from '../planner/shopping-list/shopping-list.service';
 import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-view.service';
@@ -61,6 +63,18 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
   view: ShoppingListView | null = null;
   /** Arrange mode: the route as an outline, to put in order. */
   arranging = false;
+  /** Checking what you have: the list by gear slot, each piece Have it / Need it (OwnershipCheckComponent). */
+  checking = false;
+  /**
+   * Your own list, before farming: nothing ticked by hand yet, and the player hasn't been through
+   * what they have or waved it off (ShoppingListService.isOwnershipChecked).
+   */
+  showOwnershipPrompt = false;
+  /** OwnershipCheckComponent, once loaded. */
+  checkComponent: Type<unknown> | null = null;
+  /** What a Trove export loaded from the prompt held. */
+  troveLoadedHere: TroveImportCounts | null = null;
+  private readonly injector = inject(Injector);
   /** ShoppingListArrangeComponent, once loaded. */
   arrangeComponent: Type<unknown> | null = null;
   /** ShoppingListArrangeNavComponent, loaded with it: the sidebar's packs to drag. */
@@ -354,9 +368,67 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
     }
     const wasComplete = this.complete;
     this.view = view;
+    this.refreshOwnershipPrompt();
     if (this.complete && !wasComplete) {
       this.analytics.track('shopping_list_complete', { item_count: view!.total });
     }
+    this.cdr.markForCheck();
+  }
+
+  /** Goes through the build piece by piece: Have it / Need it, by gear slot. */
+  async startChecking(from: 'prompt' | 'controls'): Promise<void> {
+    this.analytics.track('ownership_check_open', { from });
+    if (this.arranging) {
+      this.stopArranging();
+    }
+    this.expandedRowId = null;
+    this.checking = true;
+    this.showOwnershipPrompt = false;
+    this.cdr.markForCheck();
+    if (!this.checkComponent) {
+      // Loaded on first use, as Arrange is.
+      this.checkComponent = (await import('./ownership-check.component')).OwnershipCheckComponent;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** finishChecking, bound, for the check view's `done`. */
+  readonly finishCheckingFn = () => this.finishChecking();
+
+  /** Back to the route, showing only what's left to get. */
+  finishChecking(): void {
+    this.checking = false;
+    this.shoppingList.markOwnershipChecked();
+    this.setFilter('needed');
+    this.refreshOwnershipPrompt();
+    this.cdr.markForCheck();
+  }
+
+  dismissOwnershipPrompt(): void {
+    this.analytics.track('ownership_prompt_dismiss', {});
+    this.shoppingList.markOwnershipChecked();
+    this.refreshOwnershipPrompt();
+  }
+
+  /** The prompt's Trove button: the same import as the Filters sheet's Owned Gear. */
+  async loadTrove(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    // Looked up when used: only this needs the trove import.
+    const troveImport = this.injector.get(TroveImportService);
+    if (!file || !troveImport.isTroveFileName(file.name)) {
+      return;
+    }
+    this.analytics.track('ownership_prompt_trove', {});
+    this.troveLoadedHere = await troveImport.importFile(file);
+    this.cdr.markForCheck();
+  }
+
+  private refreshOwnershipPrompt(): void {
+    const own = !this.friendBuild && !this.groupRun;
+    this.showOwnershipPrompt = own && !this.checking && !!this.view?.total && !this.complete
+      && (!!this.troveLoadedHere || (!this.shoppingList.hasOwnTicks() && !this.shoppingList.isOwnershipChecked()));
     this.cdr.markForCheck();
   }
 

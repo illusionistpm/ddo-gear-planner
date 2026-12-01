@@ -153,16 +153,24 @@ export function publishedProgress(entries: readonly ShoppingEntry[], progress: S
  */
 export function togglePatch(row: ShoppingRow, entries: readonly ShoppingEntry[], progress: ShoppingProgress,
     trove: ShoppingTroveLookup | null): ShoppingProgressPatch {
+  return acquirePatch(row.entryKeys, row.state !== 'checked', entries, progress, trove);
+}
+
+/**
+ * The change that marks these entries got, or not: an explicit tick or untick
+ * where the trove would say otherwise, and none where it would say the same.
+ */
+export function acquirePatch(keys: readonly string[], got: boolean, entries: readonly ShoppingEntry[],
+    progress: ShoppingProgress, trove: ShoppingTroveLookup | null): ShoppingProgressPatch {
   const covered = troveCoveredKeys(entries, trove);
-  const target = row.state !== 'checked';
   const patch: ShoppingProgressPatch = {};
-  for (const key of row.entryKeys) {
-    if (target === covered.has(key)) {
+  for (const key of keys) {
+    if (got === covered.has(key)) {
       if (key in progress) {
         patch[key] = null;
       }
-    } else if (progress[key] !== (target ? 1 : 0)) {
-      patch[key] = target ? 1 : 0;
+    } else if (progress[key] !== (got ? 1 : 0)) {
+      patch[key] = got ? 1 : 0;
     }
   }
   return patch;

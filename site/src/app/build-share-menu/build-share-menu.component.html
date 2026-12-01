@@ -2,6 +2,9 @@
   <button type="button" class="share-menu-item" [disabled]="shareLink.status !== 'ready'" (click)="copyLink()">{{ justCopied === 'link' ? 'Copied!' : shareLinkLabel }}</button>
   <button type="button" class="share-menu-item" [disabled]="shareLink.status !== 'ready'" (click)="copyTextAndLink()">{{ justCopied === 'text-link' ? 'Copied!' : shareTextAndLinkLabel }}</button>
   <button type="button" class="share-menu-item" (click)="copyTextOnly()">{{ justCopied === 'text' ? 'Copied!' : 'Copy text only' }}</button>
+  <button type="button" class="share-menu-item share-menu-forum" [disabled]="shareLink.status !== 'ready'"
+    title="The build as BBCode, with its link, for a post on the DDO forums"
+    (click)="copyForForums()">{{ justCopied === 'forum' ? 'Copied!' : (shareLink.status === 'pending' ? 'Preparing link…' : 'Copy for forums') }}</button>
   <button type="button" class="share-menu-item share-menu-ddobuilder" title="The gear and augments, for DDOBuilder V2's Import from clipboard"
     (click)="copyForDdoBuilder()">{{ justCopied === 'ddobuilder' ? 'Copied!' : 'Copy for DDOBuilder' }}</button>
   @if (ddoBuilderNothingToCopy) {

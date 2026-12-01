@@ -1,12 +1,15 @@
 import type { Mock, MockedObject } from 'vitest';
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 
+import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { AnalyticsService } from '../shared/analytics.service';
 import { AuthService } from '../shared/auth.service';
 import { Clipboard } from '../shared/clipboard';
 import { CurrentBuildState } from '../build/current-build.service';
 import { EquippedService } from '../planner/equipped.service';
+import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { QueryParamsService } from '../build/query-params.service';
 import { ShortLinksService } from '../build/short-links.service';
 import { ShareLinkResolverService } from '../build/share-link-resolver.service';
@@ -30,6 +33,8 @@ describe('BuildShareMenuComponent', () => {
   let equipped: MockedObject<EquippedService>;
   let analytics: MockedObject<AnalyticsService>;
   let auth: MockedObject<AuthService>;
+  let affixPackages: MockedObject<AffixPackagesService>;
+  let filigree: MockedObject<FiligreeLoadoutService>;
 
   beforeEach(() => {
     shortLinks = {
@@ -43,8 +48,18 @@ describe('BuildShareMenuComponent', () => {
     equipped = {
       getGearDescription: vi.fn().mockName('EquippedService.getGearDescription'),
       getEquippedItemCount: vi.fn().mockName('EquippedService.getEquippedItemCount'),
-      getSlotsSnapshot: vi.fn().mockName('EquippedService.getSlotsSnapshot')
+      getSlotsSnapshot: vi.fn().mockName('EquippedService.getSlotsSnapshot'),
+      getImportantAffixes: vi.fn().mockName('EquippedService.getImportantAffixes')
     } as unknown as MockedObject<EquippedService>;
+    equipped.getImportantAffixes.mockReturnValue(new Set(['Strength']));
+    affixPackages = {
+      describeGoalsForSharing: vi.fn().mockName('AffixPackagesService.describeGoalsForSharing')
+    } as unknown as MockedObject<AffixPackagesService>;
+    affixPackages.describeGoalsForSharing.mockReturnValue({ packages: [{ name: 'Basic', without: [] }], others: ['Strength'] });
+    filigree = {
+      getShown: vi.fn().mockName('FiligreeLoadoutService.getShown')
+    } as unknown as MockedObject<FiligreeLoadoutService>;
+    filigree.getShown.mockReturnValue([]);
     equipped.getSlotsSnapshot.mockReturnValue(new Map([['Weapon', null], ['Belt', new Item({ name: 'Agile Belt', slot: 'Belt' } as ItemInit)]]));
     equipped.getGearDescription.mockReturnValue('Weapon: Sword');
     equipped.getEquippedItemCount.mockReturnValue(0);
@@ -63,7 +78,7 @@ describe('BuildShareMenuComponent', () => {
       markForCheck: vi.fn().mockName('ChangeDetectorRef.markForCheck')
     };
     const component = new BuildShareMenuComponent(new ShareLinkResolverService(shortLinks, queryParams), equipped, analytics, auth,
-      cdr as unknown as ChangeDetectorRef);
+      cdr as unknown as ChangeDetectorRef, affixPackages, filigree);
     component.buildState = makeState(state);
     component.isAuthenticated = isAuthenticated;
     component.ngOnInit();
@@ -160,6 +175,31 @@ describe('BuildShareMenuComponent', () => {
     expect(analytics.track).not.toHaveBeenCalledWith('copy_build', expect.anything());
   });
 
+  it('copies the build as forum BBCode with the long URL when signed out', () => {
+    const component = open();
+
+    component.copyForForums();
+
+    expect(shortLinks.create).not.toHaveBeenCalled();
+    expect(Clipboard.copy).toHaveBeenCalledWith('[B]DDO Gear Planner build[/B]\n'
+      + '[B]Goals:[/B] Basic\n'
+      + '[B]Also tracking:[/B] Strength\n'
+      + '[LIST]\n[*][B]Belt:[/B] Agile Belt\n[/LIST]\n'
+      + `[URL=${window.location.href}]Open in DDO Gear Planner[/URL]\n`);
+    expect(component.justCopied).toBe('forum');
+    expect(analytics.track).toHaveBeenCalledWith('copy_build', expect.objectContaining({ copy_kind: 'forum', link_kind: 'long' }));
+  });
+
+  it('links the forum BBCode to a clean owned build by its own short link, under its name', () => {
+    const component = open(true, { shortId: 'abc123', savedBuildId: 'build-1', name: 'My Build', isDirty: false, ownership: 'owned' });
+
+    component.copyForForums();
+
+    const text = (Clipboard.copy as Mock).mock.calls[0][0] as string;
+    expect(text.startsWith('[B]My Build[/B]\n')).toBe(true);
+    expect(text).toContain(`[URL=${window.location.origin}/build/abc123/my-build]Open in DDO Gear Planner[/URL]`);
+  });
+
   it('does not copy anything for a link action clicked before the mint resolves - no async fallback', () => {
     const create$ = new Subject<{
       shortId: string;
@@ -238,5 +278,75 @@ describe('BuildShareMenuComponent', () => {
     component.ngOnDestroy();
 
     expect(create$.observers.length).toBe(0);
+  });
+});
+
+describe('BuildShareMenuComponent (rendered)', () => {
+  let shortLinks$: Subject<{ shortId: string }>;
+  let analytics: { track: Mock };
+
+  beforeEach(async () => {
+    shortLinks$ = new Subject();
+    analytics = { track: vi.fn() };
+    vi.spyOn(Clipboard, 'copy').mockReturnValue(true);
+    await TestBed.configureTestingModule({
+      declarations: [BuildShareMenuComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      providers: [
+        { provide: ShortLinksService, useValue: { create: () => shortLinks$ } },
+        { provide: QueryParamsService, useValue: { encodeCurrentBuild: () => 'z1.encoded' } },
+        {
+          provide: EquippedService, useValue: {
+            getSlotsSnapshot: () => new Map([['Belt', new Item({ name: 'Agile Belt', slot: 'Belt' } as ItemInit)]]),
+            getImportantAffixes: () => new Set<string>(),
+            getEquippedItemCount: () => 1
+          }
+        },
+        { provide: AffixPackagesService, useValue: { describeGoalsForSharing: () => ({ packages: [], others: [] }) } },
+        { provide: FiligreeLoadoutService, useValue: { getShown: () => [] } },
+        { provide: AnalyticsService, useValue: analytics },
+        { provide: AuthService, useValue: { signIn: vi.fn() } }
+      ]
+    }).compileComponents();
+  });
+
+  function render(isAuthenticated: boolean) {
+    const fixture = TestBed.createComponent(BuildShareMenuComponent);
+    fixture.componentRef.setInput('buildState', makeState({ name: 'Raid Night' }));
+    fixture.componentRef.setInput('isAuthenticated', isAuthenticated);
+    fixture.detectChanges();
+    const button = () => fixture.nativeElement.querySelector('.share-menu-forum') as HTMLButtonElement;
+    return { fixture, button };
+  }
+
+  it('waits for the short link, then copies the forum BBCode on a click and confirms it', () => {
+    const { fixture, button } = render(true);
+    expect(button().disabled).toBe(true);
+    expect(button().textContent).toContain('Preparing link');
+
+    shortLinks$.next({ shortId: 'shrt1234' });
+    fixture.detectChanges();
+    expect(button().disabled).toBe(false);
+    expect(button().textContent).toContain('Copy for forums');
+
+    button().click();
+    fixture.detectChanges();
+
+    expect(Clipboard.copy).toHaveBeenCalledWith('[B]Raid Night[/B]\n'
+      + '[LIST]\n[*][B]Belt:[/B] Agile Belt\n[/LIST]\n'
+      + `[URL=${window.location.origin}/build/shrt1234/raid-night]Open in DDO Gear Planner[/URL]\n`);
+    expect(button().textContent).toContain('Copied!');
+    expect(analytics.track).toHaveBeenCalledWith('copy_build', expect.objectContaining({ copy_kind: 'forum', link_kind: 'short' }));
+    fixture.destroy();
+  });
+
+  it('copies at once when signed out, linking the long URL', () => {
+    const { fixture, button } = render(false);
+
+    button().click();
+    fixture.detectChanges();
+
+    expect(Clipboard.copy).toHaveBeenCalledWith(expect.stringContaining(`[URL=${window.location.href}]`));
+    fixture.destroy();
   });
 });

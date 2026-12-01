@@ -12,6 +12,15 @@ export interface BuildGoalsSummary {
   otherCount: number;
 }
 
+/** A package as a shared build names it: whole, or with the few goals taken out of it. */
+export interface SharedGoalPackage {
+  name: string;
+  without: string[];
+}
+
+/** The most goals a package can be missing and still be named, with them, in a shared build (describeGoalsForSharing). */
+const SHARED_PACKAGE_MAX_MISSING = 3;
+
 /** What a fresh build starts out tracking: survival and utility most builds want. */
 export const DEFAULT_PACKAGE = 'Basic';
 
@@ -80,6 +89,12 @@ export class AffixPackagesService {
    * those (an attribute, a tactic, a searched affix).
    */
   summarize(tracked: ReadonlySet<string>): BuildGoalsSummary {
+    const { packages, others } = this.describeGoals(tracked);
+    return { packages, otherCount: others.length };
+  }
+
+  /** The selected packages, as summarize() lists them, and by name the tracked goals none of them accounts for. */
+  describeGoals(tracked: ReadonlySet<string>): { packages: string[]; others: string[] } {
     const covered: string[] = [];
     const packages: string[] = [];
     for (const source of [this.packages, this.spellpowerPackages]) {
@@ -91,13 +106,50 @@ export class AffixPackagesService {
       }
     }
     const coveredSet = this.equipped.expandTrackedAffixes(covered);
-    let otherCount = 0;
-    for (const affix of tracked) {
-      if (!coveredSet.has(affix)) {
-        otherCount++;
+    return { packages, others: [...tracked].filter(affix => !coveredSet.has(affix)) };
+  }
+
+  /**
+   * The goals as a shared build states them, shorter than describeGoals but still true: a
+   * package with a few goals taken out is named with what's missing ("Basic without Deathblock")
+   * rather than broken up into the rest of its goals, and a goal tracked only as another's
+   * companion (False Life (%) along with False Life) isn't listed apart from it.
+   *
+   * A package counts that way when at most SHARED_PACKAGE_MAX_MISSING of its goals are missing,
+   * and naming it plus the missing ones takes fewer entries than listing the goals it still has
+   * that no other package covers. So a three-goal package one short is listed as its two goals.
+   */
+  describeGoalsForSharing(tracked: ReadonlySet<string>): { packages: SharedGoalPackage[]; others: string[] } {
+    const exact = this.describeGoals(tracked);
+    const coveredNames = new Set<string>();
+    for (const source of [this.packages, this.spellpowerPackages]) {
+      for (const [key, affixes] of source) {
+        if (exact.packages.includes(key)) {
+          affixes.forEach(affix => coveredNames.add(affix));
+        }
       }
     }
-    return { packages, otherCount };
+
+    const packages: SharedGoalPackage[] = [];
+    for (const source of [this.packages, this.spellpowerPackages]) {
+      for (const [key, affixes] of source) {
+        if (exact.packages.includes(key)) {
+          packages.push({ name: key, without: [] });
+          continue;
+        }
+        const missing = affixes.filter(affix => !tracked.has(affix));
+        const stillListed = affixes.filter(affix => tracked.has(affix) && !coveredNames.has(affix));
+        if (missing.length <= SHARED_PACKAGE_MAX_MISSING && 1 + missing.length < stillListed.length) {
+          packages.push({ name: key, without: missing });
+          affixes.forEach(affix => coveredNames.add(affix));
+        }
+      }
+    }
+
+    const covered = this.equipped.expandTrackedAffixes(coveredNames);
+    const isCompanion = (affix: string) =>
+      [...tracked].some(other => other !== affix && this.equipped.expandTrackedAffixes([other]).has(affix));
+    return { packages, others: [...tracked].filter(affix => !covered.has(affix) && !isCompanion(affix)) };
   }
 
   /** Tracks everything a package lists. */

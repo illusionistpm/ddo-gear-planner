@@ -49,7 +49,6 @@
 
 .shopping-list-arrange,
 .shopping-list-arrange-done,
-.shopping-list-check,
 .shopping-list-reset-route {
     align-items: center;
     background: var(--surface-color);
@@ -63,7 +62,6 @@
 }
 
 .shopping-list-arrange:hover,
-.shopping-list-check:hover,
 .shopping-list-reset-route:hover {
     border-color: var(--primary-color);
     color: var(--primary-color);
@@ -605,6 +603,13 @@
     font-style: italic;
 }
 
+/* Where the trove has it, a line per place. */
+.shopping-row-owned-where {
+    color: var(--owned-badge-text-color);
+    font-size: 0.8rem;
+    white-space: pre-line;
+}
+
 /*
  * Desktop: one line per row - the name, then where else it comes from and its
  * badges beside it. The name gets the room it needs first and "also from"
@@ -637,6 +642,7 @@
     }
 
     .shopping-row-details,
+    .shopping-row-owned-where,
     .shopping-row-members {
         grid-column: 1 / -1;
     }
@@ -805,19 +811,13 @@
     padding: var(--space-8) var(--space-12);
 }
 
-.shopping-ownership-dismiss {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-secondary);
-}
-
 .shopping-ownership-trove {
     background: var(--surface-elevated-color);
     border: 1px solid var(--primary-color);
     color: var(--primary-color);
 }
 
-.shopping-ownership-check {
+.shopping-ownership-dismiss {
     background: var(--primary-fill-color);
     border: 1px solid var(--primary-color);
     color: var(--on-accent-text-color);

@@ -533,7 +533,7 @@ describe('MainComponent', () => {
         .filter(node => !(node instanceof HTMLElement && node.classList.contains('kbd-hint')))
         .map(node => node.textContent).join('').trim();
       expect([...menu.querySelectorAll('.menu-row')].map(label))
-        .toEqual(['About and credits', 'Keyboard shortcuts', 'Buy me a coffee']);
+        .toEqual(['About and credits', 'Keyboard shortcuts', 'Report a data problem', 'Buy me a coffee']);
       expect(menu.querySelector('app-admin-link')).not.toBeNull();
     });
 

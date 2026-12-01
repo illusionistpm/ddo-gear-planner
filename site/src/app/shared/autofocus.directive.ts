@@ -10,8 +10,7 @@ import { AfterViewInit, Directive, ElementRef, Input } from '@angular/core';
  * same component is embedded somewhere that shouldn't steal focus.
  */
 @Directive({
-  selector: '[appAutofocus]',
-  standalone: false
+  selector: '[appAutofocus]'
 })
 export class AutofocusDirective implements AfterViewInit {
   @Input() appAutofocus: boolean | '' = true;

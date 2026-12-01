@@ -1,0 +1,105 @@
+<app-list-dialog heading="Report a data problem" (closed)="close()">
+  @if (status === 'sent') {
+    <div class="data-report-sent" role="status">
+      <i class="fas fa-circle-check data-report-sent-icon" aria-hidden="true"></i>
+      <p class="data-report-sent-text">Thanks! Your report was sent, and will be looked at when the data is next checked.</p>
+    </div>
+    <div class="list-dialog-actions">
+      <button type="button" class="pill-button primary data-report-done" (click)="close()">Close</button>
+    </div>
+  } @else {
+    <p class="list-dialog-note">
+      Found an item with wrong stats, a missing bonus, or something else off? Reports are posted publicly
+      on the project's GitHub, with a link to this page so your build can be opened as you see it.
+    </p>
+
+    <form class="data-report-form" (ngSubmit)="send()" novalidate>
+      <fieldset class="data-report-fieldset" [disabled]="sending">
+        <legend class="list-dialog-label data-report-legend">Which item?</legend>
+
+        @if (item) {
+          <div class="data-report-chosen">
+            <span class="data-report-chosen-name">{{item.name}}</span>
+            <span class="data-report-chosen-slot">{{itemSlotLabel(item)}}</span>
+            <button type="button" class="list-dialog-link data-report-change" (click)="clearItem()">Change</button>
+          </div>
+        } @else if (!notAboutItem) {
+          @if (equippedItems.length) {
+            <span class="list-dialog-section">In this build</span>
+            <div class="data-report-equipped" role="group" aria-label="Items in this build">
+              @for (candidate of equippedItems; track candidate.name) {
+                <button type="button" class="pill-button data-report-equipped-item" [attr.aria-pressed]="isChosen(candidate)"
+                  (click)="chooseItem(candidate)">{{candidate.name}}</button>
+              }
+            </div>
+          }
+          <span class="list-dialog-section">Or search all items</span>
+          <app-typeahead class="data-report-search" placeholder="Search all items..."
+            [source]="allItems" [onChange]="onSearchSelected" [resultFormatter]="searchResultFormatter"
+            [inputClass]="'form-control form-control-sm'"></app-typeahead>
+        }
+
+        <label class="data-report-check">
+          <input type="checkbox" class="data-report-not-item" [ngModel]="notAboutItem" name="notAboutItem"
+            (ngModelChange)="setNotAboutItem($event)">
+          Not about an item
+        </label>
+
+        @if (item && affixOptions.length) {
+          <label class="list-dialog-field">
+            <span class="list-dialog-label">Which stat? <span class="data-report-optional">(optional)</span></span>
+            <select class="list-dialog-input data-report-affix" [(ngModel)]="affix" name="affix">
+              <option value="">Not sure, or several</option>
+              @for (option of affixOptions; track option) {
+                <option [value]="option">{{option}}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (!item) {
+          <label class="list-dialog-field">
+            <span class="list-dialog-label">Slot <span class="data-report-optional">(optional)</span></span>
+            <select class="list-dialog-input data-report-slot" [(ngModel)]="slot" name="slot">
+              <option value="">Any</option>
+              @for (option of slots; track option) {
+                <option [value]="option">{{option}}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <label class="list-dialog-field">
+          <span class="list-dialog-label">What's wrong?</span>
+          <textarea class="list-dialog-input data-report-message" rows="4" [(ngModel)]="message" name="message"
+            [maxlength]="maxMessageLength" [attr.aria-invalid]="triedEmpty && !message.trim()"
+            aria-describedby="dataReportMessageHint"
+            placeholder="e.g. The wiki lists +13 Wisdom at ML 32, the planner shows +11."></textarea>
+          @if (triedEmpty && !message.trim()) {
+            <span id="dataReportMessageHint" class="list-dialog-error" role="alert">Say what's wrong, so it can be fixed.</span>
+          } @else {
+            <span id="dataReportMessageHint" class="data-report-count">{{message.length}} / {{maxMessageLength}}</span>
+          }
+        </label>
+
+        <label class="list-dialog-field">
+          <span class="list-dialog-label">Contact <span class="data-report-optional">(optional, private)</span></span>
+          <input type="text" class="list-dialog-input data-report-contact" [(ngModel)]="contact" name="contact"
+            [maxlength]="maxContactLength" autocomplete="email" aria-describedby="dataReportContactNote"
+            placeholder="Email, Discord name...">
+          <span id="dataReportContactNote" class="list-dialog-note">Only seen by the maintainer, to ask a follow-up question. Never published.</span>
+        </label>
+      </fieldset>
+
+      <div class="list-dialog-actions">
+        @if (status === 'error') {
+          <p class="list-dialog-error data-report-error" role="alert">{{errorMessage}}</p>
+        }
+        <button type="submit" class="pill-button primary data-report-send" [disabled]="sending">
+          @if (sending) {Sending…} @else if (status === 'error') {Try again} @else {Send report}
+        </button>
+        <button type="button" class="pill-button data-report-cancel" (click)="close()">Cancel</button>
+      </div>
+    </form>
+  }
+</app-list-dialog>

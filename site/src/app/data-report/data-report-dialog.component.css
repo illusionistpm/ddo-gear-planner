@@ -1,0 +1,104 @@
+.data-report-form {
+  margin: 0;
+}
+
+.data-report-fieldset {
+  border: 0;
+  margin: var(--space-8) 0 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.data-report-legend {
+  float: none;
+  font-size: 0.85rem;
+  margin: 0;
+  width: auto;
+}
+
+.data-report-optional {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.data-report-equipped {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.data-report-equipped-item {
+  font-size: 0.8rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-report-search {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.data-report-chosen {
+  align-items: baseline;
+  background: var(--surface-subtle-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-8);
+}
+
+.data-report-chosen-name {
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.data-report-chosen-slot {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.data-report-change {
+  margin-left: auto;
+}
+
+.data-report-check {
+  align-items: center;
+  display: flex;
+  font-size: 0.85rem;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.data-report-message {
+  resize: vertical;
+}
+
+.data-report-count {
+  align-self: flex-end;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.data-report-sent {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+.data-report-sent-icon {
+  color: var(--success-color);
+  font-size: 1.25rem;
+  margin-top: 0.1rem;
+}
+
+.data-report-sent-text {
+  margin: 0;
+}

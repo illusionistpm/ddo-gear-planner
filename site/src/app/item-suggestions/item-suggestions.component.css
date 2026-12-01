@@ -144,3 +144,28 @@
 .show-all-artifacts {
   margin: var(--space-8) 0;
 }
+
+/* Report a data problem: beside the close button, as quiet as it, and stuck to the top with it. */
+.drawer-report {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  font-size: 0.8rem;
+  height: 2rem;
+  justify-content: center;
+  margin-right: var(--space-4);
+  padding: 0;
+  position: sticky;
+  top: 0.75rem;
+  width: 2rem;
+  z-index: 1;
+}
+
+.drawer-report:hover,
+.drawer-report:focus-visible {
+  border-color: var(--border-color);
+  color: var(--primary-color);
+}

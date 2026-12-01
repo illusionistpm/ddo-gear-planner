@@ -1,7 +1,8 @@
 import { Component, Input, ViewChild, ElementRef, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
+import { NgbHighlight, NgbTypeahead, NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { AnalyticsService } from '../shared/analytics.service';
+import { AutofocusDirective } from '../shared/autofocus.directive';
 
 export interface TypeaheadEntry {
   name: string;
@@ -20,7 +21,8 @@ export type TypeaheadResult = TypeaheadEntry | { name: string; original: string 
     templateUrl: './typeahead.component.html',
     styleUrls: ['./typeahead.component.css'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    // Standalone so the lazily loaded data report dialog can use it too.
+    imports: [NgbTypeahead, NgbHighlight, AutofocusDirective]
 })
 export class TypeaheadComponent {
   @Input() source: TypeaheadEntry[] = [];

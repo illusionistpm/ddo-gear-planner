@@ -70,6 +70,10 @@
                 <i class="fas fa-keyboard menu-row-icon" aria-hidden="true"></i>Keyboard shortcuts
                 <span class="kbd-hint menu-row-kbd" aria-hidden="true"><kbd>?</kbd></span>
             </button>
+            <button type="button" class="menu-row menu-row-data-report" role="menuitem"
+                (click)="buildActions.closeMenu(); dataReport.open({}, 'account_menu')">
+                <i class="fas fa-flag menu-row-icon" aria-hidden="true"></i>Report a data problem
+            </button>
             <!-- A phone has no room for Ko-fi in the bar; it lives here instead. -->
             <button type="button" class="menu-row menu-row-support" role="menuitem"
                 (click)="$event.stopPropagation(); buildActions.closeMenu(); support.toggle(plannerChrome)">
@@ -269,6 +273,10 @@
     <app-undo-strip></app-undo-strip>
     @if (shortcutsOpen) {
         <app-shortcuts-dialog (closed)="shortcutsOpen = false"></app-shortcuts-dialog>
+    }
+    <!-- Loaded on first use: see DataReportService. -->
+    @if (dataReport.open$ | async; as report) {
+        <ng-container *ngComponentOutlet="report.component; inputs: { prefill: report.prefill }"></ng-container>
     }
 </div>
 } @else {

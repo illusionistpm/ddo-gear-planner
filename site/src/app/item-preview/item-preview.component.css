@@ -74,6 +74,20 @@
     opacity: 0.35;
 }
 
+.preview-report {
+    align-self: center;
+    background: transparent;
+    border: 0;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    padding: var(--space-2) var(--space-4);
+}
+
+.preview-report:hover,
+.preview-report:focus-visible {
+    color: var(--primary-color);
+}
+
 .preview-close {
     background: transparent;
     border: 0;

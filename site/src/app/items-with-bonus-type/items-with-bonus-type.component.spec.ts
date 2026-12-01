@@ -29,10 +29,10 @@ describe('ItemsWithBonusTypeComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [
-        ItemsWithBonusTypeComponent, ItemPreviewComponent, ExternalAffixFormComponent, ExternalAffixValueComponent, AutofocusDirective,
+        ItemsWithBonusTypeComponent, ItemPreviewComponent, ExternalAffixFormComponent, ExternalAffixValueComponent,
         FiligreeSetPreviewComponent, FiligreeSetDetailsComponent, SetBonusSummaryComponent,
       ],
-      imports: [FormsModule, SlotIconComponent, TapTooltipComponent, TapTooltipPanelComponent, AffixNameComponent]
+      imports: [FormsModule, AutofocusDirective, SlotIconComponent, TapTooltipComponent, TapTooltipPanelComponent, AffixNameComponent]
     })
       .compileComponents();
   });

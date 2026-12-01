@@ -12,6 +12,7 @@ import { DrawerEquipService } from '../suggestion-drawer/drawer-equip.service';
 import { slotLabel } from '../gear/slot-display';
 import { SlotUndoService } from '../undo/slot-undo.service';
 import { FilterSheetService } from '../planner/filter-sheet.service';
+import { DataReportService } from '../data-report/data-report.service';
 import { SuggestionScorer, withSuggestedCrafting } from '../planner/suggestion-scorer';
 
 /** How many items the list shows at first, and adds with each "Show more". */
@@ -70,8 +71,13 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
     private drawerEquip: DrawerEquipService,
     private slotUndo: SlotUndoService,
     private filterSheet: FilterSheetService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    private dataReport: DataReportService
   ) { }
+
+  reportProblem() {
+    void this.dataReport.open({ slot: this.slot }, 'suggestion_drawer');
+  }
 
   ngOnDestroy() {
     this.userItemsChangedSubscription?.unsubscribe();

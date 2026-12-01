@@ -23,6 +23,13 @@
       <button type="button" role="option" class="filigree-picker-entry filigree-picker-remove" (click)="remove()">
         Empty this slot
       </button>
+    } @else if (lockRest && !search) {
+      <!-- A weapon or artifact not fully upgraded yet: its last slots aren't open to fill.
+           Not while searching: that's looking for a filigree. -->
+      <button type="button" role="option" class="filigree-picker-entry filigree-picker-lock" (click)="lockRest()">
+        <span class="filigree-picker-entry-name"><span class="fas fa-lock" aria-hidden="true"></span> No more slots unlocked</span>
+        <span class="filigree-picker-entry-affixes">{{lockRestNote}}</span>
+      </button>
     }
     @for (group of groups; track group.key) {
       <div class="filigree-picker-group" role="group" [attr.aria-label]="group.title">

@@ -108,13 +108,16 @@
             <ul class="filigree-set-progress" aria-label="Filigree sets">
               @for (set of filigreeOverview.sets; track set.name) {
                 <li>
-                  <button type="button" class="filigree-set-progress-button" (click)="openFiligreeSet(set.name)"
-                    [title]="'Bonuses and pieces of ' + set.name">
+                  <button type="button" class="filigree-set-progress-button" [class.is-surplus]="set.surplus"
+                    (click)="openFiligreeSet(set.name)" [title]="'Bonuses and pieces of ' + set.name">
                     <app-slot-icon icon="cut-diamond"></app-slot-icon>
                     <span class="filigree-set-progress-name">{{set.name}}</span>
                     <span class="filigree-set-progress-pieces">{{set.pieces}} slotted</span>
                     <span class="filigree-set-progress-next">
-                      @if (set.nextThreshold !== null) {
+                      @if (set.surplus) {
+                        <span class="fas fa-triangle-exclamation" aria-hidden="true"></span>
+                        {{set.surplus}} more than the set uses: {{set.surplus === 1 ? 'that slot' : 'those slots'}} could hold something else
+                      } @else if (set.nextThreshold !== null) {
                         {{set.nextThreshold - set.pieces}} more for {{set.nextText || 'the next tier'}}
                       } @else {
                         Every tier reached
@@ -131,7 +134,6 @@
                 <h4 class="crafting-filigree-host-heading">
                   <span class="crafting-slot-icon"><app-slot-icon [slot]="host.gearSlot"></app-slot-icon></span>
                   <span class="crafting-filigree-host-title">{{host.title}}</span>
-                  <span class="crafting-filigree-host-item">{{host.itemName}}</span>
                   <span class="crafting-filigree-host-count">{{host.slotted}}/{{host.capacity}}</span>
                 </h4>
                 <app-filigree-slots [host]="host.host" [embedded]="true" [onlyEmpty]="onlyEmpty"></app-filigree-slots>

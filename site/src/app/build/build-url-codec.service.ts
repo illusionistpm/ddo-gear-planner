@@ -4,7 +4,7 @@ import { deflate, inflate } from 'pako';
 import { perfStart } from '../shared/perf-trace';
 import { QueryParamRecord, QueryParamValue } from './query-param-types';
 import { isExternalAffixEntry } from '../affixes/external-affix';
-import { filigreeParamOf, FiligreeSlotParam, readFiligreeParam } from '../planner/filigree-params';
+import { filigreeParamOf, FiligreeSlotParam, FiligreeUnlockedParam, readFiligreeParam, withUnlocked } from '../planner/filigree-params';
 import {
   craftKey, FILIGREE_KEY, FILTER_PARAM_KEYS, getMlSlotFromKey, HIDDEN_PACKS_KEY, HIDDEN_TYPES_KEY, isCraftKey, isMlKey,
   itemBonusKey, LEVEL_RANGE_KEY, mlKey, NONGEAR_KEY, parseCraftKey, parseItemBonusKey, RAIDS_KEY, RARE_KEY, TRACKED_KEY
@@ -55,7 +55,7 @@ export interface CompactPayloadV1 {
 
 type CompactFiligreeSlot = DictionaryValue | [DictionaryValue, 1];
 
-interface CompactFiligree {
+interface CompactFiligree extends FiligreeUnlockedParam {
   w?: CompactFiligreeSlot[];
   a?: CompactFiligreeSlot[];
 }
@@ -441,8 +441,8 @@ export class BuildUrlCodecService {
       const value = this.encodeDictionaryValue(name, 'filigrees');
       return rare === 1 ? [value, 1] : value;
     });
-    const compact = filigreeParamOf(slots(param.w), slots(param.a));
-    return compact.w || compact.a ? compact : null;
+    const compact = withUnlocked(filigreeParamOf(slots(param.w), slots(param.a)), param);
+    return compact.w || compact.a || compact.wu !== undefined || compact.au !== undefined ? compact : null;
   }
 
   private decodeFiligree(compact: CompactFiligree): string {
@@ -457,7 +457,7 @@ export class BuildUrlCodecService {
         return rare ? [name, 1] : [name];
       })
       .filter((entry): entry is FiligreeSlotParam => entry !== null);
-    return JSON.stringify(filigreeParamOf(slots(compact.w), slots(compact.a)));
+    return JSON.stringify(withUnlocked(filigreeParamOf(slots(compact.w), slots(compact.a)), compact));
   }
 
   private listParamToArray(values: string[]) {

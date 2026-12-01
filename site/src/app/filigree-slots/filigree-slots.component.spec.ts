@@ -174,6 +174,37 @@ describe('FiligreeSlotsComponent', () => {
     expect(document.querySelector('.filigree-picker')).toBeNull();
   });
 
+  it('offers, in the empty slot, to say the item has no more slots unlocked, and opens them again', async () => {
+    equipped.set(weapon());
+    filigree.set('weapon', 0, { name: 'Celerity: Reflex', rare: false });
+    const element = render('weapon');
+    expand(element);
+
+    // The first slot holds a filigree: it can be emptied, not locked.
+    let picker = await openPicker(element, 0);
+    expect(picker.querySelector('.filigree-picker-lock')).toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    picker = await openPicker(element, 1);
+    const lock = picker.querySelector<HTMLButtonElement>('.filigree-picker-lock')!;
+    expect(lock.textContent).toContain('This weapon has only 1 slot unlocked so far');
+    lock.click();
+    fixture.detectChanges();
+
+    expect(filigree.getCapacity('weapon')).toBe(1);
+    expect(rowTexts(element)).toEqual(['1 | Celerity: Reflex | Reflex Save +2']);
+    expect(element.querySelector('.filigree-slots-count')!.textContent).toBe('1/1');
+    expect(element.querySelector('.filigree-slot-locked-text')!.textContent).toBe('Slots 2\u201310 not unlocked yet');
+
+    element.querySelector<HTMLButtonElement>('.filigree-slot-unlock')!.click();
+    fixture.detectChanges();
+
+    expect(filigree.getCapacity('weapon')).toBe(10);
+    expect(element.querySelector('.filigree-slot-locked')).toBeNull();
+    expect(rowTexts(element)).toEqual(['1 | Celerity: Reflex | Reflex Save +2', '2 | Empty slot']);
+  });
+
   it('closes the picker on Escape, as the augment picker does, with no close button of its own', async () => {
     equipped.set(weapon());
     const element = render('weapon');

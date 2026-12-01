@@ -51,6 +51,11 @@ export interface FiligreeChoice {
 export interface FiligreeLoadout {
   weapon: FiligreeChoice[];
   artifact: FiligreeChoice[];
+  /**
+   * How many slots the player has unlocked in a host they haven't fully upgraded: no more than
+   * this many open, whatever the item holds. Absent means every slot the item holds.
+   */
+  unlocked?: Partial<Record<FiligreeHost, number>>;
 }
 
 export function emptyFiligreeLoadout(): FiligreeLoadout {
@@ -58,7 +63,11 @@ export function emptyFiligreeLoadout(): FiligreeLoadout {
 }
 
 export function isFiligreeLoadoutEmpty(loadout: FiligreeLoadout): boolean {
-  return !loadout.weapon.length && !loadout.artifact.length;
+  return !loadout.weapon.length && !loadout.artifact.length && !hasUnlockLimits(loadout);
+}
+
+export function hasUnlockLimits(loadout: FiligreeLoadout): boolean {
+  return FILIGREE_HOSTS.some(host => loadout.unlocked?.[host] !== undefined);
 }
 
 /** One slotted filigree that counts: within what its equipped host holds. */

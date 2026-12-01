@@ -7,7 +7,7 @@ import { NgClass } from '@angular/common';
 import { Affix } from '../affixes/affix';
 import { AffixService } from '../affixes/affix.service';
 import { FiligreeDbService } from '../gear/filigree-db.service';
-import { FiligreeChoice, FiligreeHost, filigreeAffixes, filigreeRareAffixes } from '../gear/filigree';
+import { FILIGREE_HOST_TEXT, FiligreeChoice, FiligreeHost, filigreeAffixes, filigreeRareAffixes } from '../gear/filigree';
 import { EquippedService } from '../planner/equipped.service';
 import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import {
@@ -36,6 +36,11 @@ export class FiligreePickerComponent implements OnChanges {
   @Input() index = 0;
   @Input() current: FiligreeChoice | null = null;
   @Input() pick: (choice: FiligreeChoice | null) => void = () => {};
+  /**
+   * For the empty slot after the last filigree: says the item has no more slots unlocked, so the
+   * slots from this one on stay closed. Null where that doesn't apply.
+   */
+  @Input() lockRest: (() => void) | null = null;
 
   @ViewChild('searchBox') searchBox?: ElementRef<HTMLInputElement>;
 
@@ -99,6 +104,15 @@ export class FiligreePickerComponent implements OnChanges {
 
   remove() {
     this.pick(null);
+  }
+
+  /** "This weapon has no slots unlocked yet", "...has only 4 slots unlocked". */
+  get lockRestNote(): string {
+    const noun = FILIGREE_HOST_TEXT[this.host].noun;
+    if (this.index === 0) {
+      return `This ${noun} has no filigree slots unlocked yet`;
+    }
+    return `This ${noun} has only ${this.index} ${this.index === 1 ? 'slot' : 'slots'} unlocked so far`;
   }
 
   private refresh() {

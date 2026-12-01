@@ -9,11 +9,17 @@ import {
  *
  *   {"w": [["Celerity: Dexterity", 1], ["Zephyr: Tumble"]], "a": [["Celerity: Dexterity"]]}
  *
- * A slot is [name], plus 1 for the rare copy.
+ * A slot is [name], plus 1 for the rare copy. `wu` and `au`, when there, are how many slots the
+ * player has unlocked in a weapon or artifact not fully upgraded yet (FiligreeLoadout.unlocked).
  */
-export interface FiligreeParam {
+export interface FiligreeParam extends FiligreeUnlockedParam {
   w?: FiligreeSlotParam[];
   a?: FiligreeSlotParam[];
+}
+
+export interface FiligreeUnlockedParam {
+  wu?: number;
+  au?: number;
 }
 
 export type FiligreeSlotParam = [string] | [string, 1];
@@ -36,11 +42,32 @@ export function filigreeParamOf<T>(weapon: T[], artifact: T[]): { w?: T[]; a?: T
   return param;
 }
 
+/** Copies the unlocked counts that `from` has, well-formed, onto `param`. */
+export function withUnlocked<T extends object>(param: T, from: FiligreeUnlockedParam): T & FiligreeUnlockedParam {
+  const result: T & FiligreeUnlockedParam = { ...param };
+  const wu = readUnlocked(from.wu);
+  const au = readUnlocked(from.au);
+  if (wu !== undefined) {
+    result.wu = wu;
+  }
+  if (au !== undefined) {
+    result.au = au;
+  }
+  return result;
+}
+
+function readUnlocked(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_PARAM_FILIGREES_PER_HOST
+    ? value
+    : undefined;
+}
+
 export function filigreeLoadoutToParam(loadout: FiligreeLoadout): FiligreeParam | null {
   if (isFiligreeLoadoutEmpty(loadout)) {
     return null;
   }
-  return filigreeParamOf(slotsToParam(loadout.weapon), slotsToParam(loadout.artifact));
+  return withUnlocked(filigreeParamOf(slotsToParam(loadout.weapon), slotsToParam(loadout.artifact)),
+    { wu: loadout.unlocked?.weapon, au: loadout.unlocked?.artifact });
 }
 
 function slotsToParam(choices: ReadonlyArray<FiligreeChoice>): FiligreeSlotParam[] {
@@ -66,8 +93,8 @@ export function readFiligreeParam(raw: string): FiligreeParam | null {
   if (!parsed || typeof parsed !== 'object') {
     return null;
   }
-  const { w, a } = parsed as Record<string, unknown>;
-  return filigreeParamOf(readSlots(w), readSlots(a));
+  const { w, a, wu, au } = parsed as Record<string, unknown>;
+  return withUnlocked(filigreeParamOf(readSlots(w), readSlots(a)), { wu, au } as FiligreeUnlockedParam);
 }
 
 function readSlots(entries: unknown): FiligreeSlotParam[] {
@@ -91,6 +118,15 @@ export function parseFiligreeLoadout(raw: string | null | undefined, isKnown: (n
   }
   loadout.weapon = toChoices(param.w, isKnown);
   loadout.artifact = toChoices(param.a, isKnown);
+  if (param.wu !== undefined || param.au !== undefined) {
+    loadout.unlocked = {};
+    if (param.wu !== undefined) {
+      loadout.unlocked.weapon = param.wu;
+    }
+    if (param.au !== undefined) {
+      loadout.unlocked.artifact = param.au;
+    }
+  }
   return loadout;
 }
 

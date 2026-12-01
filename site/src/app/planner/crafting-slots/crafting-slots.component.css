@@ -277,28 +277,42 @@
  * Filigree: the sets being built toward, then each host's slots under a heading naming the
  * weapon or artifact. The rows are the gear card's (app-filigree-slots), always expanded here.
  */
+/* Equal columns, each card filling its own, whatever its text. */
 .filigree-set-progress {
     border-top: 1px solid var(--border-color);
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4) var(--space-8);
+    display: grid;
+    gap: var(--space-8);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     list-style: none;
     margin: 0;
     padding: var(--space-8);
 }
 
 .filigree-set-progress-button {
+    /* Stretched to its row's height: its lines stay at the top rather than spreading out. */
+    align-content: flex-start;
     align-items: baseline;
     background: var(--surface-muted-color);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     color: var(--text-primary);
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
     font-size: 0.8125rem;
     gap: 0 var(--space-8);
+    height: 100%;
     padding: var(--space-4) var(--space-8);
     text-align: left;
+    width: 100%;
+}
+
+/* More pieces than the set's last tier needs: a warning, not a progress note. */
+.filigree-set-progress-button.is-surplus {
+    border-color: var(--warning-color);
+}
+
+.filigree-set-progress-button.is-surplus .filigree-set-progress-next {
+    color: var(--warning-color);
 }
 
 .filigree-set-progress-button:hover,
@@ -341,13 +355,6 @@
 
 .crafting-filigree-host-title {
     font-weight: 700;
-}
-
-.crafting-filigree-host-item {
-    color: var(--text-secondary);
-    font-weight: 400;
-    min-width: 0;
-    overflow-wrap: anywhere;
 }
 
 .crafting-filigree-host-count {

@@ -273,6 +273,15 @@ describe('BuildUrlCodecService', () => {
     expect(service.decode(encoded)).toEqual({ filigree });
   });
 
+  it('carries how many filigree slots are unlocked, with or without filigrees', () => {
+    for (const filigree of [
+      JSON.stringify({ w: [['Celerity: Dexterity']], wu: 4, au: 0 }),
+      JSON.stringify({ au: 2 }),
+    ]) {
+      expect(service.decode(service.encode({ filigree }))).toEqual({ filigree });
+    }
+  });
+
   it('decodes a payload without the fg field to no filigree key', () => {
     // Every build URL saved before filigree existed is one of these.
     const decoded = service.decode(service.encode({ Weapon: 'Some Item', tracked: ['Strength'] }));

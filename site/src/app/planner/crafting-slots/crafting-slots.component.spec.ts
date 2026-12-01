@@ -266,7 +266,6 @@ describe('CraftingSlotsComponent', () => {
       expect(el().querySelector('.crafting-slots-none')).toBeNull();
       expect(chips()).toEqual(['Filigree: 9 empty']);
       expect(text('.crafting-filigree-host-title')).toEqual(['Sentient weapon filigree']);
-      expect(text('.crafting-filigree-host-item')).toEqual(['Test Longsword']);
       expect(text('.crafting-filigree-host-count')).toEqual(['1/10']);
       // Always expanded: no toggle of the card's own.
       expect(filigreeGroup().querySelector('.filigree-slots-toggle')).toBeNull();
@@ -307,6 +306,39 @@ describe('CraftingSlotsComponent', () => {
       const drawer = TestBed.inject(SuggestionDrawerService);
       click(filigreeGroup().querySelector('.filigree-set-progress-button'));
       expect(drawer.currentState).toEqual({ kind: 'filigreeSet', setName: 'Celerity' });
+    });
+
+    it('warns of more pieces of a set than its last tier uses', async () => {
+      equipped.set(weapon());
+      ['Celerity: Dexterity', 'Celerity: Reflex', 'Celerity: Intelligence', 'Celerity: Dodge and Maximum Dodge']
+        .forEach((name, index) => filigree.set('weapon', index, { name, rare: false }));
+      await render();
+
+      expect(text('.filigree-set-progress-next')).toEqual(['1 more than the set uses: that slot could hold something else']);
+      expect(filigreeGroup().querySelector('.filigree-set-progress-button')!.classList).toContain('is-surplus');
+    });
+
+    it('counts only the slots unlocked as empty', async () => {
+      equipped.set(weapon());
+      filigree.set('weapon', 0, { name: 'Celerity: Dexterity', rare: false });
+      filigree.setUnlocked('weapon', 3);
+      await render();
+
+      expect(chips()).toEqual(['Filigree: 2 empty']);
+      expect(text('.crafting-filigree-host-count')).toEqual(['1/3']);
+      expect(text('.filigree-slot-locked-text')).toEqual(['Slots 4\u201310 not unlocked yet']);
+    });
+
+    it('still shows a weapon with no slots unlocked, so they can be unlocked', async () => {
+      equipped.set(weapon());
+      filigree.setUnlocked('weapon', 0);
+      await render();
+
+      expect(filigreeRows()).toEqual([]);
+      expect(text('.filigree-slot-locked-text')).toEqual(['Slots 1\u201310 not unlocked yet']);
+      click(filigreeGroup().querySelector('.filigree-slot-unlock'));
+      expect(filigreeRows()).toEqual(['Empty slot']);
+      expect(chips()).toEqual(['Filigree: 10 empty']);
     });
 
     it('shows only the empty slot, and leaves out a full host, with only empty slots on', async () => {

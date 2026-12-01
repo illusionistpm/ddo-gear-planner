@@ -5,6 +5,9 @@ import { environment } from '../../environments/environment';
 const API_PREFIX = `${environment.apiBaseUrl}/api/`;
 // The trailing slash is what keeps /api/builds (plural, authenticated) out.
 const PUBLIC_BUILD_PREFIX = `${environment.apiBaseUrl}/api/build/`;
+// Data reports are anonymous: a signed-out player must be able to send one,
+// and with no session to take a token from the interceptor fails the request.
+const REPORTS_URL = `${environment.apiBaseUrl}/api/reports`;
 
 // Lets BuildsService stay auth-agnostic: any request whose URL matches gets
 // an Authorization: Bearer header attached automatically by
@@ -19,6 +22,6 @@ const PUBLIC_BUILD_PREFIX = `${environment.apiBaseUrl}/api/build/`;
 // request down with it, so the link showed the network-error panel.
 export const authHttpInterceptorConfig: HttpInterceptorConfig = {
   allowedList: [
-    { uriMatcher: url => url.startsWith(API_PREFIX) && !url.startsWith(PUBLIC_BUILD_PREFIX) }
+    { uriMatcher: url => url.startsWith(API_PREFIX) && !url.startsWith(PUBLIC_BUILD_PREFIX) && url !== REPORTS_URL }
   ]
 };

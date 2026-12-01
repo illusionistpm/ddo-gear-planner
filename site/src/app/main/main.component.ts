@@ -34,6 +34,7 @@ import { FilterSheetService } from '../planner/filter-sheet.service';
 import { EditHistoryService } from '../build/edit-history.service';
 import { UndoService } from '../undo/undo.service';
 import { isTypingTarget } from '../shared/keyboard-shortcuts';
+import { DataReportService } from '../data-report/data-report.service';
 
 @Component({
     selector: 'app-main',
@@ -57,6 +58,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly filterSheet = inject(FilterSheetService);
   private readonly editHistory = inject(EditHistoryService);
   private readonly undo = inject(UndoService);
+  /** "Report a data problem": the account menu's row opens it, and it renders here, wherever it was opened from. */
+  readonly dataReport = inject(DataReportService);
   private filterSheetSubscription?: Subscription;
   private releaseFilterCloseRequest?: CloseRequestRelease;
   filterPeekSuppressed = false;

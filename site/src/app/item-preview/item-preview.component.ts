@@ -3,6 +3,7 @@ import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from 
 import { EquippedService } from '../planner/equipped.service';
 import { Item } from '../gear/item';
 import { ItemPreviewController } from './item-preview-controller';
+import { DataReportService } from '../data-report/data-report.service';
 
 /**
  * The item preview panel beside a suggestion drawer: the previewed item with
@@ -23,5 +24,9 @@ export class ItemPreviewComponent {
   @Input() highlightBonusType: string | null = null;
   @Output() equip = new EventEmitter<Item>();
 
-  constructor(public equipped: EquippedService) { }
+  constructor(public equipped: EquippedService, private dataReport: DataReportService) { }
+
+  reportProblem(item: Item): void {
+    void this.dataReport.open({ item }, 'item_preview');
+  }
 }

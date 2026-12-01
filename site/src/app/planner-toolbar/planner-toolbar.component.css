@@ -183,6 +183,28 @@
     position: relative;
 }
 
+/* Report a data problem: an icon beside the cart, quieter than it. */
+.data-report-open {
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.8rem;
+    justify-content: center;
+    margin-right: var(--space-4);
+    min-width: 2rem;
+    padding: var(--space-2) var(--space-8);
+}
+
+.data-report-open:hover,
+.data-report-open:focus-visible {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
 .shopping-list-open {
     align-items: center;
     background: var(--surface-color);
@@ -329,6 +351,11 @@
         gap: var(--space-4);
         padding: var(--space-2) var(--space-8);
     }
+
+    /* The second line has no room for it: the account menu has the same row. */
+    .data-report-open {
+        display: none;
+    }
 }
 
 /* The view switch shares this line with everything else between the phone
@@ -389,7 +416,8 @@
  */
 @media (pointer: coarse) {
     .planner-view-option,
-    .shopping-list-open {
+    .shopping-list-open,
+    .data-report-open {
         min-height: 2.5rem;
     }
 

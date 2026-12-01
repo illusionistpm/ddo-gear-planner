@@ -111,6 +111,18 @@ describe('authHttpInterceptorConfig', () => {
     expect(outcome.error).toBeUndefined();
   });
 
+  it('sends a data report with no token, even when signed out', async () => {
+    getTokenSilently.mockRejectedValue({ error: 'login_required' });
+
+    const outcome = await send('POST', `${api}/reports`);
+
+    const req = httpMock.expectOne(`${api}/reports`);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    expect(getTokenSilently).not.toHaveBeenCalled();
+    req.flush({});
+    expect(outcome.error).toBeUndefined();
+  });
+
   it('fails an authenticated request when the refresh token is dead', async () => {
     getTokenSilently.mockRejectedValue({ error: 'invalid_grant' });
 

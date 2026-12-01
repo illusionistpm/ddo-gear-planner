@@ -34,6 +34,11 @@
   small menu offers either: this build's list, or the way back to the group's.
 -->
 <div class="shopping-list-wrap">
+  <!-- Hidden on a phone, where the account menu's "Report a data problem" row stands in for it. -->
+  <button type="button" class="data-report-open" title="Report a data problem" aria-label="Report a data problem"
+    (click)="openDataReport()">
+    <span class="fas fa-flag" aria-hidden="true"></span>
+  </button>
   <button type="button" class="shopping-list-open" [class.shopping-list-on-group]="rejoin"
     [title]="rejoin ? 'Shopping lists' : 'Shopping list'"
     [attr.aria-label]="rejoin ? 'Shopping lists: this build, or ' + rejoin.name : 'Shopping list'"

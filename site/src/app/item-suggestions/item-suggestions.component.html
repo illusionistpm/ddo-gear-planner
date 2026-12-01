@@ -3,6 +3,11 @@
     <button type="button" class="custom-close float-end" aria-label="Close" (click)="close()">
       <span aria-hidden="true">&times;</span>
     </button>
+    <!-- After the close button in the source, so it floats in to its left. -->
+    <button type="button" class="drawer-report float-end" [title]="'Report a data problem with ' + slotName + ' items'"
+      [attr.aria-label]="'Report a data problem with ' + slotName + ' items'" (click)="reportProblem()">
+      <i class="fas fa-flag" aria-hidden="true"></i>
+    </button>
     <h1>
       {{slotName}} Choices
     </h1>

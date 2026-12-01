@@ -13,6 +13,7 @@ import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-
 import { AnalyticsService } from '../shared/analytics.service';
 import { TypeaheadResult } from '../typeahead/typeahead.component';
 import { SlotUndoService } from '../undo/slot-undo.service';
+import { DataReportService } from '../data-report/data-report.service';
 
 /**
  * The workspace toolbar: the Equipment / Build Goals switch, the gear search
@@ -125,6 +126,7 @@ export class PlannerToolbarComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly shoppingListView = inject(ShoppingListViewService);
   private readonly myLists = inject(MyListsService);
   private readonly router = inject(Router);
+  private readonly dataReport = inject(DataReportService);
   /** The list of several builds this build is on, to rejoin; null for none. */
   rejoin: GroupSummary | null = null;
 
@@ -142,6 +144,11 @@ export class PlannerToolbarComponent implements OnInit, AfterViewInit, OnDestroy
   openShoppingList() {
     this.cartMenuOpen = false;
     this.shoppingListView.open('toolbar');
+  }
+
+  /** On a phone this button gives way, and the account menu's row stands in for it. */
+  openDataReport() {
+    void this.dataReport.open({}, 'toolbar');
   }
 
   rejoinList(list: GroupSummary) {

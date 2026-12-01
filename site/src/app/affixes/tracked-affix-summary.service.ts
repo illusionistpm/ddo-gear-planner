@@ -2,7 +2,6 @@ import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { EquippedService } from '../planner/equipped.service';
-import { GearDbService } from '../gear/gear-db.service';
 import { AffixService } from './affix.service';
 import { TrackedAffixDerivationService } from './tracked-affix-derivation.service';
 import {
@@ -89,7 +88,6 @@ export class TrackedAffixSummaryService {
 
   constructor(
     private equipped: EquippedService,
-    private gearDB: GearDbService,
     private affixSvc: AffixService,
     private derivation: TrackedAffixDerivationService
   ) {}
@@ -153,7 +151,7 @@ export class TrackedAffixSummaryService {
   }
 
   private makeBadge(type: TrackedBonusTypeDisplay): SummaryBonusBadge {
-    const maxValue = this.gearDB.getBestValueForAffixType(type.sourceAffixName, type.sourceBonusType);
+    const maxValue = this.derivation.getBestValueForAffixType(type.sourceAffixName, type.sourceBonusType);
     const ignored = this.equipped.isAffixTypeIgnored(type.sourceAffixName, type.sourceBonusType);
     return {
       label: type.label,

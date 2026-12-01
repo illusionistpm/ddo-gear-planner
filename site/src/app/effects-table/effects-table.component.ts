@@ -277,7 +277,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     }
     let total = 0;
     for (const type of this.getVisibleTypes(affixName)) {
-      const maxValue = this.gearDB.getBestValueForAffixType(type.sourceAffixName, type.sourceBonusType);
+      const maxValue = this.derivation.getBestValueForAffixType(type.sourceAffixName, type.sourceBonusType);
       if (maxValue > 0) {
         total += maxValue;
       }
@@ -384,7 +384,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
       if (!info) {
         info = this.availability.getRemainingAvailability(
           affixName, bonusType, openSlots, equippedSetCounts,
-          this.equipped.getSlotsWithOpenAugmentForAffixType(affixName, bonusType)
+          this.equipped.getSlotsStillAbleToSupply(affixName, bonusType)
         );
         availabilityByKey.set(key, info);
       }
@@ -647,7 +647,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   isBonusTypeAvailable(affixName: string, type: TrackedBonusTypeSource): boolean {
-    return this.gearDB.getBestValueForAffixType(this.getSourceAffixName(affixName, type), this.getSourceBonusType(type)) > 0;
+    return this.derivation.isAvailable(this.getSourceAffixName(affixName, type), this.getSourceBonusType(type));
   }
 
   isBonusTypeUnavailableAtCurrentLevelRange(affixName: string, type: TrackedBonusTypeSource): boolean {
@@ -823,7 +823,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
       return 'Penalty effect';
     }
 
-    const maxValue = this.gearDB.getBestValueForAffixType(this.getSourceAffixName(affixName, type), this.getSourceBonusType(type));
+    const maxValue = this.derivation.getBestValueForAffixType(this.getSourceAffixName(affixName, type), this.getSourceBonusType(type));
     const shortBy = maxValue - type.value;
 
     if (maxValue === 0 && type.value > 0) {
@@ -879,7 +879,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   getMaxValueForType(affixName: string, type: TrackedBonusTypeSource): number {
-    return this.gearDB.getBestValueForAffixType(this.getSourceAffixName(affixName, type), this.getSourceBonusType(type));
+    return this.derivation.getBestValueForAffixType(this.getSourceAffixName(affixName, type), this.getSourceBonusType(type));
   }
 
   private getDisplayedTypeKey(affixName: string, type: TrackedBonusTypeSource): string {

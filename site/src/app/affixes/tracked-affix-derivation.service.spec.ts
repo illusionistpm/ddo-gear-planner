@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { EquippedService } from '../planner/equipped.service';
 import { GearDbService } from '../gear/gear-db.service';
+import { FiltersService } from '../planner/filters.service';
 import { TrackedAffixDerivationService } from './tracked-affix-derivation.service';
 
 // Which bonus types a tracked affix shows, and with what values, against the
@@ -47,6 +48,30 @@ describe('TrackedAffixDerivationService', () => {
     expect(types).toContainEqual({
       bonusType: 'Implement', value: 30, label: 'Universal Implement',
       sourceAffixName: 'Universal Spell Power', sourceBonusType: 'Implement',
+    });
+  });
+
+  // The raid filter hides the Legendary Alchemical crafting, whose source is a raid, along
+  // with the raid items. An equipped Legendary Alchemical item's own crafting is still in play.
+  describe('with raid items hidden', () => {
+    beforeEach(() => {
+      TestBed.inject(FiltersService).setShowRaidItems(false);
+    });
+
+    it('offers no Alchemical Dexterity while no equipped item can have it', () => {
+      expect(gearDb.getBestValueForAffixType('Dexterity', 'Alchemical')).toBe(0);
+      expect(service.getVisibleTypes(new Map(), 'Dexterity').map(type => type.bonusType)).not.toContain('Alchemical');
+    });
+
+    it('offers an equipped item\'s own crafting, before anything is slotted', () => {
+      const dagger = gearDb.findGearBySlot('Weapon', 'Legendary Alchemical Dagger');
+      expect(dagger).toBeTruthy();
+      equipped.set(dagger!);
+
+      expect(service.getVisibleTypes(new Map(), 'Dexterity'))
+        .toContainEqual(expect.objectContaining({ bonusType: 'Alchemical', value: 0 }));
+      expect(service.getBestValueForAffixType('Dexterity', 'Alchemical')).toBe(2);
+      expect(equipped.getSlotsStillAbleToSupply('Dexterity', 'Alchemical')).toContain('Weapon');
     });
   });
 });

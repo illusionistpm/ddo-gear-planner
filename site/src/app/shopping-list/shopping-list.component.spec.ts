@@ -3,6 +3,7 @@ import { provideRouter, RouterLink } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
 import { ShoppingListComponent } from './shopping-list.component';
+import { buildOwnershipCheck, OwnershipCheck } from '../planner/shopping-list/ownership-check';
 import { ShoppingListService } from '../planner/shopping-list/shopping-list.service';
 import type {
   ShoppingEntry, ShoppingListView, ShoppingProgress, ShoppingSource
@@ -53,7 +54,9 @@ describe('ShoppingListComponent', () => {
   let service: { view$: BehaviorSubject<ShoppingListView>; toggle: ReturnType<typeof vi.fn>;
     setFilter: ReturnType<typeof vi.fn>; pickSources: ReturnType<typeof vi.fn>; resetRoute: ReturnType<typeof vi.fn>;
     resetOrder: ReturnType<typeof vi.fn>; arrangePacks: ReturnType<typeof vi.fn>; arrangeQuests: ReturnType<typeof vi.fn>;
-    stillNeededText: () => string; stillNeededKeys: () => string[]; };
+    stillNeededText: () => string; stillNeededKeys: () => string[];
+    hasOwnTicks: ReturnType<typeof vi.fn>; isOwnershipChecked: ReturnType<typeof vi.fn>; markOwnershipChecked: ReturnType<typeof vi.fn>;
+    ownershipCheck$: BehaviorSubject<OwnershipCheck>; setAcquired: ReturnType<typeof vi.fn>; };
 
   const show = (progress: ShoppingProgress, filter: 'all' | 'needed' = 'all', list = entries) => {
     views.next(buildShoppingListView(list, progress, trove, { filter }));
@@ -69,7 +72,10 @@ describe('ShoppingListComponent', () => {
     views = new BehaviorSubject(buildShoppingListView(entries, {}, trove, { filter: 'all' }));
     service = { view$: views, toggle: vi.fn(), setFilter: vi.fn(), pickSources: vi.fn(), resetRoute: vi.fn(),
       resetOrder: vi.fn(), arrangePacks: vi.fn(), arrangeQuests: vi.fn(),
-      stillNeededText: () => 'Still needed for my build (5):', stillNeededKeys: () => ['k1', 'k2', 'k3', 'k4'] };
+      stillNeededText: () => 'Still needed for my build (5):', stillNeededKeys: () => ['k1', 'k2', 'k3', 'k4'],
+      // Checked already, so the prompt stays out of the way of specs about other things.
+      hasOwnTicks: vi.fn().mockReturnValue(false), isOwnershipChecked: vi.fn().mockReturnValue(true), markOwnershipChecked: vi.fn(),
+      ownershipCheck$: new BehaviorSubject(buildOwnershipCheck(entries, {}, trove)), setAcquired: vi.fn() };
     syncStates = new BehaviorSubject<ShoppingSyncState>('off');
     await TestBed.configureTestingModule({
       declarations: [ShoppingListComponent, UserItemLocationTooltipPipe],
@@ -465,6 +471,86 @@ describe('ShoppingListComponent', () => {
     show({}, 'all', []);
     expect(el().querySelector('.shopping-list-empty')?.textContent).toContain('Nothing to get yet');
     expect(el().querySelector('.shopping-list-complete')).toBeNull();
+  });
+
+  describe('checking what you have', () => {
+    const prompt = () => el().querySelector('.shopping-ownership-prompt');
+    const refresh = () => show({});
+
+    it('asks before farming, until something is ticked by hand or the player has been through it', () => {
+      service.isOwnershipChecked.mockReturnValue(false);
+      // Nothing here the trove has.
+      show({}, 'all', [sword, step, augment]);
+      expect(prompt()?.textContent).toContain('What do you already have?');
+      expect(prompt()?.textContent).toContain('Load your Trove export');
+
+      service.hasOwnTicks.mockReturnValue(true);
+      refresh();
+      expect(prompt()).toBeNull();
+
+      service.hasOwnTicks.mockReturnValue(false);
+      service.isOwnershipChecked.mockReturnValue(true);
+      refresh();
+      expect(prompt()).toBeNull();
+    });
+
+    it('says how much the Trove export has ticked off already', () => {
+      service.isOwnershipChecked.mockReturnValue(false);
+      show({}, 'all');
+      // The trove has one Ring, of the two the build needs.
+      expect(prompt()?.textContent).toContain('Your Trove export already ticked off 1 of 5');
+    });
+
+    it('remembers a Not now', () => {
+      service.isOwnershipChecked.mockReturnValue(false);
+      refresh();
+      el().querySelector<HTMLButtonElement>('.shopping-ownership-dismiss')!.click();
+      expect(service.markOwnershipChecked).toHaveBeenCalled();
+    });
+
+    const opened = () => vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el().querySelector('.ownership-group')).not.toBeNull();
+    });
+
+    it('goes through the build by gear slot, Have it or Need it, then shows only what is left', async () => {
+      service.isOwnershipChecked.mockReturnValue(false);
+      refresh();
+      el().querySelector<HTMLButtonElement>('.shopping-ownership-check')!.click();
+      // Loaded on first use.
+      await opened();
+
+      expect(el().querySelector('.shopping-section')).toBeNull();
+      expect(el().querySelector('.shopping-pack-nav')).toBeNull();
+      const slots = Array.from(el().querySelectorAll('.ownership-group-slot'), slot => slot.textContent!.trim());
+      expect(slots).toEqual(['Weapon', 'Ring 1', 'Ring 2']);
+      const weapon = el().querySelector<HTMLElement>('.ownership-group')!;
+      expect(Array.from(weapon.querySelectorAll('.ownership-row-name'), name => name.textContent!.trim()))
+        .toEqual(['Sword', 'Archons', 'Ruby']);
+      // The trove's ring starts as Have it, saying where.
+      const ring = el().querySelectorAll<HTMLElement>('.ownership-group')[1];
+      expect(ring.querySelector('.ownership-have')!.getAttribute('aria-pressed')).toBe('true');
+      expect(ring.querySelector('.ownership-row-where')!.textContent).toContain('Khalarim: Inventory');
+
+      weapon.querySelector<HTMLButtonElement>('.ownership-have')!.click();
+      expect(service.setAcquired).toHaveBeenCalledWith([sword.key], true);
+      ring.querySelector<HTMLButtonElement>('.ownership-need')!.click();
+      expect(service.setAcquired).toHaveBeenCalledWith([ring1.key], false);
+      weapon.querySelector<HTMLButtonElement>('.ownership-group-all')!.click();
+      expect(service.setAcquired).toHaveBeenCalledWith([sword.key, step.key, augment.key], true);
+
+      el().querySelector<HTMLButtonElement>('.ownership-check-done')!.click();
+      fixture.detectChanges();
+      expect(el().querySelector('.ownership-group')).toBeNull();
+      expect(service.markOwnershipChecked).toHaveBeenCalled();
+      expect(service.setFilter).toHaveBeenCalledWith('needed');
+    });
+
+    it('can be opened any time from the list\'s controls', async () => {
+      el().querySelector<HTMLButtonElement>('.shopping-list-check')!.click();
+      await opened();
+      expect(el().querySelector('.shopping-list-controls')).toBeNull();
+    });
   });
 
   describe('once everything is ticked off', () => {

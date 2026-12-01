@@ -1,0 +1,171 @@
+:host {
+    display: block;
+}
+
+.ownership-check-bar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-12);
+    margin: var(--space-12) 0;
+}
+
+.ownership-check-intro {
+    color: var(--text-secondary);
+    flex: 1 1 20rem;
+    margin: 0;
+}
+
+.ownership-check-intro strong {
+    color: var(--text-primary);
+}
+
+.ownership-check-count {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.ownership-check-done {
+    align-items: center;
+    background: var(--primary-fill-color);
+    border: 1px solid var(--primary-color);
+    border-radius: 5px;
+    color: var(--on-accent-text-color);
+    display: inline-flex;
+    font-size: 0.85rem;
+    font-weight: 800;
+    gap: var(--space-4);
+    padding: var(--space-8) var(--space-12);
+}
+
+.ownership-group {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    margin-bottom: var(--space-12);
+    overflow: hidden;
+}
+
+.ownership-group-heading {
+    align-items: center;
+    background: var(--surface-elevated-color);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    font-size: 0.95rem;
+    font-weight: 700;
+    gap: var(--space-8);
+    justify-content: space-between;
+    margin: 0;
+    padding: var(--space-8) var(--space-12);
+}
+
+.ownership-group-all {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: var(--space-2) var(--space-8);
+}
+
+.ownership-group-all:disabled {
+    opacity: 0.5;
+}
+
+.ownership-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ownership-row {
+    align-items: center;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    justify-content: space-between;
+    padding: var(--space-8) var(--space-12);
+}
+
+.ownership-row:first-child {
+    border-top: none;
+}
+
+/* What goes into the item, under it. */
+.ownership-row.is-part {
+    padding-left: var(--space-24);
+}
+
+.ownership-row-text {
+    align-items: baseline;
+    display: flex;
+    flex: 1 1 14rem;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-8);
+    min-width: 0;
+}
+
+.ownership-row-name {
+    font-weight: 600;
+}
+
+.ownership-row.got .ownership-row-name {
+    color: var(--text-secondary);
+}
+
+.ownership-row-kind,
+.ownership-row-where {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.ownership-row-where {
+    flex-basis: 100%;
+    white-space: pre-line;
+}
+
+.ownership-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+.ownership-toggle button {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    min-height: 32px;
+    padding: var(--space-4) var(--space-12);
+}
+
+.ownership-toggle button:first-child {
+    border-radius: 999px 0 0 999px;
+}
+
+.ownership-toggle button:last-child {
+    border-left: none;
+    border-radius: 0 999px 999px 0;
+}
+
+.ownership-toggle .ownership-have.active {
+    background: var(--success-fill-color);
+    border-color: var(--success-fill-color);
+    color: var(--on-accent-text-color);
+}
+
+/* Need it is where most rows start, so it's the quiet one: only Have it stands out. */
+.ownership-toggle .ownership-need.active {
+    background: var(--surface-elevated-color);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+    .ownership-toggle button {
+        min-height: 44px;
+    }
+}

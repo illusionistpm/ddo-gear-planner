@@ -1,5 +1,5 @@
 <!-- The route's packs, to jump to one: wide screens only, beside the list. -->
-@if (view && view.sections.length) {
+@if (view && view.sections.length && !checking) {
   <!-- cdkScrollable: it scrolls on its own when long, so a drag in Arrange mode scrolls it at its edges. -->
   <nav class="shopping-pack-nav" aria-label="Packs on the route" cdkScrollable>
     <div class="shopping-pack-nav-title">Route</div>
@@ -80,7 +80,7 @@
         <span class="shopping-list-progress-fill" [style.width.%]="percentAcquired"></span>
       </div>
     }
-    @if (!friendBuild) {
+    @if (!friendBuild && !checking) {
       <div class="shopping-list-controls">
         @if (arranging) {
           <button type="button" class="shopping-list-arrange-done" (click)="stopArranging()">
@@ -102,6 +102,13 @@
             <button type="button" class="shopping-list-choice-option" [class.active]="view?.filter === 'needed'"
               [attr.aria-pressed]="view?.filter === 'needed'" (click)="setFilter('needed')">Still needed</button>
           </div>
+          @if (!groupRun && view?.total) {
+            <button type="button" class="shopping-list-check" (click)="startChecking('controls')"
+              title="Go through the build piece by piece, marking what you already have">
+              <i class="fas fa-clipboard-check" aria-hidden="true"></i>
+              <span>Check what you have</span>
+            </button>
+          }
           @if (canResetRoute) {
             <button type="button" class="shopping-list-reset-route" (click)="resetRoute()" [title]="resetRouteTitle">
               <i class="fas fa-route" aria-hidden="true"></i>
@@ -134,10 +141,41 @@
     </section>
   }
 
+  @if (showOwnershipPrompt && view && !arranging) {
+    <!-- Your own list, nothing ticked by hand yet: before farming, what's already in the bank? -->
+    <section class="shopping-ownership-prompt" aria-labelledby="shoppingOwnershipTitle">
+      <div class="shopping-ownership-text">
+        <div class="shopping-ownership-label">Before you farm</div>
+        <h3 id="shoppingOwnershipTitle">What do you already have?</h3>
+        @if (troveLoadedHere; as loaded) {
+          <p role="status">Your Trove export covers {{view.acquired}} of {{view.total}} on this list. Check the rest, and set back anything on the wrong character.</p>
+        } @else if (view.acquired) {
+          <p>Your Trove export already ticked off {{view.acquired}} of {{view.total}}. Go through the rest, and set back anything on the wrong character.</p>
+        } @else {
+          <p>Mark what's already in your bank, and this list is just what's left to farm. Use Dungeon Helper? Load your Trove export and what you own is ticked off for you.</p>
+        }
+      </div>
+      <div class="shopping-ownership-actions">
+        <button type="button" class="shopping-ownership-dismiss" (click)="dismissOwnershipPrompt()">Not now</button>
+        <button type="button" class="shopping-ownership-trove" (click)="troveInput.click()">Load Trove export</button>
+        <input #troveInput type="file" accept=".csv" hidden (change)="loadTrove($event)">
+        <button type="button" class="shopping-ownership-check" (click)="startChecking('prompt')">Check what I have</button>
+      </div>
+    </section>
+  }
+
+  @if (checking) {
+    @if (checkComponent) {
+      <ng-container *ngComponentOutlet="checkComponent; inputs: { done: finishCheckingFn }"></ng-container>
+    } @else {
+      <p class="shopping-list-empty">Loading…</p>
+    }
+  }
+
   @if ((friendBuild || groupRun) && !view) {
     <p class="shopping-list-empty">Loading what's still needed…</p>
   }
-  @if (view) {
+  @if (view && !checking) {
     @if (!view.total) {
       <p class="shopping-list-empty">
         {{groupRun ? (group?.characters?.length ? 'Nothing to get here: these builds have no gear yet.' : 'No builds in this group yet. Add yours, and send friends the invite link to add theirs.')

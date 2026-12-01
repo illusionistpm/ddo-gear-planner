@@ -76,6 +76,19 @@ export interface FakeGroupBuildRow {
   added_at: string;
 }
 
+export interface FakeDataReportRow {
+  id: number;
+  item_name: string | null;
+  slot: string | null;
+  affix: string | null;
+  message: string;
+  page_url: string;
+  contact: string | null;
+  ip_hash: string;
+  created_at: string;
+  github_issue_number: number | null;
+}
+
 export interface FakeShortIdRow {
   short_id: string;
   kind: string;
@@ -124,6 +137,7 @@ export class FakeD1 {
   buildProgress: FakeBuildProgressRow[] = [];
   groups: FakeGroupRow[] = [];
   groupBuilds: FakeGroupBuildRow[] = [];
+  dataReports: FakeDataReportRow[] = [];
 
   prepare(sql: string): FakeD1PreparedStatement {
     return new FakeD1PreparedStatement(this, sql);
@@ -183,6 +197,17 @@ export class FakeD1 {
   }
 
   _first(sql: string, args: unknown[]): unknown {
+    if (sql.startsWith('INSERT INTO data_reports') && sql.includes('RETURNING id')) {
+      const [itemName, slot, affix, message, pageUrl, contact, ipHash, createdAt] = args as [
+        string | null, string | null, string | null, string, string, string | null, string, string
+      ];
+      const id = this.dataReports.length + 1;
+      this.dataReports.push({
+        id, item_name: itemName, slot, affix, message, page_url: pageUrl, contact, ip_hash: ipHash, created_at: createdAt,
+        github_issue_number: null
+      });
+      return { id };
+    }
     if (sql.includes('SELECT id FROM users WHERE auth0_sub')) {
       const user = this.users.find(u => u.auth0_sub === args[0]);
       return user ? { id: user.id } : null;
@@ -550,6 +575,15 @@ export class FakeD1 {
         Object.assign(group, { invite_token: token, updated_at: updatedAt });
       }
       return { meta: { changes: group ? 1 : 0 } };
+    }
+
+    if (sql.startsWith('UPDATE data_reports SET github_issue_number')) {
+      const [issueNumber, id] = args as [number, number];
+      const report = this.dataReports.find(r => r.id === id);
+      if (report) {
+        report.github_issue_number = issueNumber;
+      }
+      return { meta: { changes: report ? 1 : 0 } };
     }
 
     if (sql.startsWith('INSERT INTO shortlinks')) {

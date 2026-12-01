@@ -19,7 +19,7 @@ your actual Cloudflare and Auth0 accounts, which I can't act on myself.
    actually references as `env.BUILD_CACHE`.
 4. `npx wrangler d1 migrations apply DB --remote` - runs every pending file
    under `migrations/` (currently `0001_init.sql` through
-   `0008_groups.sql`) against the real (not local) database, in
+   `0010_data_reports.sql`) against the real (not local) database, in
    order, skipping any already applied. Safe to re-run.
 5. In the Cloudflare dashboard, since `ddo-gear-planner.com`'s DNS is already
    on Cloudflare, deploying the Worker (step 7 below) with the
@@ -39,6 +39,13 @@ your actual Cloudflare and Auth0 accounts, which I can't act on myself.
    `GroupRoom` Durable Object (group runs' live lists, `src/group-room.ts`)
    is created the same way, by the `v2` entry. Apply `0008_groups.sql`
    (step 4) before deploying the Worker that reads it.
+8. Data reports (`POST /api/reports`, `src/routes/reports.ts`) open a GitHub
+   issue labelled `data-report` for each report, with a fine-grained token
+   that has Issues read/write on the repository:
+   `npx wrangler secret put github-data-report-issue-write-token`. Without
+   it reports are still stored in D1 (`data_reports`), just not opened as
+   issues. Apply `0010_data_reports.sql` (step 4) before deploying the
+   Worker that writes it - nothing applies migrations automatically.
 
 ## 2. Auth0
 

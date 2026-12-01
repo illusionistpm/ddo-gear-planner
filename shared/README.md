@@ -61,3 +61,18 @@ Several saved builds shopped for as one list (`worker/src/routes/groups.ts`).
 | `maxGroupsPerUser` | groups one user hosts at a time |
 | `maxCharacterNameLength` | the character name each of a build's rows is labelled with |
 | `groupIdleDays` | how long a group with no changes and no ticks lasts before it's deleted |
+
+## Data reports
+
+A player's report of wrong item data (`POST /api/reports`,
+`worker/src/routes/reports.ts`; the site's form is
+`site/src/app/data-report/`). The form caps its fields at these lengths, and
+the Worker refuses anything longer.
+
+| Key | Bounds |
+|---|---|
+| `maxReportMessageLength` | the message |
+| `maxReportFieldLength` | the item name, slot and stat |
+| `maxReportContactLength` | the (private) contact field |
+| `maxReportUrlLength` | the page URL, which carries the build |
+| `maxReportBytes` | the request body |

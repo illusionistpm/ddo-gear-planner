@@ -14,5 +14,10 @@
   "maxGroupBuilds": 12,
   "maxGroupsPerUser": 10,
   "maxCharacterNameLength": 20,
-  "groupIdleDays": 14
+  "groupIdleDays": 14,
+  "maxReportMessageLength": 2000,
+  "maxReportFieldLength": 200,
+  "maxReportContactLength": 200,
+  "maxReportUrlLength": 6000,
+  "maxReportBytes": 16384
 }

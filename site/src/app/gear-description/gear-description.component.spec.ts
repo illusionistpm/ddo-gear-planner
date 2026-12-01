@@ -223,6 +223,21 @@ describe('GearDescriptionComponent', () => {
     expect(row('Nightshield clicky', 'Bool').masterworksNote).toBe('');
   });
 
+  it("compares a raid item's raised value with raid items at its own ML plus the curse's levels", () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Goggles');
+    // ML 29, from a raid: Diversion +21 is a regular ML 30 item's, so the item is raised from there, to +22.
+    const goggles = new Item(TestBed.inject(GearDbService).findGearBySlot('Goggles', 'Legendary Tharne\'s Goggles')!);
+    goggles.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', goggles);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+
+    const diversion = component.affixRows.find(each => each.affix.name === 'Diversion')!;
+    expect(diversion.affix.value).toBe(22);
+    expect(diversion.masterworksNote).toBe(
+      'Raised from +21 by Curse of Major Masterworks. An estimate: it\'s what an ML 31 raid item usually has.');
+  });
+
   it('says nothing of a value the curse leaves as it is, on its scale or fixed, and says when it cannot tell', () => {
     const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Belt');
     const belt = new Item({ name: 'Test Belt', slot: 'Belt', type: 'Belt', ml: 31, quests: [], url: '',

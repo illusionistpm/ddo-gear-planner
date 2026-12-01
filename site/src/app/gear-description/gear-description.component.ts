@@ -227,8 +227,7 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
     const counted = this.affixUi.getAffixValueText(own);
     switch (estimate.kind) {
       case 'raised':
-        return `Raised from ${this.affixUi.getAffixValue(own)} by ${curse}. An estimate: it's what an ML ${estimate.raisedLevel}`
-          + ` item usually has.`;
+        return `Raised from ${this.affixUi.getAffixValue(own)} by ${curse}. An estimate: it's what ${this.masterworksTarget(item)}.`;
       case 'unchanged':
       case 'fixed':
         return '';
@@ -244,6 +243,21 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
       case 'unknown':
         return `${curse} may raise this, but too few items have it to tell by how much. Counted as ${counted}.`;
     }
+  }
+
+  /**
+   * What a raised value is estimated from: "an ML 31 item usually has", in the item's own terms. An item
+   * whose values already run above its ML (a raid item or artifact, mostly: Item.masterworksLevel) is
+   * raised from where they are, which is a regular item's scale a level or more higher - so a raid item
+   * is compared with raid items at its own ML plus the curse's levels, not with that higher scale.
+   */
+  private masterworksTarget(item: Item): string {
+    const target = item.ml + item.masterworksLevels();
+    if (item.masterworksLevel() === item.ml) {
+      return `an ML ${target} item usually has`;
+    }
+    const kind = item.artifact ? 'artifact' : this.questService.isRaidLoot(item) ? 'raid item' : '';
+    return kind ? `an ML ${target} ${kind} usually has` : `this item would have at ML ${target}, as its values already run above its level`;
   }
 
   /** "Raised by Curse of Major Masterworks: Constitution +14 to +15. An estimate: ...", or '' when it raises nothing. */

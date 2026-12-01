@@ -27,6 +27,7 @@ import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { GearCompleteHintService } from '../planner/gear-complete-hint.service';
 import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-view.service';
+import { CraftingSlotsViewService } from '../planner/crafting-slots/crafting-slots-view.service';
 
 describe('MainComponent', () => {
   let component: MainComponent;
@@ -35,6 +36,7 @@ describe('MainComponent', () => {
   const legacyOnboardingKey = 'ddo-planner-onboarding-affix-type-opened';
   const viewStateKeys = [
     'ddo-planner-gear-complete-hint-shown',
+    'ddo-planner-gear-complete-hint-learned',
     'ddo-user-gear',
     'ddo-user-gear-import',
     'ddo-gear-planner-active-tab',
@@ -277,20 +279,73 @@ describe('MainComponent', () => {
       }
     };
 
-    it('points at the shopping list once, when the player fills the last slot', () => {
+    const hintText = () => (fixture.nativeElement as HTMLElement).querySelector('.planner-gear-complete')?.textContent ?? null;
+    const clickHint = (selector: string) => {
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`.planner-gear-complete ${selector}`)!.click();
+      fixture.detectChanges();
+    };
+
+    it('walks through the augments, sharing and the shopping list, once', () => {
       const el: HTMLElement = fixture.nativeElement;
       fillSlots();
       fixture.detectChanges();
+      expect(TestBed.inject(GearCompleteHintService).craftingFilledShare()).toBeLessThan(0.75);
 
-      expect(el.querySelector('.planner-gear-complete')?.textContent).toContain('Shopping list');
-      (el.querySelector('.planner-gear-complete-open') as HTMLButtonElement).click();
+      expect(hintText()).toContain('Every slot filled');
+      expect(hintText()).toContain('Crafting slots');
+      expect(hintText()).toContain('DDOBuilder');
+      expect(hintText()).toContain('Shopping list');
+      expect(el.querySelector('.planner-gear-complete .onboarding-action-button')?.textContent).toContain('Fill augments');
+
+      // Out of the way in the crafting slots view, back with the rest once Auto fill has been used.
+      clickHint('.planner-gear-complete-crafting');
+      expect(TestBed.inject(CraftingSlotsViewService).isOpen).toBe(true);
+      expect(hintText()).toBeNull();
+      el.querySelector<HTMLButtonElement>('.crafting-auto-fill')!.click();
       fixture.detectChanges();
+      expect(hintText()).toContain('Next up');
+      expect(hintText()).not.toContain('Crafting slots');
+      expect(el.querySelector('.planner-gear-complete .onboarding-action-button')?.textContent).toContain('Share');
 
+      clickHint('.planner-gear-complete-share');
+      expect(el.querySelector('app-build-share-menu')).not.toBeNull();
+      expect(hintText()).not.toContain('DDOBuilder');
+
+      clickHint('.planner-gear-complete-open');
       expect(TestBed.inject(ShoppingListViewService).isOpen).toBe(true);
       TestBed.inject(ShoppingListViewService).close();
+      fixture.detectChanges();
+      expect(hintText()).toBeNull();
       fillSlots();
       fixture.detectChanges();
-      expect(el.querySelector('.planner-gear-complete')).toBeNull();
+      expect(hintText()).toBeNull();
+    });
+
+    it('comes back from the crafting slots once three quarters of them are filled', () => {
+      fillSlots();
+      fixture.detectChanges();
+      clickHint('.planner-gear-complete-crafting');
+      expect(hintText()).toBeNull();
+
+      const equipped = TestBed.inject(EquippedService);
+      for (const item of equipped.getSlotsSnapshot().values()) {
+        if (!item?.crafting?.length) {
+          continue;
+        }
+        const edited = new Item(item);
+        for (const craft of edited.crafting) {
+          if (craft.hasCraftingSystemOptions() && !craft.selectedCraftingSystemName) {
+            craft.selectCraftingSystem(craft.craftingSystemOptions[0]);
+          }
+          craft.selected = craft.options.find(option => option.getParamDescription()) ?? craft.selected;
+        }
+        equipped.set(edited);
+      }
+      fixture.detectChanges();
+
+      expect(TestBed.inject(GearCompleteHintService).craftingFilledShare()).toBeGreaterThanOrEqual(0.75);
+      expect(hintText()).toContain('Next up');
+      expect(hintText()).toContain('Shopping list');
     });
 
     it('stays away for a "Not now", and for a build that arrives full', () => {
@@ -304,7 +359,7 @@ describe('MainComponent', () => {
       expect(el.querySelector('.planner-gear-complete')).toBeNull();
 
       localStorage.removeItem('ddo-planner-gear-complete-hint-shown');
-      (hint as unknown as { done: boolean }).done = false;
+      Object.assign(hint, { finished: false, active: false });
       TestBed.inject(QueryParamsService).updateFromParams(convertToParamMap({ b: full }));
       fixture.detectChanges();
       expect(hint.isGearComplete()).toBe(true);

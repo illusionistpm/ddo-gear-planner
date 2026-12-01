@@ -1,5 +1,6 @@
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, inject, Injector, OnDestroy, OnInit, ViewChild
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, inject, Injector, OnDestroy, OnInit,
+  Output, ViewChild
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -115,6 +116,9 @@ export class BuildActionsComponent implements OnInit, OnDestroy {
   private authSub?: Subscription;
   private userSub?: Subscription;
 
+  /** A menu opened, however: the gear-complete hint counts the Share menu as seen. */
+  @Output() readonly menuOpened = new EventEmitter<BuildActionsMenu>();
+
   constructor(
     private readonly currentBuild: CurrentBuildService,
     private readonly buildSave: BuildSaveService,
@@ -190,11 +194,20 @@ export class BuildActionsComponent implements OnInit, OnDestroy {
     this.setOpenMenu(null);
   }
 
+  /** Opens the Share menu: the gear-complete hint's way there. */
+  openShareMenu(): void {
+    this.setOpenMenu('share');
+  }
+
   // Also reached from outside this OnPush view: the account menu's rows are
   // MainComponent's projected content, and close it from there.
   private setOpenMenu(menu: BuildActionsMenu | null): void {
+    const opened = menu !== null && menu !== this.openMenu;
     this.openMenu = menu;
     this.cdr.markForCheck();
+    if (opened) {
+      this.menuOpened.emit(menu);
+    }
   }
 
   /** An owned, saved build with edits not yet saved: a dot by its name says so. */

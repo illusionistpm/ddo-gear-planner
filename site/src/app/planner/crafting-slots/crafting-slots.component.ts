@@ -13,6 +13,7 @@ import { AnalyticsService } from '../../shared/analytics.service';
 import { SuggestionDrawerService } from '../../suggestion-drawer/suggestion-drawer.service';
 import { EquippedService, VisibleSetBonus } from '../equipped.service';
 import { FiligreeLoadoutService } from '../filigree-loadout.service';
+import { GearCompleteHintService } from '../gear-complete-hint.service';
 import {
   CraftingSlotGroup, CraftingSlotOverview, CraftingSlotRow, CraftingSlotSummary, deriveCraftingSlotOverview, isCraftingSlotEmpty
 } from './crafting-slot-groups';
@@ -33,6 +34,13 @@ interface LastSwap {
   message: string;
 }
 
+/** The last Auto fill, for Undo: the items as they were, and their crafting as the fill left it. */
+interface LastFill {
+  before: Item[];
+  after: Map<string, string>;
+  message: string;
+}
+
 /**
  * Every crafting slot on the equipped gear, grouped by type - so you can see
  * you have four Sun slots, say, and fill them together. In the Equipment
@@ -47,6 +55,10 @@ interface LastSwap {
  * The weapon's and artifact's filigree come last, in a group of their own: both hosts' slots
  * together, under the sets they're building toward, as sets count over both. A set opens its
  * details in the drawer, as its card under the gear does.
+ *
+ * Auto fill puts the best option for the build goals in every empty crafting slot at
+ * once (EquippedService.fillEmptyCrafting): the suggestion scorer's own fill
+ * of the build. One edit, with the same short Undo. It leaves filigree alone.
  */
 @Component({
   selector: 'app-crafting-slots',
@@ -69,6 +81,9 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
   /** The row whose augment is being swapped, by key. */
   swapSourceKey: string | null = null;
   lastSwap: LastSwap | null = null;
+  lastFill: LastFill | null = null;
+  /** Said after an Auto fill that found nothing to add. */
+  fillMessage = '';
   private swapTargetKeys = new Set<string>();
   private undoTimer?: ReturnType<typeof setTimeout>;
   private readonly collapsed = new Set<string>();
@@ -82,7 +97,8 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
     private readonly analytics: AnalyticsService,
     private readonly filigree: FiligreeLoadoutService,
     private readonly gearDb: GearDbService,
-    private readonly drawer: SuggestionDrawerService
+    private readonly drawer: SuggestionDrawerService,
+    private readonly gearCompleteHint: GearCompleteHintService
   ) {}
 
   ngOnInit(): void {
@@ -120,6 +136,11 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
     this.subscription?.unsubscribe();
     this.filigreeSubscription?.unsubscribe();
     clearTimeout(this.undoTimer);
+  }
+
+  /** An empty augment or crafting slot, which Auto fill fills; filigree isn't one. */
+  get hasEmptyCraftingSlots(): boolean {
+    return this.overview.groups.some(group => group.empty > 0);
   }
 
   get hasEmptySlots(): boolean {
@@ -198,6 +219,45 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
   onChanged(row: CraftingSlotRow): void {
     this.equipped.set(row.item);
     this.rederive();
+  }
+
+  /** Fills every empty slot with what does most for the build goals. */
+  autoFill(): void {
+    this.swapSourceKey = null;
+    this.clearLastSwap();
+    const { before, filled } = this.equipped.fillEmptyCrafting();
+    const empty = this.overview.groups.reduce((total, group) => total + group.empty, 0);
+    this.analytics.track('auto_fill_crafting', { filled, left_empty: empty });
+    this.gearCompleteHint.craftingAutoFilled();
+    if (!filled) {
+      this.fillMessage = 'Nothing left to add: no option helps your build goals in the slots still empty.';
+      this.offerUndo(null);
+      return;
+    }
+    const message = `Filled ${filled} slot${filled === 1 ? '' : 's'} with what does most for your build goals.`
+      + (empty ? ` ${empty} left empty: nothing helps there.` : '');
+    this.offerUndo(null, { before, after: this.craftingBySlot(before.map(item => item.slot)), message });
+  }
+
+  /** Puts the items back as they were before the Auto fill - if none has changed since. */
+  undoFill(): void {
+    const last = this.lastFill;
+    this.clearLastSwap();
+    if (!last) {
+      return;
+    }
+    const now = this.craftingBySlot(Array.from(last.after.keys()));
+    if (Array.from(last.after).every(([slot, crafting]) => now.get(slot) === crafting)) {
+      this.equipped.setEdited(last.before);
+      this.rederive();
+    }
+  }
+
+  /** Each slot's item's crafting selections, as one string: what an undo compares. */
+  private craftingBySlot(slots: string[]): Map<string, string> {
+    const snapshot = this.equipped.getSlotsSnapshot();
+    return new Map(slots.map(slot => [slot,
+      `${snapshot.get(slot)?.name}|${(snapshot.get(slot)?.crafting ?? []).map(craft => craft.getSelectedParamDescription()).join('|')}`]));
   }
 
   canStartSwap(row: CraftingSlotRow): boolean {
@@ -304,11 +364,15 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
     this.rederive();
   }
 
-  private offerUndo(swap: LastSwap): void {
+  private offerUndo(swap: LastSwap | null, fill: LastFill | null = null): void {
     clearTimeout(this.undoTimer);
     this.lastSwap = swap;
+    this.lastFill = fill;
+    if (swap || fill) {
+      this.fillMessage = '';
+    }
     this.undoTimer = setTimeout(() => {
-      this.lastSwap = null;
+      this.clearLastSwap();
       this.changeDetector.markForCheck();
     }, UNDO_SWAP_MS);
   }
@@ -316,6 +380,8 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
   private clearLastSwap(): void {
     clearTimeout(this.undoTimer);
     this.lastSwap = null;
+    this.lastFill = null;
+    this.fillMessage = '';
   }
 
   private rowByKey(key: string): CraftingSlotRow | null {

@@ -41,6 +41,7 @@ import {
 import { expandTrackedAffixNames } from '../affixes/tracked-affix-family';
 import { makeSuggestionScorer, SuggestionScorer, SuggestionScorerOptions, utilityWeightFactor } from './suggestion-scorer';
 import { combineBonusTypeValues, isSummedBonusType } from '../affixes/summed-bonus-types';
+import { plainGearText } from '../build/gear-text';
 
 /** Minimal shape of the browser's IdleDeadline, used without a lib.dom dependency. */
 interface IdleWorkDeadline {
@@ -1279,22 +1280,6 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
   }
 
   public getGearDescription() {
-    let msg = '';
-    for (const [slot, itemSubj] of this.slots) {
-      const item = itemSubj.getValue();
-      msg += slot + ': ' + (item ? item.name : 'empty') + "\n";
-      if (item) {
-        if (item.crafting) {
-          for (const crafting of item.crafting) {
-            msg += ' - ' + crafting.name + ': ';
-            if (crafting.selected) {
-               msg += crafting.selected.describe();
-            }
-            msg += "\n";
-          }
-        }
-      }
-    }
-    return msg;
+    return plainGearText(this.getSlotsSnapshot());
   }
 }

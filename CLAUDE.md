@@ -56,6 +56,31 @@ lines as well as on the exit code. The Data Auto Updater runs the site build
 and tests before it commits new data. Neither replaces running the gate
 locally - a red check is just the backstop.
 
+## Demo links in PRs
+
+Netlify builds a deploy preview of every PR at
+`https://deploy-preview-<PR number>--ddo-gear-planner.netlify.app` (the
+`netlify/ddo-gear-planner/deploy-preview` status on the head commit says when
+it's up; `netlify.toml`'s `ignore` skips it when nothing under `site/`, `data/`
+or `shared/` changed). A PR that changes what the app does gets a **Try it**
+section of links into that preview, each opening the state a change is about,
+with the click to make named in the link text. The number exists only once the
+PR does: open it, then add the links by editing its body.
+
+- **A link can set only the URL**: a build, as the readable legacy query params
+  (`?Helm=<item>&Ring1=<item>&tracked=<affix>&craft_0_slot=...`, as
+  `tools/visual-diff/capture.py`'s `RICH_BUILD`/`SHOPPING_BUILD`), which load
+  and are rewritten to `?b=`; and a view fragment, `#shopping-list` or
+  `#crafting`. A build link skips the start page and the intro.
+- **Not localStorage**, which the reviewer arrives without: a Trove import,
+  ticks, dismissed hints. Say the step instead ("Load any TroveExport.csv").
+- **Hints that need the player's own edit can't be linked into directly.** Link
+  one step before - a build with every slot but one, say - and name the edit.
+- **Check every link before posting**: `tools/demo-links/check.js` opens each
+  in a fresh browser against a local build. An item or affix name that doesn't
+  match `data/` exactly is dropped from the build without a word. This sandbox
+  can't reach `netlify.app`, so a local build of the same commit is the check.
+
 ## Game data
 
 `data/` is exactly what the parsers build from the committed `wiki-snapshot/`,

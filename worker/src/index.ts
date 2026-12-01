@@ -24,6 +24,7 @@ import {
   handleRotateGroupInvite
 } from './routes/groups';
 import { handleGetOwnProgress, handlePutProgress } from './routes/progress';
+import { handleCreateReport } from './routes/reports';
 import { handleCreateShortLink } from './routes/shortlinks';
 
 export { GroupRoom } from './group-room';
@@ -117,6 +118,11 @@ async function route(request: Request, env: Env, waiter: Waiter): Promise<Respon
     const authResult = await requireAuth(request, env);
     if (authResult instanceof Response) return authResult;
     return handleCreateShortLink(request, authResult, env);
+  }
+
+  // Unauthenticated, and rate-limited inside on its own, tighter budget.
+  if (method === 'POST' && pathname === '/api/reports') {
+    return handleCreateReport(request, env, waiter);
   }
 
   if (method === 'GET' && pathname === '/api/builds/mine') {

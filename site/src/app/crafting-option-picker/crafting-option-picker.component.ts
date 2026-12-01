@@ -13,6 +13,7 @@ import { buildFamilyRows, defaultTier, FamilyRow, TierRow } from './crafting-opt
 import { craftSystemName } from '../gear/crafting-acquisition';
 import { UserGearService } from '../planner/user-gear.service';
 import { masterworksLevels } from '../gear/item-bonus';
+import { hasFinePointer } from '../shared/fine-pointer';
 
 /** Lists shorter than this get the compact picker: every option its own entry, with no search box. */
 export const CRAFTING_PICKER_MIN_OPTIONS = 16;
@@ -83,7 +84,7 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
 
   readonly id = `crafting-picker-${nextPickerId++}`;
   /** On touch screens the keyboard would cover half the list, so the search box waits to be tapped. */
-  readonly focusSearchOnOpen = typeof window.matchMedia !== 'function' || window.matchMedia('(pointer: fine)').matches;
+  readonly focusSearchOnOpen = hasFinePointer();
 
   isOpen = false;
   search = '';

@@ -13,6 +13,7 @@ import { slotLabel } from '../gear/slot-display';
 import { SlotUndoService } from '../undo/slot-undo.service';
 import { FilterSheetService } from '../planner/filter-sheet.service';
 import { SuggestionScorer, withSuggestedCrafting } from '../planner/suggestion-scorer';
+import { hasFinePointer } from '../shared/fine-pointer';
 
 /** How many items the list shows at first, and adds with each "Show more". */
 const PAGE_SIZE = 20;
@@ -35,6 +36,8 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
   filteredGear: Array<Item> = [];
   essenceCrafting: Array<Item> = [];
   searchQuery = '';
+  /** Touch screens leave the search box unfocused, so the keyboard doesn't cover the list. */
+  readonly focusSearchOnOpen = hasFinePointer();
   /** What's in the slot now, shown above the list with a way to clear it. */
   currentItem: Item | null = null;
   /** Items the list could still show: `gear` is the first of `matches`. */

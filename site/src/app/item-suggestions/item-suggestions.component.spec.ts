@@ -35,6 +35,22 @@ describe('ItemSuggestionsComponent', () => {
     expect(document.activeElement).toBe(search);
   });
 
+  it('leaves the name search unfocused on a touch screen, so the keyboard does not cover the list', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: false, media: query }) as MediaQueryList);
+    try {
+      (document.activeElement as HTMLElement | null)?.blur();
+      const touchFixture = TestBed.createComponent(ItemSuggestionsComponent);
+      touchFixture.componentInstance.slot = 'Trinket';
+      touchFixture.detectChanges();
+      const search = (touchFixture.nativeElement as HTMLElement).querySelector('#slotItemSearch');
+      expect(search).not.toBeNull();
+      expect(document.activeElement).not.toBe(search);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it('does not select items excluded by item type filters', () => {
     const filters = TestBed.inject(FiltersService);
     const gearDB = TestBed.inject(GearDbService);

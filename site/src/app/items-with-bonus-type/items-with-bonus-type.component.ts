@@ -28,10 +28,10 @@ import { isOptionHiddenByPacks } from '../gear/pack-filter';
 import { FiligreeAffixMatch, FiligreeDbService, FiligreeSetAffixMatch } from '../gear/filigree-db.service';
 import { FILIGREE_HOST_TEXT, FILIGREE_HOSTS, FiligreeHost } from '../gear/filigree';
 import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
-import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
+import { ITEM_BONUS_KINDS, ItemBonusKind, MAJOR_MASTERWORKS } from '../gear/item-bonus';
 import { ItemBonusService } from '../gear/item-bonus.service';
 import { ITEM_BONUS_TYPE_BY_KIND } from '../affixes/item-bonus-types';
-import { ITEM_BONUS_KIND_LABELS } from '../planner/item-bonus-settings.service';
+import { ITEM_BONUS_KIND_LABELS, ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { slotLabel } from '../gear/slot-display';
 import { FilterSheetService } from '../planner/filter-sheet.service';
 
@@ -115,7 +115,8 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
   private itemValue(item: Item): number {
     let value = this.valueCache.get(item);
     if (value === undefined) {
-      value = Number(item.getValue(this.affixName, this.bonusType, this.affixSvc, this.craftingOptionFilter(item)));
+      value = Number(item.getValue(this.affixName, this.bonusType, this.affixSvc, this.craftingOptionFilter(item),
+        this.masterworksCurse(item)));
       this.valueCache.set(item, value);
     }
     return value;
@@ -197,7 +198,8 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
   }
   readonly preview = new ItemPreviewController(item => {
     if (this.findMatchingValue(item)[0]) {
-      item.selectMatchingBonusType(this.affixName, this.bonusType, this.affixSvc, this.craftingOptionFilter(item));
+      item.selectMatchingBonusType(this.affixName, this.bonusType, this.affixSvc, this.craftingOptionFilter(item),
+        this.masterworksCurse(item));
     }
   });
   /**
@@ -223,7 +225,8 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     private filigreeDb: FiligreeDbService,
     public filigree: FiligreeLoadoutService,
     private itemBonuses: ItemBonusService,
-    private filterSheet: FilterSheetService
+    private filterSheet: FilterSheetService,
+    private itemBonusSettings: ItemBonusSettingsService
   ) {
   }
 
@@ -601,12 +604,23 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
       && !this.gearDB.isOptionHiddenByRaidFilter(option);
   }
 
+  /**
+   * The Masterworks curse an item may take for a higher value, while Curses are switched on: listed
+   * as its source, and chosen with the item when it's equipped from here.
+   */
+  private masterworksCurse(item: Item): CraftableOption | undefined {
+    return this.itemBonusSettings.isEnabled('curse')
+      ? this.itemBonuses.find('curse', item.slot, MAJOR_MASTERWORKS)
+      : undefined;
+  }
+
   findMatchingValue(item: Item): [string, string | number] {
     const cached = this.matchCache.get(item);
     if (cached) {
       return cached;
     }
-    const ret = item.getMatchingBonusType(this.affixName, this.bonusType, this.affixSvc, false, this.craftingOptionFilter(item));
+    const ret = item.getMatchingBonusType(this.affixName, this.bonusType, this.affixSvc, false, this.craftingOptionFilter(item),
+      this.masterworksCurse(item));
     let crafting = (ret && ret[0]) || '';
     if (crafting) {
       crafting = ' (' + crafting + ')';
@@ -642,7 +656,8 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     const itemToEquip = new Item(item);
     // Apply the relevant crafting option, if any
     if (this.findMatchingValue(itemToEquip)[0]) {
-      itemToEquip.selectMatchingBonusType(this.affixName, this.bonusType, this.affixSvc, this.craftingOptionFilter(itemToEquip));
+      itemToEquip.selectMatchingBonusType(this.affixName, this.bonusType, this.affixSvc, this.craftingOptionFilter(itemToEquip),
+        this.masterworksCurse(itemToEquip));
     }
 
     this.drawerEquip.equip(itemToEquip, 'bonus_type_modal');

@@ -18,13 +18,17 @@ export function isItemBonusKind(value: string): value is ItemBonusKind {
 }
 
 /**
- * The Masterworks curses, by how many levels higher they power "some effects" on the item. The wiki doesn't
- * say which effects, so the planner can't apply them; it marks the item's values that might be higher.
+ * The Masterworks curses, by how many levels higher they power "some effects" on the item. The game doesn't
+ * say which; the planner estimates it for values on the usual scale for their level (masterworks-scaling.ts)
+ * and marks the rest.
  */
 const MASTERWORKS_LEVELS: Readonly<Record<string, number>> = {
   'Curse of Minor Masterworks': 1,
   'Curse of Major Masterworks': 2,
 };
+
+/** The Masterworks curse that raises the most: the one to offer for the highest values. */
+export const MAJOR_MASTERWORKS = 'Curse of Major Masterworks';
 
 /** How many levels a Masterworks curse raises its item's effects by; 0 for any other bonus, or none. */
 export function masterworksLevels(curse: CraftableOption | undefined): number {
@@ -42,12 +46,14 @@ export function masterworksNote(option: CraftableOption | undefined): string {
   return levels ? `Boosts some values (+${levels} ML)` : '';
 }
 
-/** What a Masterworks curse does and why the planner doesn't apply it, or '' for any other option. */
+/** What a Masterworks curse does and how the planner estimates it, or '' for any other option. */
 export function masterworksDescription(option: CraftableOption | undefined): string {
   const levels = masterworksLevels(option);
   if (!option || !levels) {
     return '';
   }
-  return `${option.name} powers some of the item's effects as if it were ${masterworksHigher(levels)} higher.`
-    + ` The wiki doesn't say which, so the planner doesn't apply it; the item's values it might boost are marked.`;
+  return `${option.name} makes some of the item's effects as strong as on an item ${masterworksHigher(levels)} higher.`
+    + ` The game doesn't say which, so the planner estimates: values that grow with item level are raised to what`
+    + ` a higher-level item usually has. Augments, crafted slots other than Essence Crafting, and values that`
+    + ` don't grow with level stay as they are.`;
 }

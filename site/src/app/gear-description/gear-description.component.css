@@ -164,3 +164,17 @@ a {
 .weapon-stat-separator {
     margin: 0 var(--space-4);
 }
+
+/*
+ * The marks of what changed a value (an upgrade tier, a Masterworks curse) hang just before it, out in
+ * the gutter between the name and value columns: after it, they took width the value needed and wrapped.
+ */
+.affix-value {
+  position: relative;
+}
+
+.affix-value-marks {
+  position: absolute;
+  right: calc(100% - var(--bs-gutter-x, 1.5rem) * 0.5 + 0.2rem);
+  white-space: nowrap;
+}

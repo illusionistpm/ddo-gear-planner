@@ -19,7 +19,8 @@ import { UserGearService, UserItemLocation } from '../planner/user-gear.service'
 import { isCraftingSlotAvailable, normalizeAugmentSlots } from '../gear/augment-slots';
 import { CRAFTING_PICKER_MIN_OPTIONS } from '../crafting-option-picker/crafting-option-picker.component';
 import { CraftingSlotControlComponent } from '../crafting-slot-control/crafting-slot-control.component';
-import { ITEM_BONUS_KINDS, ItemBonusKind, masterworksHigher, masterworksLevels } from '../gear/item-bonus';
+import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
+import { MasterworksEstimate } from '../gear/masterworks-scaling';
 import { ItemBonusService } from '../gear/item-bonus.service';
 import { ITEM_BONUS_KIND_LABELS, ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 
@@ -33,14 +34,18 @@ interface AffixDisplayRow {
   valueText: string;
   /** Set when a chosen upgrade replaced the item's own affix with this one: what it was, and by what. */
   upgradeNote: string;
-  /** Set when the item's Masterworks curse might raise this value, which the planner can't apply. */
+  /** Set when the item has a Masterworks curse and there's something to say of this value: how it's treated. */
   masterworksNote: string;
+  /** Whether the curse raised the value shown: marked like an upgrade, rather than with a note. */
+  masterworksRaised: boolean;
 }
 
 /** A crafting slot's row; its controls are a CraftingSlotControlComponent's. */
 interface CraftingDisplayRow {
   craft: Craftable;
   important: boolean;
+  /** Set when the item's Masterworks curse raises the chosen option's values: what they become. */
+  masterworksNote: string;
 }
 
 /** A Mythic Boost, Reaper bonus or Curse row: shown for a system the player has switched on, or a bonus the item carries anyway. */
@@ -184,18 +189,20 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
 
     // Ranked as if this item were equipped in its slot - which, for the equipped item, it is.
     const candidate = this.affixUi.candidateFor(this.curItem);
-    const masterworksNote = this.masterworksNote(this.curItem);
-    const rows = this.curItem.getUpgradedOwnAffixes().map(({ affix, replaced, by }) => {
+    const item = this.curItem;
+    const rows = item.getUpgradedOwnAffixes().map(({ affix, replaced, by, raisedFrom, masterworks }) => {
+      const valueText = affix.hasRealType() ? this.affixUi.getAffixValueText(affix) : '';
       return {
         affix,
         className: this.affixUi.getClassForAffix(affix, undefined, candidate),
         tooltip: this.affixUi.getAffixTooltip(affix, undefined, this.curItem?.slot, candidate),
         important: this.equipped.isImportantAffix(affix.name),
         details: this.affixUi.getAffixDetails(affix, this.curItem?.ml),
-        valueText: affix.hasRealType() ? this.affixUi.getAffixValueText(affix) : '',
+        valueText,
         upgradeNote: replaced && by ? this.upgradeNote(replaced, by) : '',
-        // A Bool effect has no power to raise.
-        masterworksNote: affix.hasRealType() ? masterworksNote : ''
+        // A Bool effect has no power to raise; an upgrade's value is the tier's own.
+        masterworksNote: masterworks ? this.masterworksNote(item, raisedFrom ?? affix, masterworks) : '',
+        masterworksRaised: masterworks?.kind === 'raised'
       };
     });
     done({ rows: rows.length });
@@ -211,17 +218,60 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   /**
-   * The tooltip for values a Masterworks curse might raise, or '' without one. The wiki says only that "some
-   * effects" scale as if the item were higher level, not which, so the values stay the item's own.
+   * The tooltip on one of the item's own values for its Masterworks curse, or '' where there's nothing to
+   * say (a value the curse leaves as it is, on its scale or fixed). Plain words: what the curse does to the
+   * value, as far as can be told, and the value the planner counts.
    */
-  private masterworksNote(item: Item): string {
-    const curse = item.bonuses.curse;
-    const levels = masterworksLevels(curse);
-    if (!curse || !levels) {
-      return '';
+  private masterworksNote(item: Item, own: Affix, estimate: MasterworksEstimate): string {
+    const curse = item.bonuses.curse?.name ?? 'The curse';
+    const counted = this.affixUi.getAffixValueText(own);
+    switch (estimate.kind) {
+      case 'raised':
+        return `Raised from ${this.affixUi.getAffixValue(own)} by ${curse}. An estimate: it's what ${this.masterworksTarget(item)}.`;
+      case 'unchanged':
+      case 'fixed':
+        return '';
+      case 'ahead': {
+        const levels = estimate.aheadLevels;
+        const range = levels.length > 1 ? `ML ${levels[0]}-${levels[levels.length - 1]}` : `ML ${levels[0]}`;
+        return `Already higher than usual for this item's level - it's what an ${range} item has - so ${curse}`
+          + ` may not raise it further. Counted as ${counted}.`;
+      }
+      case 'off':
+        return `${curse} probably doesn't raise this: it isn't the usual value for an item of this level, which`
+          + ` suggests it's fixed. Counted as ${counted}.`;
+      case 'unknown':
+        return `${curse} may raise this, but too few items have it to tell by how much. Counted as ${counted}.`;
     }
-    return `${curse.name} may boost this value: it powers some of the item's effects as if it were ${masterworksHigher(levels)} higher`
-      + ` (ML ${item.ml + levels}). Which ones isn't known, so the value shown is the item's own.`;
+  }
+
+  /**
+   * What a raised value is estimated from: "an ML 31 item usually has", in the item's own terms. An item
+   * whose values already run above its ML (a raid item or artifact, mostly: Item.masterworksLevel) is
+   * raised from where they are, which is a regular item's scale a level or more higher - so a raid item
+   * is compared with raid items at its own ML plus the curse's levels, not with that higher scale.
+   */
+  private masterworksTarget(item: Item): string {
+    const target = item.ml + item.masterworksLevels();
+    if (item.masterworksLevel() === item.ml) {
+      return `an ML ${target} item usually has`;
+    }
+    const kind = item.artifact ? 'artifact' : this.questService.isRaidLoot(item) ? 'raid item' : '';
+    return kind ? `an ML ${target} ${kind} usually has` : `this item would have at ML ${target}, as its values already run above its level`;
+  }
+
+  /** "Raised by Curse of Major Masterworks: Constitution +14 to +15. An estimate: ...", or '' when it raises nothing. */
+  private masterworksCraftingNote(item: Item, craft: Craftable): string {
+    const own = craft.selected?.affixes ?? [];
+    const raised = item.getRaisedOptionAffixes(craft);
+    const changes = raised
+      .map((affix, i) => affix === own[i] ? ''
+        : `${affix.name} ${this.affixUi.getAffixValue(own[i])} to ${this.affixUi.getAffixValue(affix)}`)
+      .filter(change => change);
+    return changes.length
+      ? `Raised by ${item.bonuses.curse?.name}: ${changes.join(', ')}. An estimate: it's what an`
+        + ` ML ${item.ml + item.masterworksLevels()} item usually has.`
+      : '';
   }
 
   private buildCraftingRows(): CraftingDisplayRow[] {
@@ -236,7 +286,8 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
       const selectedAffix = craft.selected?.affixes?.[0];
       return {
         craft,
-        important: selectedAffix ? this.equipped.isImportantAffix(selectedAffix.name) : false
+        important: selectedAffix ? this.equipped.isImportantAffix(selectedAffix.name) : false,
+        masterworksNote: this.masterworksCraftingNote(item, craft)
       };
     });
     done({ rows: rows.length });

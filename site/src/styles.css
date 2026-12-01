@@ -864,8 +864,9 @@ select.form-control {
 }
 
 /*
- * Marks an affix a chosen upgrade tier replaced; its tooltip says what it was. A single chevron
- * (.masterworks-affix-icon) marks a value a Masterworks curse might raise, which the planner can't apply.
+ * Marks an affix a chosen upgrade tier replaced, or a value a Masterworks curse raised
+ * (.masterworks-raised-icon); its tooltip says what it was. A single chevron
+ * (.masterworks-affix-icon) marks a value the curse leaves as it is, with a note saying why.
  */
 .upgraded-affix-icon {
   color: var(--primary-color);

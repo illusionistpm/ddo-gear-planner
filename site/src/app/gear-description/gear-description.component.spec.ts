@@ -151,8 +151,9 @@ describe('GearDescriptionComponent', () => {
     expect(slotRows()).toBe(2);
   });
 
-  it('marks the values a Masterworks curse might raise, but not Bool effects, and leaves the values alone', () => {
+  it('raises the values a Masterworks curse scales, noting what they were, and marks the rest but not Bool effects', () => {
     const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Ring');
+    // ML 20: Seeker +9 is on its curve, which reaches +10 at ML 22.
     const ring = new Item(TestBed.inject(GearDbService).findGearBySlot('Ring1', 'Epic Ring of the Stalker')!);
     fixture.componentRef.setInput('item', ring);
     fixture.componentRef.setInput('equipOnChange', false);
@@ -160,23 +161,98 @@ describe('GearDescriptionComponent', () => {
     const affixRow = (name: string) => Array.from(fixture.nativeElement.querySelectorAll('.row') as NodeListOf<HTMLElement>)
       .find(element => element.querySelector('.col.ps-1')?.firstChild?.textContent?.trim() === name);
 
-    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
+    expect(affixRow('Seeker')!.textContent).toContain('9');
 
     ring.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
     component.updateItem();
     fixture.detectChanges();
 
-    expect(affixRow('Seeker')!.querySelector('.masterworks-affix-icon')).toBeTruthy();
-    expect(affixRow('Seeker')!.textContent).toContain('9');
-    expect(affixRow('Ethereal')!.querySelector('.masterworks-affix-icon')).toBeNull();
-    expect(component.affixRows.find(row => row.affix.name === 'Seeker')!.masterworksNote).toContain(
-      `as if it were 2 levels higher (ML ${ring.ml + 2})`);
+    expect(affixRow('Seeker')!.querySelector('.masterworks-raised-icon')).toBeTruthy();
+    expect(affixRow('Seeker')!.textContent).toContain('10');
+    const seekerNote = component.affixRows.find(row => row.affix.name === 'Seeker')!.masterworksNote;
+    expect(seekerNote).toBe(`Raised from +9 by Curse of Major Masterworks. An estimate: it's what an ML ${ring.ml + 2} item usually has.`);
+    expect(affixRow('Ethereal')!.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
+    expect(ring.affixes.find(affix => affix.name === 'Seeker')!.value).toBe(9);
 
     ring.bonuses.curse = curses.find(curse => curse.name === 'Curse of Minor Strength');
     component.updateItem();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
+    expect(affixRow('Seeker')!.textContent).toContain('9');
+  });
+
+  it('marks a value off its usual scale as probably fixed, leaving it as it is', () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Belt');
+    const belt = new Item({ name: 'Test Belt', slot: 'Belt', type: 'Belt', ml: 32, quests: [], url: '',
+      affixes: [{ name: 'Strength', type: 'Enhancement', value: 6 }] });
+    belt.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', belt);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+
+    const row = component.affixRows.find(each => each.affix.name === 'Strength')!;
+    expect(row.affix.value).toBe(6);
+    expect(row.masterworksNote).toBe('Curse of Major Masterworks probably doesn\'t raise this: it isn\'t the usual value for an item of'
+      + ' this level, which suggests it\'s fixed. Counted as +6 Enhancement.');
+  });
+
+  it('says, for each value on Legendary Cranium Sphere, how its Masterworks curse treats it', () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Necklace');
+    const sphere = new Item(TestBed.inject(GearDbService).findGearBySlot('Necklace', 'Legendary Cranium Sphere')!);
+    sphere.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', sphere);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+    const row = (name: string, type: string) => component.affixRows.find(each => each.affix.name === name && each.affix.type === type)!;
+
+    // ML 33: Fortification +156 is on its scale, which reaches +163 at ML 35.
+    expect(row('Fortification', 'Enhancement').affix.value).toBe(163);
+    expect(row('Fortification', 'Enhancement').masterworksNote).toContain('Raised from +156');
+    expect(row('Fortification', 'Enhancement').masterworksNote).toContain('what an ML 35 item usually has');
+    // +15 is the usual value only from ML 34.
+    expect(row('Constitution', 'Enhancement').affix.value).toBe(15);
+    expect(row('Constitution', 'Enhancement').masterworksNote).toBe('Already higher than usual for this item\'s level - it\'s what an'
+      + ' ML 34-36 item has - so Curse of Major Masterworks may not raise it further. Counted as +15 Enhancement.');
+    // Quality bonuses' scale comes from item data: +3 at ML 33, +4 at 35.
+    expect(row('Constitution', 'Quality').affix.value).toBe(4);
+    // Raised values are marked like upgrades; a note on one left alone has the single chevron.
+    expect(row('Fortification', 'Enhancement').masterworksRaised).toBe(true);
+    expect(row('Constitution', 'Enhancement').masterworksRaised).toBe(false);
+    expect(row('Nightshield clicky', 'Bool').masterworksNote).toBe('');
+  });
+
+  it("compares a raid item's raised value with raid items at its own ML plus the curse's levels", () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Goggles');
+    // ML 29, from a raid: Diversion +21 is a regular ML 30 item's, so the item is raised from there, to +22.
+    const goggles = new Item(TestBed.inject(GearDbService).findGearBySlot('Goggles', 'Legendary Tharne\'s Goggles')!);
+    goggles.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', goggles);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+
+    const diversion = component.affixRows.find(each => each.affix.name === 'Diversion')!;
+    expect(diversion.affix.value).toBe(22);
+    expect(diversion.masterworksNote).toBe(
+      'Raised from +21 by Curse of Major Masterworks. An estimate: it\'s what an ML 31 raid item usually has.');
+  });
+
+  it('says nothing of a value the curse leaves as it is, on its scale or fixed, and says when it cannot tell', () => {
+    const curses = TestBed.inject(ItemBonusService).getOptions('curse', 'Belt');
+    const belt = new Item({ name: 'Test Belt', slot: 'Belt', type: 'Belt', ml: 31, quests: [], url: '',
+      affixes: [{ name: 'Constitution', type: 'Enhancement', value: 14 }, { name: 'Speed', type: 'Enhancement', value: 30 },
+        { name: 'Armor Class', type: 'Shield', value: 20 }] });
+    belt.bonuses.curse = curses.find(curse => curse.name === 'Curse of Major Masterworks');
+    fixture.componentRef.setInput('item', belt);
+    fixture.componentRef.setInput('equipOnChange', false);
+    fixture.detectChanges();
+
+    expect(component.affixRows.find(each => each.affix.name === 'Constitution')!.masterworksNote).toBe('');
+    // Speed is +30 on every modern item: nothing to say.
+    expect(component.affixRows.find(each => each.affix.name === 'Speed')!.masterworksNote).toBe('');
+    expect(component.affixRows.find(each => each.affix.name === 'Armor Class')!.masterworksNote).toBe(
+      'Curse of Major Masterworks may raise this, but too few items have it to tell by how much. Counted as +20 Shield.');
   });
 
   it('always offers the Masterworks curses in the curse picker, with a note saying what they do', async () => {
@@ -202,7 +278,7 @@ describe('GearDescriptionComponent', () => {
     major.dispatchEvent(new Event('mouseenter'));
     fixture.detectChanges();
     const detail = document.body.querySelector('.crafting-picker-detail')!;
-    expect(detail.querySelector('.crafting-picker-detail-description')!.textContent).toContain('as if it were 2 levels higher');
+    expect(detail.querySelector('.crafting-picker-detail-description')!.textContent).toContain('as strong as on an item 2 levels higher');
     expect(detail.textContent).not.toContain('Does nothing for the tracked affixes');
     expect(entry('Curse of Minor Masterworks')!.querySelector('.crafting-picker-entry-note')!.textContent!.trim())
       .toBe('Boosts some values (+1 ML)');
@@ -212,7 +288,7 @@ describe('GearDescriptionComponent', () => {
     fixture.detectChanges();
     expect(ring.bonuses.curse?.name).toBe('Curse of Major Masterworks');
     expect(curseRow.querySelector('.crafting-picker-toggle')!.classList).toContain('crafting-picker-toggle-explained');
-    expect(TestBed.inject(AffixUiService).getCraftingOptionDetails(ring.bonuses.curse)!.description).toContain('as if it were 2 levels higher');
+    expect(TestBed.inject(AffixUiService).getCraftingOptionDetails(ring.bonuses.curse)!.description).toContain('as strong as on an item 2 levels higher');
   });
 
   it('leaves the label blank for Empty only, to show muted: an option that grants just a set bonus is a choice', () => {

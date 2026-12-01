@@ -119,6 +119,21 @@
     }
   </header>
 
+  @if (complete) {
+    <!-- Your own list, every row ticked off: the build is done, so the next one starts here. -->
+    <section class="shopping-list-complete" aria-labelledby="shoppingListCompleteTitle">
+      <i class="fas fa-trophy shopping-list-complete-icon" aria-hidden="true"></i>
+      <div class="shopping-list-complete-text">
+        <h3 id="shoppingListCompleteTitle">Build complete</h3>
+        <p>Every piece is ticked off. Gear up in game, or start planning the next one.</p>
+      </div>
+      <div class="shopping-list-complete-actions">
+        <button type="button" class="shopping-list-complete-back" (click)="toPlanner.emit()">Back to the build</button>
+        <button type="button" class="shopping-list-complete-next" (click)="startNextBuild.emit()">Start your next build</button>
+      </div>
+    </section>
+  }
+
   @if ((friendBuild || groupRun) && !view) {
     <p class="shopping-list-empty">Loading what's still needed…</p>
   }
@@ -128,7 +143,7 @@
         {{groupRun ? (group?.characters?.length ? 'Nothing to get here: these builds have no gear yet.' : 'No builds in this group yet. Add yours, and send friends the invite link to add theirs.')
           : friendBuild ? 'This build has no gear yet.' : 'Nothing to get yet. Equip some gear and everything it needs shows up here, with where it comes from.'}}
       </p>
-    } @else if (!view.sections.length) {
+    } @else if (!view.sections.length && !complete) {
       <p class="shopping-list-empty">{{friendBuild || groupRun ? 'Nothing left to get: everything is ticked off.' : 'Everything is ticked off.'}}</p>
     }
     @if (arranging && view.sections.length) {

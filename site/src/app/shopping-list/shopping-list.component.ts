@@ -1,6 +1,6 @@
 import {
-  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, OnInit,
-  QueryList, Type, ViewChild, ViewChildren
+  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, OnInit,
+  Output, QueryList, Type, ViewChild, ViewChildren
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 
@@ -78,6 +78,11 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
   private headerObserver?: ResizeObserver;
   /** Each section observed, and whether it's on screen. */
   private readonly sectionVisibility = new Map<Element, boolean>();
+
+  /** Your own list's "Start your next build", once every row is ticked off. The host decides what that risks. */
+  @Output() readonly startNextBuild = new EventEmitter<void>();
+  /** Your own list's "Back to the build", beside it. */
+  @Output() readonly toPlanner = new EventEmitter<void>();
 
   constructor(
     readonly shoppingList: ShoppingListService,
@@ -347,8 +352,17 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
         has_picks: view.picked
       });
     }
+    const wasComplete = this.complete;
     this.view = view;
+    if (this.complete && !wasComplete) {
+      this.analytics.track('shopping_list_complete', { item_count: view!.total });
+    }
     this.cdr.markForCheck();
+  }
+
+  /** Your own list with something on it and every row ticked off. */
+  get complete(): boolean {
+    return !this.friendBuild && !this.groupRun && !!this.view?.total && this.view.acquired === this.view.total;
   }
 
   get percentAcquired(): number {

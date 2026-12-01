@@ -28,6 +28,7 @@ import { Item } from '../gear/item';
 import { GearCompleteHintService } from '../planner/gear-complete-hint.service';
 import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-view.service';
 import { CraftingSlotsViewService } from '../planner/crafting-slots/crafting-slots-view.service';
+import { NEW_BUILD_URL } from '../build/build-route';
 
 describe('MainComponent', () => {
   let component: MainComponent;
@@ -267,6 +268,23 @@ describe('MainComponent', () => {
     });
     expect(el.querySelector('.planner-wrap-up-trove')).toBeNull();
     expect(el.querySelector('.planner-wrap-up-trove-button')).toBeNull();
+  });
+
+  it("starts the next build from a finished shopping list, asking first about the gear it clears", () => {
+    const equipped = TestBed.inject(EquippedService);
+    const gearDb = TestBed.inject(GearDbService);
+    equipped.set(new Item(gearDb.getGearBySlot('Helm')[0]));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    component.signedIn = false;
+
+    component.startNextBuild();
+    expect(confirm).toHaveBeenCalledWith('Start a new build? The gear on this one will be cleared.');
+    expect(navigate).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    component.startNextBuild();
+    expect(navigate).toHaveBeenCalledWith(NEW_BUILD_URL);
   });
 
   describe('once the gear fills the build', () => {

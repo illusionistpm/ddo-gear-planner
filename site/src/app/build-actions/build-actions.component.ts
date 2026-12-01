@@ -44,7 +44,7 @@ export interface SaveControlViewModel {
   hasMenu: boolean;
 }
 
-const NEW_BUILD_CONFIRM_MESSAGE = 'Start a new build? The gear on this one will be cleared.';
+export const NEW_BUILD_CONFIRM_MESSAGE = 'Start a new build? The gear on this one will be cleared.';
 const DISCARD_CONFIRM_MESSAGE = 'Discard your changes and go back to the saved build?';
 
 import { modKeyLabel } from '../shared/keyboard-shortcuts';

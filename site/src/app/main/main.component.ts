@@ -28,7 +28,9 @@ import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-
 import { CraftingSlotsViewService } from '../planner/crafting-slots/crafting-slots-view.service';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 import { SupportLinkComponent } from '../support-link/support-link.component';
-import { BuildActionsComponent, BuildActionsMenu } from '../build-actions/build-actions.component';
+import { BuildActionsComponent, BuildActionsMenu, NEW_BUILD_CONFIRM_MESSAGE } from '../build-actions/build-actions.component';
+import { confirmLeaveUnsavedChanges } from '../build/unsaved-changes.guard';
+import { startNewBuild } from '../start/start-new-build';
 import { PageChromeBack } from '../page-chrome/page-chrome.component';
 import { CloseRequestRelease, CloseRequestService } from '../shared/close-request.service';
 import { FilterSheetService } from '../planner/filter-sheet.service';
@@ -926,6 +928,23 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     if (menu === 'share') {
       this.gearCompleteHints.shareOpened();
     }
+  }
+
+  /**
+   * The finished shopping list's "Start your next build": the guided setup, from scratch. Asked first
+   * as the menus ask: signed in, about unsaved changes; signed out, about clearing the gear, which
+   * lives only in this build's link.
+   */
+  startNextBuild() {
+    const confirmed = this.signedIn
+      ? confirmLeaveUnsavedChanges(this.currentBuild, this.equipped)
+      : this.equipped.isBuildEmpty() || window.confirm(NEW_BUILD_CONFIRM_MESSAGE);
+    if (!confirmed) {
+      return;
+    }
+    this.analytics.track('start_next_build', { from: 'shopping_list_complete' });
+    this.currentBuild.reset();
+    void startNewBuild(this.router);
   }
 
   dismissGearCompleteHint() {

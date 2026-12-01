@@ -63,15 +63,11 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
   view: ShoppingListView | null = null;
   /** Arrange mode: the route as an outline, to put in order. */
   arranging = false;
-  /** Checking what you have: the list by gear slot, each piece Have it / Need it (OwnershipCheckComponent). */
-  checking = false;
   /**
-   * Your own list, before farming: nothing ticked by hand yet, and the player hasn't been through
-   * what they have or waved it off (ShoppingListService.isOwnershipChecked).
+   * Your own list, before farming: nothing ticked by hand yet, and the player hasn't waved the
+   * "What do you already have?" prompt off (ShoppingListService.isOwnershipPromptDismissed).
    */
   showOwnershipPrompt = false;
-  /** OwnershipCheckComponent, once loaded. */
-  checkComponent: Type<unknown> | null = null;
   /** What a Trove export loaded from the prompt held. */
   troveLoadedHere: TroveImportCounts | null = null;
   private readonly injector = inject(Injector);
@@ -375,38 +371,10 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
     this.cdr.markForCheck();
   }
 
-  /** Goes through the build piece by piece: Have it / Need it, by gear slot. */
-  async startChecking(from: 'prompt' | 'controls'): Promise<void> {
-    this.analytics.track('ownership_check_open', { from });
-    if (this.arranging) {
-      this.stopArranging();
-    }
-    this.expandedRowId = null;
-    this.checking = true;
-    this.showOwnershipPrompt = false;
-    this.cdr.markForCheck();
-    if (!this.checkComponent) {
-      // Loaded on first use, as Arrange is.
-      this.checkComponent = (await import('./ownership-check.component')).OwnershipCheckComponent;
-      this.cdr.markForCheck();
-    }
-  }
-
-  /** finishChecking, bound, for the check view's `done`. */
-  readonly finishCheckingFn = () => this.finishChecking();
-
-  /** Back to the route, showing only what's left to get. */
-  finishChecking(): void {
-    this.checking = false;
-    this.shoppingList.markOwnershipChecked();
-    this.setFilter('needed');
-    this.refreshOwnershipPrompt();
-    this.cdr.markForCheck();
-  }
-
   dismissOwnershipPrompt(): void {
-    this.analytics.track('ownership_prompt_dismiss', {});
-    this.shoppingList.markOwnershipChecked();
+    this.analytics.track('ownership_prompt_dismiss', { trove_loaded: !!this.troveLoadedHere, acquired: this.view?.acquired ?? 0 });
+    this.troveLoadedHere = null;
+    this.shoppingList.dismissOwnershipPrompt();
     this.refreshOwnershipPrompt();
   }
 
@@ -427,8 +395,8 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
 
   private refreshOwnershipPrompt(): void {
     const own = !this.friendBuild && !this.groupRun;
-    this.showOwnershipPrompt = own && !this.checking && !!this.view?.total && !this.complete
-      && (!!this.troveLoadedHere || (!this.shoppingList.hasOwnTicks() && !this.shoppingList.isOwnershipChecked()));
+    this.showOwnershipPrompt = own && !!this.view?.total && !this.complete
+      && (!!this.troveLoadedHere || (!this.shoppingList.hasOwnTicks() && !this.shoppingList.isOwnershipPromptDismissed()));
     this.cdr.markForCheck();
   }
 

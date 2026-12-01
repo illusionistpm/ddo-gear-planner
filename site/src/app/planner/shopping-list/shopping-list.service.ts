@@ -16,9 +16,8 @@ import { formatShoppingListText } from './shopping-list-text';
 import type {
   ShoppingEntry, ShoppingFilter, ShoppingListView, ShoppingProgress, ShoppingRow, ShoppingSaveProgress, ShoppingTroveLookup
 } from './shopping-list-types';
-import { buildOwnershipCheck, OwnershipCheck } from './ownership-check';
 import {
-  acquirePatch, buildShoppingListView, prunePatch, publishedProgress, settledIdentities, stillNeededKeys, togglePatch
+  buildShoppingListView, prunePatch, publishedProgress, settledIdentities, stillNeededKeys, togglePatch
 } from './shopping-list-view-model';
 import { SHOPPING_DRAFT_SCOPE, ShoppingProgressStore } from './shopping-progress-store';
 
@@ -45,9 +44,7 @@ export class ShoppingListService {
 
   readonly entries$: Observable<ShoppingEntry[]>;
   readonly view$: Observable<ShoppingListView>;
-  /** The list by gear slot, for checking what you have (ownership-check.ts). */
-  readonly ownershipCheck$: Observable<OwnershipCheck>;
-  private readonly checkedThisVisit = new Set<string>();
+  private readonly promptDismissedThisVisit = new Set<string>();
 
   constructor(
     private readonly equipped: EquippedService,
@@ -65,14 +62,6 @@ export class ShoppingListService {
 
     this.entries$ = combineLatest([...this.equipped.getSlots().values(), this.filigree.getLoadoutObservable()]).pipe(
       map(() => this.currentEntries()),
-      shareReplay({ bufferSize: 1, refCount: true })
-    );
-    this.ownershipCheck$ = combineLatest([
-      this.entries$,
-      this.progressStore.progress$,
-      this.userGear.userItemsChanged$.pipe(startWith(undefined)),
-    ]).pipe(
-      map(([entries, progress]) => buildOwnershipCheck(entries, progress, this.trove)),
       shareReplay({ bufferSize: 1, refCount: true })
     );
     this.view$ = combineLatest([
@@ -104,40 +93,30 @@ export class ShoppingListService {
     );
   }
 
-  /** Marks these entries got, or not, in one change - the ownership check's Have it / Need it. */
-  setAcquired(keys: readonly string[], got: boolean): void {
-    const entries = this.currentEntries();
-    const progress = this.progressStore.progress;
-    const prune = this.progressStore.scope === SHOPPING_DRAFT_SCOPE || !this.currentBuild.value.isDirty
-      ? prunePatch(progress, entries)
-      : {};
-    this.progressStore.applyPatch({ ...prune, ...acquirePatch(keys, got, entries, progress, this.trove) });
-  }
-
   /** Whether anything on this build's list has been ticked or unticked by hand, rather than left to the trove. */
   hasOwnTicks(): boolean {
     return Object.keys(this.progressStore.progress ?? {}).length > 0;
   }
 
-  /** Whether the player has been through, or waved off, checking what they have for this build's list. */
-  isOwnershipChecked(): boolean {
+  /** Whether the player has waved off the list's "What do you already have?" prompt for this build. */
+  isOwnershipPromptDismissed(): boolean {
     const scope = this.progressStore.scope;
-    return this.checkedThisVisit.has(scope) || readCheckedScopes().includes(scope);
+    return this.promptDismissedThisVisit.has(scope) || readDismissedScopes().includes(scope);
   }
 
   /**
    * Remembered for a saved build's list. Every unsaved build shares one draft list, so for that it's
    * only this visit's: the next new build asks again.
    */
-  markOwnershipChecked(): void {
+  dismissOwnershipPrompt(): void {
     const scope = this.progressStore.scope;
-    this.checkedThisVisit.add(scope);
+    this.promptDismissedThisVisit.add(scope);
     if (scope === SHOPPING_DRAFT_SCOPE) {
       return;
     }
-    const scopes = readCheckedScopes().filter(candidate => candidate !== scope);
+    const scopes = readDismissedScopes().filter(candidate => candidate !== scope);
     try {
-      localStorage.setItem(OWNERSHIP_CHECKED_KEY, JSON.stringify([...scopes, scope].slice(-MAX_CHECKED_SCOPES)));
+      localStorage.setItem(OWNERSHIP_PROMPT_KEY, JSON.stringify([...scopes, scope].slice(-MAX_DISMISSED_SCOPES)));
     } catch {
       // It asks again another time; that's all.
     }
@@ -241,13 +220,13 @@ export class ShoppingListService {
   }
 }
 
-/** The progress scopes (builds) whose list has had its ownership check, or been told not now: latest last. */
-const OWNERSHIP_CHECKED_KEY = 'ddo-planner-ownership-checked';
-const MAX_CHECKED_SCOPES = 200;
+/** The progress scopes (builds) whose ownership prompt the player has dismissed: latest last. */
+const OWNERSHIP_PROMPT_KEY = 'ddo-planner-ownership-prompt-dismissed';
+const MAX_DISMISSED_SCOPES = 200;
 
-function readCheckedScopes(): string[] {
+function readDismissedScopes(): string[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(OWNERSHIP_CHECKED_KEY) ?? '[]');
+    const parsed: unknown = JSON.parse(localStorage.getItem(OWNERSHIP_PROMPT_KEY) ?? '[]');
     return Array.isArray(parsed) ? parsed.filter((scope): scope is string => typeof scope === 'string') : [];
   } catch {
     return [];

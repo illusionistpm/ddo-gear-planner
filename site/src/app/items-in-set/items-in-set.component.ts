@@ -8,7 +8,6 @@ import { DrawerEquipService } from '../suggestion-drawer/drawer-equip.service';
 import { ItemPreviewController } from '../item-preview/item-preview-controller';
 import { FilterSheetService } from '../planner/filter-sheet.service';
 import { Craftable } from '../gear/craftable';
-import { CraftableOption } from '../gear/craftable-option';
 import { isCraftingSlotAvailable } from '../gear/augment-slots';
 import { slotLabel } from '../gear/slot-display';
 
@@ -20,7 +19,6 @@ export interface SetSlotChoice {
   craftable: Craftable;
   /** The augment colour to choose first, for a slot that takes one of several; '' otherwise. */
   systemName: string;
-  option: CraftableOption;
   /** The item's own sets, which the set augment takes the place of. */
   replacesSets: string[];
 }
@@ -65,6 +63,7 @@ export class ItemsInSetComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit() {
+    this.isAugmentSet = this.gearDB.isAugmentSet(this.setName);
     this.refresh();
     // Follows every change to the equipped gear - an augment equipped from here (the drawer stays
     // open for the next piece), the undo strip, the card - so the counts and slots stay true.
@@ -87,7 +86,6 @@ export class ItemsInSetComponent implements OnInit, OnDestroy {
 
     this.equippedPieces = this.equipped.getActiveSets().get(this.setName) || 0;
     this.setBonusTiers = this.gearDB.getSetBonusThresholdDetails(this.setName, this.equippedPieces);
-    this.isAugmentSet = this.gearDB.isAugmentSet(this.setName);
     this.slotChoices = this.findSlotChoices();
 
     const matchingGear = this.equipped.getCompatibleGear(this.gearDB.findGearInSet(this.setName));
@@ -136,33 +134,30 @@ export class ItemsInSetComponent implements OnInit, OnDestroy {
         if ((selected && (selected.affixes.length || selected.set)) || !isCraftingSlotAvailable(item, craftable)) {
           return;
         }
-        const found = this.findSetOption(craftable);
-        if (found) {
-          choices.push({ item, craftableIndex, craftable, ...found, replacesSets });
+        const systemName = this.findSetSystem(craftable);
+        if (systemName !== null) {
+          choices.push({ item, craftableIndex, craftable, systemName, replacesSets });
         }
       });
     }
     return choices;
   }
 
-  /** The slot's option for this set, and the colour to choose for it in a slot that takes several. */
-  private findSetOption(craftable: Craftable): { systemName: string, option: CraftableOption } | null {
+  /**
+   * Whether the slot offers this set: null if not, else the colour to choose for it in a slot
+   * that takes one of several ('' for a slot that doesn't).
+   */
+  private findSetSystem(craftable: Craftable): string | null {
     if (!craftable.hasCraftingSystemOptions()) {
-      const option = craftable.options.find(candidate => candidate.set === this.setName);
-      return option ? { systemName: '', option } : null;
+      return craftable.options.some(candidate => candidate.set === this.setName) ? '' : null;
     }
     // A slot whose colour is already chosen keeps it, as the bonus-type drawer's augments do.
     const systems = craftable.selectedCraftingSystemName
       ? [craftable.selectedCraftingSystemName]
       : craftable.craftingSystemOptions;
     const optionsBySystem = craftable.getOptionsByCraftingSystem();
-    for (const systemName of systems) {
-      const option = optionsBySystem.get(systemName)?.find(candidate => candidate.set === this.setName);
-      if (option) {
-        return { systemName, option };
-      }
-    }
-    return null;
+    return systems.find(systemName =>
+      optionsBySystem.get(systemName)?.some(candidate => candidate.set === this.setName)) ?? null;
   }
 
   /** "Ring 1: Colorless Augment Slot" - the slot, and the crafting slot on it. */

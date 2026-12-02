@@ -38,6 +38,8 @@
     }
   </div>
 
+  <!-- Groups flow into columns as wide as a row needs, so a wide screen packs them side by side. -->
+  <div class="crafting-groups">
   @for (group of overview.groups; track group.name) {
     @if (isShown(group)) {
       <section class="crafting-group" [id]="groupId(group.name)">
@@ -144,4 +146,5 @@
       }
     </section>
   }
+  </div>
 }

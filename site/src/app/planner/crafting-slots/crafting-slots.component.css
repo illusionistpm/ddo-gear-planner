@@ -68,10 +68,23 @@
     opacity: 0.5;
 }
 
+/*
+ * A row is an icon and an augment's name, which a full-width panel stretched to
+ * a long, mostly empty bar. Newspaper columns instead: as many as fit at a
+ * readable width, each group kept whole, short groups stacking under each other
+ * rather than leaving the holes a grid would. Order still runs down a column
+ * then on to the next, as the DOM and tab order do; a narrow panel gets one.
+ */
+.crafting-groups {
+    column-gap: var(--space-12);
+    columns: 22rem;
+}
+
 .crafting-group {
     background: var(--surface-color);
     border: 1px solid var(--border-color);
     border-radius: 8px;
+    break-inside: avoid;
     margin-bottom: var(--space-12);
     overflow: hidden;
     scroll-margin-top: var(--space-8);

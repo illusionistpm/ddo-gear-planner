@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import sharedConstants from '../../../../shared/constants.json';
 import { environment } from '../../environments/environment';
 import { Affix } from '../affixes/affix';
+import { isCraftingSlotAvailable } from '../gear/augment-slots';
 import { CraftableOption } from '../gear/craftable-option';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
@@ -276,7 +277,7 @@ function describeOptions(options: ReadonlyArray<CraftableOption>): string[] {
   return [...new Set(options.filter(option => option.getParamDescription()).map(option => option.describe()))];
 }
 
-/** The item's own stats, what's slotted in its crafting, and its crafting slots. */
+/** The item's own stats, what's slotted in its crafting, and the crafting slots it has as built. */
 export function statChoicesFor(item: Item): StatChoices {
   const own = [...new Set(item.affixes.map(affix => describeAffix(affix)))]
     .map((label, i) => ({ id: `own:${i}`, label }));
@@ -284,7 +285,11 @@ export function statChoicesFor(item: Item): StatChoices {
   const slotted: StatChoice[] = [];
   const slots: CraftingSlotChoice[] = [];
   for (const craft of item.crafting ?? []) {
-    if (craft.selected?.getParamDescription() && item.isCraftingSlotOpen(craft)) {
+    // Only the slots the planner shows: not one a crafting choice adds (an alchemical tier's augment slot) while nothing chosen adds it.
+    if (!isCraftingSlotAvailable(item, craft)) {
+      continue;
+    }
+    if (craft.selected?.getParamDescription()) {
       const system = craft.selectedCraftingSystemName ? ` (${craft.selectedCraftingSystemName})` : '';
       slotted.push({ id: `slotted:${slotted.length}`, label: `${craft.name}${system}: ${craft.selected.describe()}` });
     }

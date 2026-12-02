@@ -173,6 +173,8 @@ describe('Report a data problem', () => {
     const item = TestBed.inject(GearDbService).getGearBySlot('Weapon').find(candidate => candidate.name === 'Legendary Alchemical Dagger')!;
     const tier1 = item.getCraftingByName('Legendary Alchemical Tier 1')!;
     tier1.selected = tier1.options.find(option => option.getParamDescription())!;
+    const tier3 = item.getCraftingByName('Legendary Alchemical Tier 3')!;
+    tier3.selected = tier3.options.find(option => option.element === tier1.selected.element && option.addsCrafting.includes('Orange Augment Slot'))!;
     TestBed.inject(EquippedService).set(item);
     const fixture = createMain();
     const opened = await openFromToolbar(fixture);
@@ -185,8 +187,13 @@ describe('Report a data problem', () => {
     const groups = new Map([...stat.querySelectorAll('optgroup')].map(group =>
       [group.label, [...group.querySelectorAll('option')].map(option => option.textContent!.trim())]));
     expect(groups.get('Its own stats')).toEqual(['Enhancement Bonus (Weapon) +15 Enhancement']);
-    expect(groups.get('Slotted in its crafting')).toEqual([`Legendary Alchemical Tier 1: ${tier1.selected.describe()}`]);
-    expect(groups.get('A crafting slot')).toEqual(expect.arrayContaining(['Legendary Alchemical Tier 2', 'Red Augment Slot']));
+    expect(groups.get('Slotted in its crafting')).toEqual([
+      `Legendary Alchemical Tier 1: ${tier1.selected.describe()}`, `Legendary Alchemical Tier 3: ${tier3.selected.describe()}`
+    ]);
+    // Red is the dagger's own; Tier 3's choice adds Orange, and Green and Purple aren't there.
+    expect(groups.get('A crafting slot')).toEqual([
+      'Legendary Alchemical Tier 1', 'Legendary Alchemical Tier 2', 'Legendary Alchemical Tier 3', 'Orange Augment Slot', 'Red Augment Slot'
+    ]);
     expect(query(fixture, '.data-report-craft-option')).toBeNull();
 
     const tier2 = [...stat.options].find(option => option.textContent!.trim() === 'Legendary Alchemical Tier 2')!;

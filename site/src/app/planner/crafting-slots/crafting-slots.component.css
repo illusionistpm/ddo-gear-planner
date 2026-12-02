@@ -69,23 +69,27 @@
 }
 
 /*
- * A row is an icon and an augment's name, which a full-width panel stretched to
- * a long, mostly empty bar. Newspaper columns instead: as many as fit at a
- * readable width, each group kept whole, short groups stacking under each other
- * rather than leaving the holes a grid would. Order still runs down a column
- * then on to the next, as the DOM and tab order do; a narrow panel gets one.
+ * The Items view's grid (.equipment-grid), so switching between the two keeps
+ * the same columns. A row is an icon and an augment's name, which a full-width
+ * panel stretched to a long, mostly empty bar. Row-major with tops aligned:
+ * newspaper columns packed tighter, but filling a slot moved groups from one
+ * column to another under the player's cursor. Each group keeps its own
+ * height, as each gear card does.
  */
 .crafting-groups {
-    column-gap: var(--space-12);
-    columns: 22rem;
+    align-items: start;
+    display: grid;
+    gap: var(--space-12) var(--space-8);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--gear-card-min)), 1fr));
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 1800px;
 }
 
 .crafting-group {
     background: var(--surface-color);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    break-inside: avoid;
-    margin-bottom: var(--space-12);
     overflow: hidden;
     scroll-margin-top: var(--space-8);
 }

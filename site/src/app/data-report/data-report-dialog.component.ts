@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import sharedConstants from '../../../../shared/constants.json';
 import { environment } from '../../environments/environment';
 import { Affix } from '../affixes/affix';
+import { CraftableOption } from '../gear/craftable-option';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { sortSlotsForDisplay } from '../gear/slot-display';
@@ -32,6 +33,30 @@ export interface DataReportRequest {
 }
 
 type Status = 'editing' | 'sending' | 'sent' | 'error';
+
+/** One entry of "Which stat?": what it reads as, and what a report sends for it. */
+export interface StatChoice {
+  /** The select's value: unique across the groups. */
+  id: string;
+  label: string;
+}
+
+/** A crafting slot of the item, and the options it offers, for a report about one of them. */
+export interface CraftingSlotChoice extends StatChoice {
+  options: string[];
+}
+
+/** The choices "Which stat?" offers for an item, grouped as the select shows them. */
+export interface StatChoices {
+  /** Its own (permanent) affixes. */
+  own: StatChoice[];
+  /** What's chosen in its crafting slots: the build's choices, for an equipped item. */
+  slotted: StatChoice[];
+  /** Its crafting slots, each with the options it offers. */
+  slots: CraftingSlotChoice[];
+}
+
+const NO_CHOICES: StatChoices = { own: [], slotted: [], slots: [] };
 
 /** A slot as a report names it: an item's data is the same in either ring slot, so Ring1 and Ring2 are just Ring. */
 export function reportSlotName(slot: string): string {
@@ -78,7 +103,12 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
   item: Item | null = null;
   notAboutItem = false;
   slot = '';
-  affix = '';
+  /** The StatChoice id chosen in "Which stat?", or '' for none. */
+  stat = '';
+  /** For a crafting slot chosen there, which of its options, or '' for the slot as a whole. */
+  craftOption = '';
+  /** "Which stat?"'s choices for the chosen item, worked out when it's chosen. */
+  statChoices: StatChoices = NO_CHOICES;
   message = '';
   contact = '';
 
@@ -119,14 +149,29 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
     return this.status === 'sending';
   }
 
-  /** The chosen item's own stats, to narrow the report to one. */
-  get affixOptions(): string[] {
-    return [...new Set((this.item?.affixes ?? []).map(affix => this.describeAffix(affix)))];
+  get hasStatChoices(): boolean {
+    const { own, slotted, slots } = this.statChoices;
+    return own.length + slotted.length + slots.length > 0;
   }
 
-  describeAffix(affix: Affix): string {
-    const value = affix.hasRealType() ? `${affix.value > 0 ? '+' : ''}${affix.value} ${affix.type}` : '';
-    return `${affix.name} ${value}`.trim();
+  /** The crafting slot chosen in "Which stat?", whose options can narrow the report further. */
+  get chosenCraftingSlot(): CraftingSlotChoice | undefined {
+    return this.statChoices.slots.find(choice => choice.id === this.stat);
+  }
+
+  /** What the report says the stat is: an affix, a slotted option, or a crafting slot and maybe one of its options. */
+  get affix(): string {
+    const slot = this.chosenCraftingSlot;
+    if (slot) {
+      return this.craftOption ? `${slot.label}: ${this.craftOption}` : slot.label;
+    }
+    const { own, slotted } = this.statChoices;
+    return [...own, ...slotted].find(choice => choice.id === this.stat)?.label ?? '';
+  }
+
+  setStat(id: string): void {
+    this.stat = id;
+    this.craftOption = '';
   }
 
   itemSlotLabel(item: Item): string {
@@ -141,13 +186,15 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
     this.item = item;
     this.notAboutItem = false;
     this.slot = reportSlotName(item.slot);
-    this.affix = '';
+    this.statChoices = statChoicesFor(item);
+    this.setStat('');
     this.cdr.markForCheck();
   }
 
   clearItem(): void {
     this.item = null;
-    this.affix = '';
+    this.statChoices = NO_CHOICES;
+    this.setStat('');
   }
 
   setNotAboutItem(on: boolean): void {
@@ -158,9 +205,10 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
   }
 
   onSearchSelected = (result: TypeaheadResult): void => {
-    const item = result instanceof Item
-      ? result
-      : this.allItems.find(candidate => candidate.name === ('original' in result ? result.original : result.name));
+    const name = result instanceof Item ? result.name : 'original' in result ? result.original : result.name;
+    // The build's own copy, when it has one, carries what's slotted in it.
+    const item = this.equippedItems.find(candidate => candidate.name === name)
+      ?? (result instanceof Item ? result : this.allItems.find(candidate => candidate.name === name));
     if (item) {
       this.chooseItem(item);
     }
@@ -181,8 +229,9 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
     const body: DataReportRequest = { message, pageUrl: this.document.location.href };
     if (this.item && !this.notAboutItem) {
       body.itemName = this.item.name.slice(0, MAX_REPORT_FIELD_LENGTH);
-      if (this.affix) {
-        body.affix = this.affix.slice(0, MAX_REPORT_FIELD_LENGTH);
+      const affix = this.affix;
+      if (affix) {
+        body.affix = affix.slice(0, MAX_REPORT_FIELD_LENGTH);
       }
     }
     if (this.slot) {
@@ -220,4 +269,38 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
       outcome, has_item: !!body.itemName, has_affix: !!body.affix, has_slot: !!body.slot, has_contact: !!body.contact
     });
   }
+}
+
+/** A crafting slot's options as a report names them: each once, without the empty one. */
+function describeOptions(options: ReadonlyArray<CraftableOption>): string[] {
+  return [...new Set(options.filter(option => option.getParamDescription()).map(option => option.describe()))];
+}
+
+/** The item's own stats, what's slotted in its crafting, and its crafting slots. */
+export function statChoicesFor(item: Item): StatChoices {
+  const own = [...new Set(item.affixes.map(affix => describeAffix(affix)))]
+    .map((label, i) => ({ id: `own:${i}`, label }));
+
+  const slotted: StatChoice[] = [];
+  const slots: CraftingSlotChoice[] = [];
+  for (const craft of item.crafting ?? []) {
+    if (craft.selected?.getParamDescription() && item.isCraftingSlotOpen(craft)) {
+      const system = craft.selectedCraftingSystemName ? ` (${craft.selectedCraftingSystemName})` : '';
+      slotted.push({ id: `slotted:${slotted.length}`, label: `${craft.name}${system}: ${craft.selected.describe()}` });
+    }
+    if (craft.hasCraftingSystemOptions()) {
+      // A slot that takes a system first (Augment Slot 1): each system is a slot of its own here.
+      for (const [system, options] of craft.getOptionsByCraftingSystem()) {
+        slots.push({ id: `slot:${slots.length}`, label: `${craft.name} (${system})`, options: describeOptions(options) });
+      }
+    } else {
+      slots.push({ id: `slot:${slots.length}`, label: craft.name, options: describeOptions(craft.options) });
+    }
+  }
+  return { own, slotted, slots };
+}
+
+function describeAffix(affix: Affix): string {
+  const value = affix.hasRealType() ? `${affix.value > 0 ? '+' : ''}${affix.value} ${affix.type}` : '';
+  return `${affix.name} ${value}`.trim();
 }

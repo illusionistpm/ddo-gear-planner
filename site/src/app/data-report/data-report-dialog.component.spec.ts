@@ -155,7 +155,7 @@ describe('Report a data problem', () => {
     expect(req.request.body).toEqual({
       itemName: item.name,
       slot: 'Goggles',
-      affix: affix.options[1].value,
+      affix: affix.options[1].textContent!.trim(),
       message: 'Wrong value on the wiki.',
       pageUrl: document.location.href,
       contact: 'me@example.com'
@@ -167,6 +167,44 @@ describe('Report a data problem', () => {
     query(fixture, '.data-report-done')!.click();
     fixture.detectChanges();
     expect(dialog(fixture)).toBeNull();
+  });
+
+  it('offers what\'s slotted in the build\'s copy, and its crafting slots with their options', async () => {
+    const item = TestBed.inject(GearDbService).getGearBySlot('Weapon').find(candidate => candidate.name === 'Legendary Alchemical Dagger')!;
+    const tier1 = item.getCraftingByName('Legendary Alchemical Tier 1')!;
+    tier1.selected = tier1.options.find(option => option.getParamDescription())!;
+    TestBed.inject(EquippedService).set(item);
+    const fixture = createMain();
+    const opened = await openFromToolbar(fixture);
+
+    [...opened.querySelectorAll<HTMLButtonElement>('.data-report-equipped-item')]
+      .find(button => button.textContent!.trim() === item.name)!.click();
+    await settle(fixture);
+
+    const stat = query<HTMLSelectElement>(fixture, '.data-report-affix')!;
+    const groups = new Map([...stat.querySelectorAll('optgroup')].map(group =>
+      [group.label, [...group.querySelectorAll('option')].map(option => option.textContent!.trim())]));
+    expect(groups.get('Its own stats')).toEqual(['Enhancement Bonus (Weapon) +15 Enhancement']);
+    expect(groups.get('Slotted in its crafting')).toEqual([`Legendary Alchemical Tier 1: ${tier1.selected.describe()}`]);
+    expect(groups.get('A crafting slot')).toEqual(expect.arrayContaining(['Legendary Alchemical Tier 2', 'Red Augment Slot']));
+    expect(query(fixture, '.data-report-craft-option')).toBeNull();
+
+    const tier2 = [...stat.options].find(option => option.textContent!.trim() === 'Legendary Alchemical Tier 2')!;
+    stat.value = tier2.value;
+    stat.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    const craftOption = query<HTMLSelectElement>(fixture, '.data-report-craft-option')!;
+    expect(craftOption.options.length).toBeGreaterThan(2);
+    craftOption.value = craftOption.options[1].value;
+    craftOption.dispatchEvent(new Event('change'));
+    type(query<HTMLTextAreaElement>(fixture, '.data-report-message')!, 'Wrong value.');
+    fixture.detectChanges();
+    await submit(fixture);
+
+    const req = httpMock.expectOne(reportsUrl);
+    expect(req.request.body.affix).toBe(`Legendary Alchemical Tier 2: ${craftOption.options[1].textContent!.trim()}`);
+    req.flush({ id: 1 }, { status: 201, statusText: 'Created' });
+    await settle(fixture);
   });
 
   it('needs a message before it sends anything', async () => {

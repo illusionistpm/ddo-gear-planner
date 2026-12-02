@@ -9,14 +9,33 @@
   </div>
 }
 
+@if (slotChoices.length || isAugmentSet) {
+  <div class="modal-body set-slot-section">
+    <h3 class="set-slot-title">{{isAugmentSet ? 'Set Augment' : 'Craft Into Equipped Item'}}</h3>
+    @if (isAugmentSet) {
+      <p class="set-slot-note">Set Augment: {{setName}} goes in an augment slot. Each item that carries one counts as a piece, in place of the item's own set.</p>
+    }
+    @for (choice of slotChoices; track choice.item.slot + '|' + choice.craftableIndex) {
+      <div class="set-slot-row">
+        <span class="set-slot-label" [title]="slotChoiceTitle(choice)">{{slotChoiceLabel(choice)}}</span>
+        <button type="button" class="equip-button slot-equip" data-drawer-nav (click)="equipSetOption(choice)">Equip</button>
+      </div>
+    } @empty {
+      <p class="slot-empty">No free augment slot for it on your equipped gear</p>
+    }
+  </div>
+}
+
 <app-item-preview [preview]="preview" (equip)="equipPreviewItem($event)"></app-item-preview>
 
 <div class='modal-body'>
-  <div class="row">
-    <div class="col-1"><b>ML</b></div>
-    <div class="col-2"><b>Slot</b></div>
-    <div class="col-9"><b>Name</b></div>
-  </div>
+  @if (matches.length || !isAugmentSet) {
+    <div class="row">
+      <div class="col-1"><b>ML</b></div>
+      <div class="col-2"><b>Slot</b></div>
+      <div class="col-9"><b>Name</b></div>
+    </div>
+  }
 
   @for (item of matches; track item.name + '|' + item.slot + '|' + $index) {
     <div class="row item-result-row" [class.selected-preview-row]="preview.isPreviewing(item)">

@@ -52,6 +52,50 @@
     margin: 0 0 var(--space-8);
 }
 
+/* "Set Augment": the open slots on equipped gear that can take it. */
+.set-slot-section {
+    padding-bottom: var(--space-4);
+    padding-top: var(--space-4);
+}
+
+.set-slot-title {
+    font-size: 1rem;
+    margin: 0 0 var(--space-4);
+}
+
+.set-slot-note {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    margin: 0 0 var(--space-4);
+}
+
+/* One row per slot, each with its own Equip: a set wants several pieces. */
+.set-slot-row {
+    align-items: center;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    gap: var(--space-8);
+    padding: var(--space-4) 0;
+}
+
+.set-slot-label {
+    flex: 1 1 auto;
+    font-size: 0.8125rem;
+    min-width: 0;
+}
+
+.slot-equip {
+    flex: 0 0 auto;
+    font-size: 0.8125rem;
+    padding: var(--space-4) var(--space-12);
+}
+
+.slot-empty {
+    color: var(--text-secondary);
+    font-style: italic;
+    margin: 0;
+}
+
 .exclusion-note {
     color: var(--text-secondary);
     font-size: 0.75rem;

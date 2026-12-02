@@ -148,6 +148,8 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
 
   private setOnlyUncoveredSets?: Set<string>;
   private openAugmentSlotsCache = new Map<string, Set<string>>();
+  private suppliableSlotsCache = new Map<string, Set<string>>();
+  private bestEquippedValueCache = new Map<string, number>();
   private availabilityWarmupToken = 0;
 
   // Each slot's item, kept in step with the slot subjects: what the stacking rules iterate,
@@ -214,6 +216,7 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
       // not just from what's equipped, so a filter change invalidates them too.
       this.setOnlyUncoveredSets = undefined;
       this.openAugmentSlotsCache.clear();
+      this.suppliableSlotsCache.clear();
       const nowTracked = this.isFiligreeTrackingActive();
       if (nowTracked !== filigreeTracked) {
         filigreeTracked = nowTracked;
@@ -705,7 +708,7 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
           ? 1
           : this.availability.getScarcityWeight(
               affix.name, affix.type, openSlots, equippedSetCounts,
-              this.getSlotsWithOpenAugmentForAffixType(affix.name, affix.type)
+              this.getSlotsStillAbleToSupply(affix.name, affix.type)
             );
 
         score += improvement / bestVal * affixWeight * scarcity;
@@ -747,7 +750,8 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
    * "moderate value" threshold. Past that point the need is handled.
    */
   private _isAffixTypeSufficient(affixName: string, bonusType: string): boolean {
-    const best = this.gearList.getBestValueForAffixType(affixName, bonusType);
+    const best = Math.max(this.gearList.getBestValueForAffixType(affixName, bonusType),
+      this.getBestEquippedValueForAffixType(affixName, bonusType));
     if (best <= 0) {
       return false;
     }
@@ -794,7 +798,7 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
         // reach its threshold.
         const info = this.availability.getRemainingAvailability(
           affixName, entry.bonusType, openSlots, equippedSetCounts,
-          this.getSlotsWithOpenAugmentForAffixType(affixName, entry.bonusType)
+          this.getSlotsStillAbleToSupply(affixName, entry.bonusType)
         );
         if (info.tier === 'set-only') {
           for (const source of info.setSources) {
@@ -805,6 +809,61 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
     }
     this.setOnlyUncoveredSets = result;
     return result;
+  }
+
+  /**
+   * The most of (affixName, bonusType) an equipped item has or can be crafted to - natively or
+   * from one of its own crafting systems, chosen or not; 0 if none can. The item filters don't
+   * apply: they decide which gear is offered, and this is already equipped, so its crafting is
+   * in play even when the filters hide its source (a raid item's crafting is raid-only). The
+   * coloured augment slots are left out, as the availability index leaves them out: which
+   * augments exist is the filters' call (getSlotsWithOpenAugmentForAffixType). Memoised until
+   * the next equipped-gear change.
+   */
+  getBestEquippedValueForAffixType(affixName: string, bonusType: string): number {
+    const key = affixTypeKey(affixName, bonusType);
+    const cached = this.bestEquippedValueCache.get(key);
+    if (cached !== undefined) {
+      return cached;
+    }
+    let best = 0;
+    for (const item of this.slotValues.values()) {
+      best = Math.max(best, Number(item?.getValue(affixName, bonusType, this.affixSvc) ?? 0));
+    }
+    this.bestEquippedValueCache.set(key, best);
+    return best;
+  }
+
+  /**
+   * Slots whose equipped item can still supply (affixName, bonusType) without
+   * giving up a choice already made: a free augment slot that can host such an
+   * augment (getSlotsWithOpenAugmentForAffixType), or one of the item's own
+   * crafting systems, still empty, with an option granting it. The item filters
+   * don't apply to the latter (see getBestEquippedValueForAffixType). Memoised as
+   * getSlotsWithOpenAugmentForAffixType is.
+   */
+  getSlotsStillAbleToSupply(affixName: string, bonusType: string): Set<string> {
+    const key = affixTypeKey(affixName, bonusType);
+    const cached = this.suppliableSlotsCache.get(key);
+    if (cached) {
+      return cached;
+    }
+    const slots = new Set(this.getSlotsWithOpenAugmentForAffixType(affixName, bonusType));
+    for (const [slotName, item] of this.slotValues) {
+      if (item && !slots.has(slotName) && this.hasOpenCraftingFor(item, affixName, bonusType)) {
+        slots.add(slotName);
+      }
+    }
+    this.suppliableSlotsCache.set(key, slots);
+    return slots;
+  }
+
+  private hasOpenCraftingFor(item: Item, affixName: string, bonusType: string): boolean {
+    return (item.crafting ?? []).some(craftable =>
+      !craftable.isColoredAugmentSystem
+      && !craftable.selected?.affixes.length
+      && item.isCraftingSlotOpen(craftable)
+      && !!craftable.getBestMatchingOption(affixName, bonusType, this.affixSvc, option => item.isOptionAllowed(option)));
   }
 
   /**
@@ -1189,6 +1248,8 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
     // affixName => Array of {bonusType, Array of {slot: value}}
     this.setOnlyUncoveredSets = undefined;
     this.openAugmentSlotsCache.clear();
+    this.suppliableSlotsCache.clear();
+    this.bestEquippedValueCache.clear();
     const newMap = new Map<string, CoveredBonusType[]>();
 
     const importantAffixes = this._getImportantAffixesToTypes();

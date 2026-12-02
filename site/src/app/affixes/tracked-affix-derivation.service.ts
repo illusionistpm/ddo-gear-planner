@@ -24,8 +24,22 @@ export class TrackedAffixDerivationService {
     private gearDB: GearDbService,
     private affixSvc: AffixService
   ) {
-    this.rules = visibleTypeRulesOf(gearDB, affixSvc,
-      (affixName, bonusType) => gearDB.getBestValueForAffixType(affixName, bonusType) > 0);
+    this.rules = visibleTypeRulesOf(gearDB, affixSvc, (affixName, bonusType) => this.isAvailable(affixName, bonusType));
+  }
+
+  /**
+   * The most of a bonus type the build could have: from gear in the level range, or from the
+   * gear already equipped, whatever the filters hide (a raid item's crafting when raid items
+   * are hidden) - so slotting it never reads as beyond the best.
+   */
+  getBestValueForAffixType(affixName: string, bonusType: string): number {
+    return Math.max(this.gearDB.getBestValueForAffixType(affixName, bonusType),
+      this.equipped.getBestEquippedValueForAffixType(affixName, bonusType));
+  }
+
+  /** Whether a bonus type is worth a row with no value: the build could get some of it. */
+  isAvailable(affixName: string, bonusType: string): boolean {
+    return this.getBestValueForAffixType(affixName, bonusType) > 0;
   }
 
   /**

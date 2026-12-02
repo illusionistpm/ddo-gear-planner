@@ -120,4 +120,42 @@ describe('FiligreeSetDetailsComponent', () => {
     expect(button(pieceRow(element, 'Rage'), 'Artifact').disabled).toBe(true);
     expect(button(pieceRow(element, 'Rage'), 'Artifact').title).toBe('No room left');
   });
+
+  it('marks the pieces that give a tracked affix, and can list them first', () => {
+    equipped.addImportantAffix('Constitution');
+    fixture = TestBed.createComponent(FiligreeSetDetailsComponent);
+    fixture.componentRef.setInput('setNames', ['Ultimate Fury']);
+    fixture.componentRef.setInput('trackedFirst', true);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const names = Array.from(element.querySelectorAll('.filigree-set-piece-name'), name => name.firstChild!.textContent!.trim());
+
+    expect(names[0]).toBe('Constitution');
+    expect(pieceRow(element, 'Constitution').querySelector('.filigree-set-piece-tracked')).toBeTruthy();
+    expect(pieceRow(element, 'Strength').querySelector('.filigree-set-piece-tracked')).toBeNull();
+  });
+
+  it('keeps the wiki order unless asked, and follows the tracked affixes as they change', () => {
+    const element = render();
+    expect(element.querySelector('.filigree-set-piece-tracked')).toBeNull();
+
+    equipped.addImportantAffix('Strength');
+    fixture.detectChanges();
+
+    expect(pieceRow(element, 'Strength').querySelector('.filigree-set-piece-tracked')).toBeTruthy();
+    const names = Array.from(element.querySelectorAll('.filigree-set-piece-name'), name => name.firstChild!.textContent!.trim());
+    expect(names[0]).not.toBe('Strength');
+  });
+
+  it('shows only the pieces when asked, for the set list that shows the bonuses itself', () => {
+    fixture = TestBed.createComponent(FiligreeSetDetailsComponent);
+    fixture.componentRef.setInput('setNames', ['Ultimate Fury']);
+    fixture.componentRef.setInput('piecesOnly', true);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(tierRows(element).length).toBe(0);
+    expect(element.querySelector('.filigree-set-section-title')).toBeNull();
+    expect(element.querySelectorAll('.filigree-set-piece').length).toBe(8);
+  });
 });

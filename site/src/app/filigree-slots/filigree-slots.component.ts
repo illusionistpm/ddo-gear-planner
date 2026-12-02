@@ -10,6 +10,7 @@ import { CountedFiligree, FILIGREE_HOST_TEXT, FiligreeChoice, FiligreeHost } fro
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
 import { describeFiligreeAffixes } from '../gear/filigree-text';
+import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 
 export interface FiligreeSlotRow {
   index: number;
@@ -73,6 +74,7 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     private filigreeDb: FiligreeDbService,
     private gearDb: GearDbService,
     private analytics: AnalyticsService,
+    private drawer: SuggestionDrawerService,
     private changeDetector: ChangeDetectorRef
   ) { }
 
@@ -172,6 +174,13 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
 
   clear(row: FiligreeSlotRow) {
     this.choose(row.index, null);
+  }
+
+  /** Every filigree set with its bonuses and pieces, the best for the build first, in the drawer. */
+  browseSets() {
+    this.closePicker();
+    this.analytics.track('open_filigree_sets', { host: this.host, embedded: this.embedded });
+    this.drawer.openFiligreeSets();
   }
 
   /** The item has only `unlocked` slots open so far. */

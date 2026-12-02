@@ -40,6 +40,7 @@ import { ExternalAffixSlotCardComponent } from './external-affix-slot-card/exter
 import { FiligreeSlotsComponent } from './filigree-slots/filigree-slots.component';
 import { FiligreeSetDetailsComponent } from './filigree-set-details/filigree-set-details.component';
 import { FiligreeSetDrawerComponent } from './filigree-set-drawer/filigree-set-drawer.component';
+import { FiligreeSetListComponent } from './filigree-set-list/filigree-set-list.component';
 import { FiligreeSetPreviewComponent } from './filigree-set-preview/filigree-set-preview.component';
 import { SetBonusSummaryComponent } from './set-bonus-summary/set-bonus-summary.component';
 import { DrawerHeadingComponent } from './suggestion-drawer/drawer-heading.component';
@@ -107,6 +108,7 @@ import { ShoppingProgressStore } from './planner/shopping-list/shopping-progress
         FiligreeSlotsComponent,
         FiligreeSetDetailsComponent,
         FiligreeSetDrawerComponent,
+        FiligreeSetListComponent,
         FiligreeSetPreviewComponent,
         SetBonusSummaryComponent,
         DrawerHeadingComponent,

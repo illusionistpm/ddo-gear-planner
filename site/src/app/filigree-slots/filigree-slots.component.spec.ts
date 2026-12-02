@@ -8,6 +8,7 @@ import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { FiltersService } from '../planner/filters.service';
 import { Item } from '../gear/item';
 import { MAX_FILIGREE_SLOTS_AFFIX } from '../affixes/filigree-affix';
+import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 
 const weapon = () => new Item({ name: 'Test Longsword', slot: 'Weapon', type: 'Longswords', ml: 30, affixes: [], crafting: [], quests: [] });
 const artifact = (slots: number) => new Item({
@@ -90,6 +91,16 @@ describe('FiligreeSlotsComponent', () => {
       '1 | Celerity: Dexterity | Dexterity +1, Physical Sheltering +2',
       '2 | Empty slot',
     ]);
+  });
+
+  it('opens the list of every filigree set in the drawer', () => {
+    equipped.set(weapon());
+    const element = render('weapon');
+    expand(element);
+
+    element.querySelector<HTMLButtonElement>('.filigree-slots-browse')!.click();
+
+    expect(TestBed.inject(SuggestionDrawerService).currentState).toEqual({ kind: 'filigreeSets' });
   });
 
   it('strikes through a duplicate\'s bonuses but not its name', () => {

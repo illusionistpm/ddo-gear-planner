@@ -17,11 +17,13 @@ export interface Env {
   AUTH0_ISSUER_DOMAINS?: string;
   // Comma-separated - see cors.ts for why this isn't a single origin.
   ALLOWED_ORIGINS: string;
-  // Opens a GitHub issue for each data report (routes/reports.ts): a
-  // fine-grained token with Issues write on the repository, uploaded with
-  // `wrangler secret put`. Hyphenated, so it's read as env['...']. Optional:
-  // without it reports are still stored, just not opened as issues.
-  'github-data-report-issue-write-token'?: string;
+  // The gear-planner-bot GitHub App (github-app.ts), which opens a GitHub
+  // issue for each data report (routes/reports.ts): its App ID and its
+  // private key as GitHub downloads it, uploaded with `wrangler secret put`.
+  // Hyphenated, so read as env['...']. Optional: without both, reports are
+  // still stored, just not opened as issues.
+  'github-app-id'?: string;
+  'github-app-private-key'?: string;
 }
 
 export interface AuthenticatedUser {

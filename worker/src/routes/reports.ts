@@ -1,4 +1,5 @@
 import { Env } from '../auth';
+import { getInstallationToken, GitHubAppError, githubHeaders } from '../github-app';
 import { errorResponse, jsonResponse, readJsonBody } from '../http';
 import { Waiter } from '../live';
 import { getClientIp, isRateLimited, RateLimitOptions } from '../rateLimit';
@@ -21,7 +22,9 @@ export const MAX_REPORT_BYTES = sharedConstants.maxReportBytes;
 /** Five an hour per IP: a player reporting a handful of items in one sitting, not a script. */
 export const REPORT_RATE_LIMIT: RateLimitOptions = { limit: 5, windowSeconds: 3600 };
 
-export const GITHUB_REPO = 'illusionistpm/ddo-gear-planner';
+export const GITHUB_OWNER = 'illusionistpm';
+export const GITHUB_REPO_NAME = 'ddo-gear-planner';
+export const GITHUB_REPO = `${GITHUB_OWNER}/${GITHUB_REPO_NAME}`;
 export const GITHUB_LABEL = 'data-report';
 const MAX_TITLE_LENGTH = 120;
 
@@ -154,26 +157,23 @@ async function hashIp(ip: string): Promise<string> {
 }
 
 /**
- * Opens the report's GitHub issue and records its number. Never throws: a
- * failure is logged (status only - never the token) and the report stays in
- * D1 with no issue number, to be picked up by hand.
+ * Opens the report's GitHub issue, as the gear-planner-bot App, and records
+ * its number. Never throws: a failure is logged (step and status only - never
+ * a key or token) and the report stays in D1 with no issue number, to be
+ * picked up by hand.
  */
 export async function createIssueForReport(env: Env, report: DataReport, reportId: number): Promise<number | null> {
-  const token = env['github-data-report-issue-write-token'];
-  if (!token) {
-    console.warn(`Data report ${reportId}: no GitHub token configured, issue not created.`);
+  const appId = env['github-app-id'];
+  const privateKey = env['github-app-private-key'];
+  if (!appId || !privateKey) {
+    console.warn(`Data report ${reportId}: no GitHub App configured, issue not created.`);
     return null;
   }
   try {
+    const token = await getInstallationToken({ appId, privateKey }, GITHUB_OWNER, GITHUB_REPO_NAME);
     const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/issues`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'ddo-gear-planner-api',
-        'X-GitHub-Api-Version': '2022-11-28'
-      },
+      headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: composeIssueTitle(report),
         body: composeIssueBody(report, reportId),
@@ -192,7 +192,10 @@ export async function createIssueForReport(env: Env, report: DataReport, reportI
     await env.DB.prepare('UPDATE data_reports SET github_issue_number = ? WHERE id = ?').bind(issue.number, reportId).run();
     return issue.number;
   } catch (err) {
-    console.error(`Data report ${reportId}: GitHub issue creation failed: ${err instanceof Error ? err.name : 'error'}.`);
+    // A GitHubAppError says which step GitHub refused, safely; anything else
+    // (a network error, a malformed key) is logged by name only.
+    const detail = err instanceof GitHubAppError ? err.message : err instanceof Error ? err.name : 'error';
+    console.error(`Data report ${reportId}: GitHub issue creation failed: ${detail}.`);
     return null;
   }
 }

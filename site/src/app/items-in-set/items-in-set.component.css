@@ -69,22 +69,19 @@
     margin: 0 0 var(--space-4);
 }
 
-/* Like the bonus-type drawer's augment rows. */
-.slot-controls {
+/* One row per slot, each with its own Equip: a set wants several pieces. */
+.set-slot-row {
     align-items: center;
+    border-top: 1px solid var(--border-color);
     display: flex;
     gap: var(--space-8);
+    padding: var(--space-4) 0;
 }
 
-.set-slot-select {
+.set-slot-label {
     flex: 1 1 auto;
     font-size: 0.8125rem;
     min-width: 0;
-    overflow: hidden;
-    padding-bottom: var(--space-4);
-    padding-top: var(--space-4);
-    text-overflow: ellipsis;
-    width: auto;
 }
 
 .slot-equip {

@@ -19,7 +19,7 @@ export type DrawerEquipSource =
 
 /**
  * The one way the suggestion drawer equips an item: equip it, report it, and
- * close the drawer - offering Undo when it took another item's place. Whether the item may be equipped is the caller's check.
+ * close the drawer (unless asked not to) - offering Undo when it took another item's place. Whether the item may be equipped is the caller's check.
  */
 @Injectable({
   providedIn: 'root'
@@ -32,7 +32,8 @@ export class DrawerEquipService {
     private slotUndo: SlotUndoService
   ) { }
 
-  equip(item: Item, equipSource: DrawerEquipSource) {
+  /** `keepOpen` leaves the drawer up for a view that equips several things in a row (a set's augment slots). */
+  equip(item: Item, equipSource: DrawerEquipSource, { keepOpen = false } = {}) {
     const before = this.slotUndo.before();
     this.equipped.set(item);
     this.slotUndo.offerUndo(before);
@@ -41,6 +42,8 @@ export class DrawerEquipService {
       slot: item.slot,
       crafted: !!item.isEssenceCrafted()
     });
-    this.suggestionDrawer.close();
+    if (!keepOpen) {
+      this.suggestionDrawer.close();
+    }
   }
 }

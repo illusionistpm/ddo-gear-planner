@@ -13,19 +13,14 @@
   <div class="modal-body set-slot-section">
     <h3 class="set-slot-title">{{isAugmentSet ? 'Set Augment' : 'Craft Into Equipped Item'}}</h3>
     @if (isAugmentSet) {
-      <p class="set-slot-note">Set Augment: {{setName}} goes in an augment slot. Each item that carries one counts as a piece.</p>
+      <p class="set-slot-note">Set Augment: {{setName}} goes in an augment slot. Each item that carries one counts as a piece, in place of the item's own set.</p>
     }
-    @if (slotPick) {
-      <div class="slot-controls">
-        <select class="set-slot-select form-control border border-secondary" aria-label="Slot to put it in"
-          [ngModel]="slotPick" (ngModelChange)="slotPick = $event" [title]="slotChoiceTitle(slotPick)">
-          @for (choice of slotChoices; track $index) {
-            <option [ngValue]="choice" [title]="slotChoiceTitle(choice)">{{slotChoiceLabel(choice)}}</option>
-          }
-        </select>
-        <button type="button" class="equip-button slot-equip" data-drawer-nav (click)="equipSetOption()">Equip</button>
+    @for (choice of slotChoices; track choice.item.slot + '|' + choice.craftableIndex) {
+      <div class="set-slot-row">
+        <span class="set-slot-label" [title]="slotChoiceTitle(choice)">{{slotChoiceLabel(choice)}}</span>
+        <button type="button" class="equip-button slot-equip" data-drawer-nav (click)="equipSetOption(choice)">Equip</button>
       </div>
-    } @else {
+    } @empty {
       <p class="slot-empty">No free augment slot for it on your equipped gear</p>
     }
   </div>

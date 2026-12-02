@@ -1,4 +1,5 @@
-import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input, ChangeDetectionStrategy } from '@angular/core';
+import { merge, Subscription } from 'rxjs';
 
 import { GearDbService, SetBonusThreshold } from '../gear/gear-db.service';
 import { EquippedService } from '../planner/equipped.service';
@@ -33,7 +34,7 @@ const itemKey = (item: Item) => item.name + '|' + item.slot;
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ItemsInSetComponent implements OnInit {
+export class ItemsInSetComponent implements OnInit, OnDestroy {
   @Input() setName!: string;
 
   matches!: Array<Item>;
@@ -53,7 +54,7 @@ export class ItemsInSetComponent implements OnInit {
   isAugmentSet = false;
   /** Open slots on equipped gear, outside the set, that can take it. */
   slotChoices: SetSlotChoice[] = [];
-  slotPick: SetSlotChoice | null = null;
+  private equippedSubscription?: Subscription;
   readonly preview = new ItemPreviewController();
 
   constructor(
@@ -64,6 +65,23 @@ export class ItemsInSetComponent implements OnInit {
   ) { }
 
   ngOnInit() {
+    this.refresh();
+    // Follows every change to the equipped gear - an augment equipped from here (the drawer stays
+    // open for the next piece), the undo strip, the card - so the counts and slots stay true.
+    let subscribing = true;
+    this.equippedSubscription = merge(...this.equipped.getSlots().values()).subscribe(() => {
+      if (!subscribing) {
+        this.refresh();
+      }
+    });
+    subscribing = false;
+  }
+
+  ngOnDestroy() {
+    this.equippedSubscription?.unsubscribe();
+  }
+
+  private refresh() {
     this.matches = [];
     this.lockedMatches = [];
 
@@ -71,7 +89,6 @@ export class ItemsInSetComponent implements OnInit {
     this.setBonusTiers = this.gearDB.getSetBonusThresholdDetails(this.setName, this.equippedPieces);
     this.isAugmentSet = this.gearDB.isAugmentSet(this.setName);
     this.slotChoices = this.findSlotChoices();
-    this.slotPick = this.slotChoices[0] ?? null;
 
     const matchingGear = this.equipped.getCompatibleGear(this.gearDB.findGearInSet(this.setName));
     const unlockedSlots = this.equipped.getUnlockedSlots();
@@ -158,11 +175,8 @@ export class ItemsInSetComponent implements OnInit {
     return `${choice.item.name} - ${choice.craftable.name}`;
   }
 
-  equipSetOption() {
-    const pick = this.slotPick;
-    if (!pick) {
-      return;
-    }
+  /** Equips the set into the slot and leaves the drawer open, as a set wants several pieces. */
+  equipSetOption(pick: SetSlotChoice) {
     const item = new Item(pick.item);
     const craftable = item.crafting[pick.craftableIndex];
     if (!craftable || craftable.name !== pick.craftable.name) {
@@ -178,7 +192,7 @@ export class ItemsInSetComponent implements OnInit {
       return;
     }
     craftable.selected = option;
-    this.drawerEquip.equip(item, 'set_augment');
+    this.drawerEquip.equip(item, 'set_augment', { keepOpen: true });
   }
 
   openFilters() {

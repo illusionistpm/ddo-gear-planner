@@ -45,4 +45,24 @@ describe('DrawerEquipService', () => {
     });
     expect(drawer.close).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves the drawer open when asked to', () => {
+    const drawer = { close: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EquippedService, useValue: { set: vi.fn(), getSlotsSnapshot: vi.fn(() => new Map()) } },
+        { provide: AnalyticsService, useValue: { track: vi.fn() } },
+        { provide: SuggestionDrawerService, useValue: drawer },
+      ]
+    });
+
+    const item = new Item(null);
+    item.name = 'Test Ring';
+    item.slot = 'Ring1';
+    item.crafting = [];
+
+    TestBed.inject(DrawerEquipService).equip(item, 'set_augment', { keepOpen: true });
+
+    expect(drawer.close).not.toHaveBeenCalled();
+  });
 });

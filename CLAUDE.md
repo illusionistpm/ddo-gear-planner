@@ -77,9 +77,10 @@ PR does: open it, then add the links by editing its body.
 - **Hints that need the player's own edit can't be linked into directly.** Link
   one step before - a build with every slot but one, say - and name the edit.
 - **Check every link before posting**: `tools/demo-links/check.js` opens each
-  in a fresh browser against a local build. An item or affix name that doesn't
-  match `data/` exactly is dropped from the build without a word. This sandbox
-  can't reach `netlify.app`, so a local build of the same commit is the check.
+  in a fresh browser - against the preview itself (`--base`) once it's up and
+  the session's network allows its host, else a local build of the same commit
+  (`--serve`). An item or affix name that doesn't match `data/` exactly is
+  dropped from the build without a word.
 
 ## Game data
 

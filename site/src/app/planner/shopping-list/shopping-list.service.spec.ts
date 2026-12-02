@@ -70,6 +70,18 @@ describe('ShoppingListService', () => {
     expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('counts only this build\'s own ticks: unsaved builds share one draft list', async () => {
+    expect(service.hasOwnTicks()).toBe(false);
+    service.toggle((await rowsOf())[0]);
+    expect(service.hasOwnTicks()).toBe(true);
+
+    // Another unsaved build, with nothing of its own ticked: the first one's tick is still stored.
+    equipped.set(new Item({ name: 'Belt of Tests', slot: 'Belt', type: 'Belt', ml: 30, quests: ['The Snitch'] }));
+    equipped.clearSlot('Ring1');
+    expect(Object.keys(TestBed.inject(ShoppingProgressStore).progress)).toEqual(['g|Ring1|Ring of Tests']);
+    expect(service.hasOwnTicks()).toBe(false);
+  });
+
   it('starts owned things ticked from the trove import', async () => {
     TestBed.inject(UserGearService).importFromTroveCsv(
       ['SubscriptionHash,Character,Location,Tab,Name,Quantity,Binding', 'HASH,A,Bank,Main,Diamond of Tests,1,None']

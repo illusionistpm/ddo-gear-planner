@@ -93,9 +93,14 @@ export class ShoppingListService {
     );
   }
 
-  /** Whether anything on this build's list has been ticked or unticked by hand, rather than left to the trove. */
+  /**
+   * Whether anything on this build's list has been ticked or unticked by hand, rather than left to the
+   * trove. Only its own entries count: every unsaved build shares the one draft list, so it can hold
+   * ticks for gear another build wore.
+   */
   hasOwnTicks(): boolean {
-    return Object.keys(this.progressStore.progress ?? {}).length > 0;
+    const progress = this.progressStore.progress ?? {};
+    return this.currentEntries().some(entry => entry.key in progress);
   }
 
   /** Whether the player has waved off the list's "What do you already have?" prompt for this build. */

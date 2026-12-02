@@ -14,6 +14,7 @@ export type DrawerEquipSource =
   | 'bonus_type_craft_into_equipped'
   | 'augment_modal'
   | 'set_modal'
+  | 'set_augment'
   | 'set_preview';
 
 /**

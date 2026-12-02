@@ -109,6 +109,75 @@ describe('ItemsInSetComponent', () => {
     expect(open).toHaveBeenCalled();
   });
 
+  describe('for a set a set augment gives', () => {
+    const makeRing = (name: string, slot: string, sets: string[], augment: object | null) => new Item({
+      name, slot, type: 'Test', ml: 30, affixes: [], sets,
+      url: '/page/' + name.replace(/ /g, '_'),
+      crafting: [{
+        name: 'Colorless Augment Slot',
+        options: [{ name: 'Set Augment: Quickblade', set: 'Quickblade', ml: 30 }, { name: 'Set Augment: Dusk Raider', set: 'Dusk Raider', ml: 30 }],
+        ...(augment ? { selected: augment } : {}),
+      }],
+      quests: [], artifact: false,
+    });
+    const slotOptions = () => [...fixture.nativeElement.querySelectorAll('.set-slot-select option')]
+      .map((option: HTMLElement) => option.textContent!.trim());
+
+    // Every item with an augment slot used to be listed as a piece of the set.
+    it('lists only the set\'s own items, not every item with an augment slot', () => {
+      component.setName = 'Quickblade';
+      fixture.detectChanges();
+
+      expect(component.isAugmentSet).toBe(true);
+      for (const item of [...component.matches, ...component.lockedMatches, ...component.filteredMatches]) {
+        expect(item.getOwnSets()).toContain('Quickblade');
+      }
+    });
+
+    it('offers the open augment slots on equipped gear, and equips the set augment into the one picked', () => {
+      component.equipped.set(makeRing('Plain Ring', 'Ring1', ['Other Set'], null));
+      component.equipped.set(makeRing('Second Ring', 'Ring2', [], null));
+      component.setName = 'Quickblade';
+      fixture.detectChanges();
+
+      expect(slotOptions()).toEqual([
+        'Ring 1: Colorless Augment Slot (replaces Other Set)',
+        'Ring 2: Colorless Augment Slot',
+      ]);
+
+      const select: HTMLSelectElement = fixture.nativeElement.querySelector('.set-slot-select');
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('.set-slot-section .slot-equip').click();
+
+      const equipped = component.equipped.getSlotsSnapshot();
+      expect(equipped.get('Ring2')!.getSets()).toEqual(['Quickblade']);
+      expect(equipped.get('Ring1')!.getSets()).toEqual(['Other Set']);
+    });
+
+    it('leaves out an item already in the set and a filled slot, and says when no slot is free', () => {
+      component.equipped.set(makeRing('Quickblade Ring', 'Ring1', [], null));
+      component.equipped.getSlotsSnapshot().get('Ring1')!.crafting[0].selected =
+        component.equipped.getSlotsSnapshot().get('Ring1')!.crafting[0].options.find(option => option.set === 'Quickblade')!;
+      component.equipped.set(makeRing('Dusk Ring', 'Ring2', [], null));
+      component.equipped.getSlotsSnapshot().get('Ring2')!.crafting[0].selected =
+        component.equipped.getSlotsSnapshot().get('Ring2')!.crafting[0].options.find(option => option.set === 'Dusk Raider')!;
+      component.setName = 'Quickblade';
+      fixture.detectChanges();
+
+      expect(slotOptions()).toEqual([]);
+      expect(fixture.nativeElement.querySelector('.set-slot-section').textContent).toContain('No free augment slot for it on your equipped gear');
+    });
+  });
+
+  it('shows no set augment section for a set only items give', () => {
+    component.setName = "Slave Lord's Sorcery";
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.set-slot-section')).toBeNull();
+  });
+
   it('shows no filtered section when the filters hide nothing in the set', () => {
     component.setName = "Slave Lord's Sorcery";
     fixture.detectChanges();

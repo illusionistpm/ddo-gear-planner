@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 
 import { canonicalizeCraftingSystemName, canonicalizeGeneratedCraftedItemName, GearDbService, } from './gear-db.service';
 import { Item, ItemInit } from './item';
+import { Craftable } from './craftable';
+import { CraftableOption } from './craftable-option';
 import { ItemFilters } from './item-filters';
 import { FiltersService } from '../planner/filters.service';
 import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
@@ -371,6 +373,45 @@ describe('GearDbService', () => {
     expect(results[0]).not.toBe(item);
     expect(results[0].getSets()).toEqual(['Matching Set']);
     expect(item.getSets()).toEqual([]);
+  });
+
+  it('does not count an augment slot that takes a set augment as a piece of that set', () => {
+    const service: GearDbService = TestBed.inject(GearDbService);
+    const makeItem = (name: string, sets: string[]) => new Item({
+      name,
+      slot: 'Trinket',
+      type: '',
+      ml: 18,
+      affixes: [],
+      sets,
+      url: '/page/' + name.replace(/ /g, '_'),
+      crafting: [
+        { name: 'Colorless Augment Slot', options: [{ name: 'Set Augment: Augment Set', set: 'Augment Set' }] },
+      ],
+      quests: [],
+      artifact: false,
+    });
+
+    service['gear'] = new Map<string, Array<Item>>([
+      ['Trinket', [makeItem('Any Trinket', []), makeItem('Set Trinket', ['Augment Set'])]],
+    ]);
+    service['currentItemFilters'].levelRange = [1, 34];
+
+    expect(service.findGearInSet('Augment Set').map(item => item.name)).toEqual(['Set Trinket']);
+  });
+
+  it('knows a set a set augment gives from one only items give', () => {
+    const service: GearDbService = TestBed.inject(GearDbService);
+    service['craftingList'] = new Map([
+      ['Colorless Augment Slot', new Map([['*', new Craftable('Colorless Augment Slot', [
+        new CraftableOption({ name: 'Set Augment: Augment Set', set: 'Augment Set' }),
+      ])]])],
+      ['Set Crafting', new Map([['*', new Craftable('Set Crafting', [new CraftableOption({ set: 'Crafted Set' })])]])],
+    ]);
+
+    expect(service.isAugmentSet('Augment Set')).toBe(true);
+    expect(service.isAugmentSet('Crafted Set')).toBe(false);
+    expect(service.isAugmentSet('')).toBe(false);
   });
 
   it('filters rare items only when showRareItems is disabled', () => {

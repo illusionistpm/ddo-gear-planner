@@ -36,6 +36,9 @@ describe('GoalsBarComponent', () => {
     fixture.detectChanges();
   });
 
+  // Specs that fake timers fake only setTimeout: spec files can share one jsdom
+  // window, and faking requestAnimationFrame or Date here can stall another
+  // file's animation-frame waits (panel-swipe's timed out in CI).
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -143,7 +146,7 @@ describe('GoalsBarComponent', () => {
   });
 
   it('says under the bar what a pick did, for a moment', () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const status = () => root().querySelector('.goals-bar-status')?.textContent?.trim();
     TestBed.inject(EquippedService).setImportantAffixes([]);
     refreshView();
@@ -202,7 +205,7 @@ describe('GoalsBarComponent', () => {
   });
 
   it('puts the hotkey in the search, unfolded', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     TestBed.inject(GoalsBarService).reveal('hotkey');
     vi.runOnlyPendingTimers();
 
@@ -211,7 +214,7 @@ describe('GoalsBarComponent', () => {
   });
 
   it('takes the start banner to the intro step\'s heading', () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     TestBed.inject(EquippedService).setImportantAffixes([]);
     TestBed.inject(AffixPackagesService).addPackage('Basic');
     TestBed.inject(GoalsBarService).reveal('start_banner');

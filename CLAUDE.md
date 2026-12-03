@@ -164,7 +164,7 @@ build up in the planner's services under `holdingUrl()` and reaches the URL
 only through `navigateToBuild()`. `startRedirectGuard` sends only the page
 *load* of a bare `/` to `/start`; the app's own navigations to `/` mean the
 planner, so "start a new build" must go through `startNewBuild`, which also
-forgets the last setup's answers. The goals editor opens the same setup on the
+forgets the last setup's answers. The goals bar's Change setup opens the same setup on the
 current build (`NewBuildService.editBuild`): it keeps the gear and the goals the
 answers can't express, and Cancel restores the build from a blob taken at the
 start.

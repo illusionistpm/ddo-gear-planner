@@ -39,7 +39,7 @@ differing pixels.** A diff is a defect to explain, not noise to triage.
 21 scenes (`capture.py`'s `SCENES`), each in light and dark, at each of three
 viewports: empty and richly-populated builds, both tracked-affix group modes,
 hover states, the filters panel, the share menu, all three drawers, an item
-preview, the affix builder, the Equipment panel's crafting slots view, and the shopping list (from a
+preview, the goal search, the Equipment panel's crafting slots view, and the shopping list (from a
 build with augments, so it has crafting rows) with its share menu open and in
 Arrange mode, a friend's still-needed page for it, and a list of several builds (`/list/`) with
 two characters sharing it. Add a scene there when a state isn't covered.

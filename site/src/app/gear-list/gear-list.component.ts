@@ -9,7 +9,7 @@ import { perfAfterFrames, perfStart } from '../shared/perf-trace';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 import { PlannerOnboardingService } from '../planner/planner-onboarding.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
-import { AffixEditorService } from '../planner/affix-editor.service';
+import { GoalsBarService } from '../planner/goals-bar.service';
 import { slotLabel, slotNumber, sortSlotsForDisplay } from '../gear/slot-display';
 import { AffixSourceHighlightService, NON_GEAR_JUMP_TARGET, setBonusJumpTarget } from '../planner/affix-source-highlight.service';
 
@@ -48,7 +48,7 @@ export class GearListComponent implements OnInit, AfterViewInit, AfterViewChecke
     private affixPackages: AffixPackagesService,
     private host: ElementRef<HTMLElement>,
     private sourceHighlight: AffixSourceHighlightService,
-    private affixEditor: AffixEditorService,
+    private goalsBar: GoalsBarService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -111,7 +111,7 @@ export class GearListComponent implements OnInit, AfterViewInit, AfterViewChecke
     this.onboardingSubscription = this.onboarding.getOnboardingState().subscribe(() => {
       this.refreshOnboardingState();
     });
-    this.introStepSubscription = this.affixEditor.introStepActive$.subscribe(active => {
+    this.introStepSubscription = this.goalsBar.introStepActive$.subscribe(active => {
       this.gearDimmed = active;
       this.cdr.markForCheck();
     });

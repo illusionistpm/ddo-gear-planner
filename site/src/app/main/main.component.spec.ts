@@ -16,7 +16,7 @@ import { formatBuiltAt } from '../shared/format-built-at';
 import { ThemeService } from '../shared/theme.service';
 import { EquippedService } from '../planner/equipped.service';
 import { FiltersService } from '../planner/filters.service';
-import { AffixEditorService } from '../planner/affix-editor.service';
+import { GoalsBarService } from '../planner/goals-bar.service';
 import { PlannerOnboardingService } from '../planner/planner-onboarding.service';
 import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { CloseRequestService } from '../shared/close-request.service';
@@ -102,7 +102,7 @@ describe('MainComponent', () => {
     return tab;
   };
 
-  it('opens an empty URL on the Basic package, on the Affixes view with the editor open, with nothing to save', () => {
+  it('opens an empty URL on the Basic package, on the Affixes view with the goals intro showing, with nothing to save', () => {
     const equipped = TestBed.inject(EquippedService);
     const el: HTMLElement = fixture.nativeElement;
 
@@ -110,13 +110,13 @@ describe('MainComponent', () => {
     expect(equipped.getImportantAffixes().has('Melee Power')).toBe(false);
     expect(TestBed.inject(CurrentBuildService).value.isDirty).toBe(false);
     expect(activeTab()).toBe('affixes');
-    expect(TestBed.inject(AffixEditorService).isOpen).toBe(true);
-    // Inline at the top of the panel, asking what the build is for - no overlay.
-    expect(el.querySelector('#affixesPanel .tracked-affixes-content > app-affix-picker .affix-editor')).not.toBeNull();
-    expect(el.querySelector('#affixesPanel .affix-editor')?.textContent).toContain('What is this build for?');
-    expect(el.querySelector('#affixesPanel .affix-editor .affix-intro-setup')?.textContent).toContain('Guided setup');
-    // The editor is open in the goals bar's place, so there's no bar calling for attention.
-    expect(el.querySelector('.goals-bar')).toBeNull();
+    expect(TestBed.inject(GoalsBarService).introOpen).toBe(true);
+    // Inline at the top of the panel, above the goals bar, asking what the build is for - no overlay.
+    expect(el.querySelector('#affixesPanel .tracked-affixes-content > app-goals-bar .goals-intro + .goals-bar')).not.toBeNull();
+    expect(el.querySelector('#affixesPanel .goals-intro')?.textContent).toContain('What is this build for?');
+    expect(el.querySelector('#affixesPanel .goals-intro .goals-intro-setup')?.textContent).toContain('Guided setup');
+    // The intro is asking already, so the bar's setup button doesn't call for attention too.
+    expect(el.querySelector('.goals-bar-setup.needs-attention')).toBeNull();
   });
 
   it('leaves a bare URL bare while on Basic, and writes Basic with the first edit as one entry', () => {
@@ -135,14 +135,14 @@ describe('MainComponent', () => {
     expect(decoded['tracked']).toEqual(expect.arrayContaining(['Dodge', 'Strength']));
   });
 
-  it('opens on the gear, editor shut, for a build the start page hands over', () => {
-    const editor = TestBed.inject(AffixEditorService);
+  it('opens on the gear, no intro, for a build the start page hands over', () => {
+    const goalsBar = TestBed.inject(GoalsBarService);
     const newBuild = TestBed.inject(NewBuildService);
     (newBuild as any).handedOff = true;
 
     (component as any).applyFreshBuildDefaults(false);
 
-    expect(editor.isOpen).toBe(false);
+    expect(goalsBar.introOpen).toBe(false);
     expect(activeTab()).toBe('equipment');
     expect(newBuild.consumeHandOff()).toBe(false);
   });
@@ -153,12 +153,12 @@ describe('MainComponent', () => {
     expect(TestBed.inject(CurrentBuildService).value.isDirty).toBe(true);
   });
 
-  it('starts a new build (empty URL re-applied) on Basic, with the editor open again', () => {
+  it('starts a new build (empty URL re-applied) on Basic, with the goals intro again', () => {
     const equipped = TestBed.inject(EquippedService);
-    const editor = TestBed.inject(AffixEditorService);
+    const goalsBar = TestBed.inject(GoalsBarService);
 
     // What's left over from the build being replaced.
-    editor.close();
+    goalsBar.hideIntro();
     equipped.setActiveMainTab('equipment');
     equipped.setImportantAffixes(['Strength']);
 
@@ -166,20 +166,20 @@ describe('MainComponent', () => {
 
     expect(equipped.getImportantAffixes().has('Strength')).toBe(false);
     expect(equipped.getImportantAffixes().has('Dodge')).toBe(true);
-    expect(editor.isOpen).toBe(true);
+    expect(goalsBar.introOpen).toBe(true);
     expect(activeTab()).toBe('affixes');
   });
 
-  it('leaves the editor shut when params re-apply to a build that keeps its affixes', () => {
+  it('leaves the intro off when params re-apply to a build that keeps its affixes', () => {
     // A real navigation or browser back re-applying a build that still has
-    // only Basic: they may be looking at the gear, so nothing jumps open.
-    const editor = TestBed.inject(AffixEditorService);
-    editor.close();
+    // only Basic: they may be looking at the gear, so nothing jumps up.
+    const goalsBar = TestBed.inject(GoalsBarService);
+    goalsBar.hideIntro();
     TestBed.inject(EquippedService).setImportantAffixes(['Dodge']);
 
     (component as any).applyFreshBuildDefaults(false);
 
-    expect(editor.isOpen).toBe(false);
+    expect(goalsBar.introOpen).toBe(false);
   });
 
   it('adds a focus on top of Basic; the tracked list below updates and the prompt goes', () => {
@@ -192,34 +192,27 @@ describe('MainComponent', () => {
     expect(equipped.getImportantAffixes().has('Dodge')).toBe(true);
     expect(equipped.getImportantAffixes().has('Melee Power')).toBe(true);
     expect(el.querySelector('#affixesPanel')?.textContent).toContain('Melee Power');
-    expect(el.querySelector('.goals-bar.needs-attention')).toBeNull();
+    expect(el.querySelector('.goals-bar-setup.needs-attention')).toBeNull();
   });
 
-  it('opens the guided setup on this build from the editor\'s intro', () => {
+  it('opens the guided setup on this build from the goals intro', () => {
     const editBuild = vi.spyOn(TestBed.inject(NewBuildService), 'editBuild').mockResolvedValue(true);
 
-    ((fixture.nativeElement as HTMLElement).querySelector('#affixesPanel .affix-intro-setup') as HTMLButtonElement).click();
+    ((fixture.nativeElement as HTMLElement).querySelector('#affixesPanel .goals-intro-setup') as HTMLButtonElement).click();
 
     expect(editBuild).toHaveBeenCalled();
   });
 
-  it('closes the editor from Choose gear, and the goals bar brings it back on the Affixes view', () => {
+  it('ends the goals intro from Choose gear, leaving the goals bar', () => {
     const el: HTMLElement = fixture.nativeElement;
-    const editor = TestBed.inject(AffixEditorService);
+    const goalsBar = TestBed.inject(GoalsBarService);
 
-    (el.querySelector('.affix-editor .affix-intro-choose-gear') as HTMLButtonElement).click();
+    (el.querySelector('.goals-intro .goals-intro-choose-gear') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(editor.isOpen).toBe(false);
-    expect(el.querySelector('.affix-editor')).toBeNull();
+
+    expect(goalsBar.introOpen).toBe(false);
+    expect(el.querySelector('.goals-intro')).toBeNull();
     expect(el.querySelector('#affixesPanel .goals-bar')?.textContent).toContain('Basic');
-
-    TestBed.inject(EquippedService).setActiveMainTab('equipment');
-    (el.querySelector('.goals-bar') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(editor.isOpen).toBe(true);
-    expect(activeTab()).toBe('affixes');
-    expect(el.querySelector('#affixesPanel .affix-editor')).not.toBeNull();
   });
 
   it('ends the intro on a wrap-up: sign in (while signed out), Trove, and Got it for good', async () => {
@@ -441,7 +434,7 @@ describe('MainComponent', () => {
     expect(component.filtersOpen).toBe(false);
   });
 
-  it('starts a fresh build on the affixes tab, where the editor asks what it is for', () => {
+  it('starts a fresh build on the affixes tab, where the goals intro asks what it is for', () => {
     expect(component.activeTab).toBe('affixes');
     expect(component.filtersOpen).toBe(false);
   });
@@ -472,28 +465,27 @@ describe('MainComponent', () => {
       expect(component.filtersOpen).toBe(false);
     });
 
-    it('G closes the goals editor, then reopens it and takes you to it from the gear view', () => {
-      const editor = TestBed.inject(AffixEditorService);
-      expect(editor.isOpen).toBe(true);
-
-      press('g');
-      expect(editor.isOpen).toBe(false);
-
+    it('G takes you to the goals bar from the gear view, without bringing the intro back', () => {
+      const goalsBar = TestBed.inject(GoalsBarService);
+      const reveal = vi.spyOn(goalsBar, 'reveal');
+      goalsBar.hideIntro();
       TestBed.inject(EquippedService).setActiveMainTab('equipment');
+
       press('g');
-      expect(editor.isOpen).toBe(true);
+
+      expect(reveal).toHaveBeenCalledWith('hotkey');
       expect(activeTab()).toBe('affixes');
+      expect(goalsBar.introOpen).toBe(false);
     });
 
     it('G from the filter sheet closes it on the way to the goals', () => {
-      const editor = TestBed.inject(AffixEditorService);
-      editor.close();
+      const reveal = vi.spyOn(TestBed.inject(GoalsBarService), 'reveal');
       press('f');
 
       press('g');
 
       expect(component.filtersOpen).toBe(false);
-      expect(editor.isOpen).toBe(true);
+      expect(reveal).toHaveBeenCalledWith('hotkey');
     });
 
     it('1 and 2 switch between the gear and the goals', () => {
@@ -506,7 +498,7 @@ describe('MainComponent', () => {
     it('? opens the shortcuts sheet, as the account menu row does, and its close button shuts it', () => {
       const el: HTMLElement = fixture.nativeElement;
       press('?', document, { shiftKey: true });
-      expect(el.querySelector('app-shortcuts-dialog')?.textContent).toContain('Open or close build goals');
+      expect(el.querySelector('app-shortcuts-dialog')?.textContent).toContain('Add a build goal (jumps to the goal search)');
 
       (el.querySelector('app-shortcuts-dialog .list-dialog-close') as HTMLButtonElement).click();
       fixture.detectChanges();
@@ -921,7 +913,7 @@ describe('MainComponent - loading a build by shortId', () => {
 
     TestBed.createComponent(MainComponent).detectChanges();
 
-    expect(TestBed.inject(AffixEditorService).isOpen).toBe(false);
+    expect(TestBed.inject(GoalsBarService).introOpen).toBe(false);
     // Someone else's build, shown as it is: no Basic added to it.
     expect(TestBed.inject(EquippedService).getImportantAffixes().size).toBe(0);
     expect(TestBed.inject(PlannerOnboardingService).shouldShowOnboarding()).toBe(false);

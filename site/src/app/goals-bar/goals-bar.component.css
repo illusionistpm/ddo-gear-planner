@@ -1,0 +1,299 @@
+/*
+ * The Build Goals bar: one row at the top of the Goals panel, styled as the
+ * panel's header (a rule under it, no box) rather than as another card. It lives in that
+ * panel's column, so it's sized off its own width (a container query), never
+ * the viewport's.
+ */
+:host {
+  container-type: inline-size;
+  display: block;
+  /* For the floating search status (.goals-bar-status). */
+  position: relative;
+  margin: 0 0 var(--space-12);
+  /* Clear of the sticky planner bar when revealed with scrollIntoView. */
+  scroll-margin-top: var(--space-16);
+}
+
+.goals-bar {
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+  display: flex;
+  font-size: 0.85rem;
+  gap: var(--space-8);
+  min-height: 2.75rem;
+  padding: 0 0 var(--space-8) var(--space-2);
+}
+
+/* What's tracked, first to give way: the package names cut off, the count of
+   other goals never does. Its title holds the full list. */
+.goals-bar-summary {
+  align-items: baseline;
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.goals-bar-icon,
+.goals-bar-title {
+  color: var(--primary-on-tint-text-color);
+  flex: 0 0 auto;
+}
+
+.goals-bar-title {
+  font-weight: 700;
+}
+
+.goals-bar-goals {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.goals-bar-packages {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goals-bar-other,
+.goals-bar-empty {
+  color: var(--text-secondary);
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Tinted pills, no outline: clearly buttons on a phone, without boxing the row in. */
+.goals-bar-button {
+  align-items: center;
+  background: rgba(var(--primary-color-rgb), 0.1);
+  border: 0;
+  border-radius: 999px;
+  color: var(--primary-on-tint-text-color);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-weight: 700;
+  gap: 0.4rem;
+  justify-content: center;
+  min-height: 2.125rem;
+  min-width: 2.125rem;
+  padding: var(--space-4) var(--space-12);
+}
+
+.goals-bar-button:hover,
+.goals-bar-button:focus {
+  background: rgba(var(--primary-color-rgb), 0.18);
+}
+
+.goals-bar-button:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* A build with no focus yet: the setup is where to start. The pulsing
+   magenta fill is the shared onboarding cue (styles.css). */
+.goals-bar-setup.needs-attention {
+  color: var(--on-accent-text-color);
+}
+
+.goals-bar-search {
+  align-items: center;
+  display: flex;
+  flex: 0 1 16rem;
+  gap: var(--space-8);
+  min-width: 10rem;
+}
+
+.goals-bar-search-field {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+}
+
+.goals-bar-search app-typeahead {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* "Press G", inside the field's right edge, styled as the gear search's "/"
+   (planner-toolbar.component.css). Goes once you're typing, and on touch
+   screens, which have no key to press. */
+.goals-bar-search-kbd {
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+  pointer-events: none;
+  position: absolute;
+  right: var(--space-12);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.goals-bar-search-field:focus-within .goals-bar-search-kbd {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .goals-bar-search-kbd {
+    display: none;
+  }
+}
+
+.goals-bar-search-close {
+  background: var(--surface-subtle-color);
+  color: var(--text-secondary);
+  height: 2.125rem;
+  padding: 0;
+  width: 2.125rem;
+}
+
+/* The .x-glyph fills whatever box it's given: fixed, so a 44px touch target doesn't grow it. */
+.goals-bar-search-close .x-glyph {
+  height: 0.8rem;
+  width: 0.8rem;
+}
+
+/* Wide enough for it all: the search is always there, so its toggle and close
+   aren't, and the setup button has room for its full label. */
+.goals-bar-search-toggle,
+.goals-bar-search-close,
+.goals-bar-label-short {
+  display: none;
+}
+
+/*
+ * A phone, or a narrow column: still one row. The buttons take short labels
+ * (Setup, Add), the search folds behind Add, and unfolding it covers the row -
+ * the on-screen keyboard is taking the screen meanwhile anyway.
+ */
+@container (max-width: 36rem) {
+  .goals-bar-label-long,
+  .goals-bar-search-kbd {
+    display: none;
+  }
+
+  .goals-bar-label-short {
+    display: inline;
+  }
+
+  .goals-bar-search-toggle,
+  .goals-bar-search-close {
+    display: inline-flex;
+  }
+
+  .goals-bar:not(.searching) .goals-bar-search,
+  .goals-bar.searching .goals-bar-summary,
+  .goals-bar.searching .goals-bar-setup,
+  .goals-bar.searching .goals-bar-search-toggle {
+    display: none;
+  }
+
+  .goals-bar.searching .goals-bar-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Narrower still: the bullseye says "goals" on its own. */
+@container (max-width: 18rem) {
+  .goals-bar-title {
+    border: 0;
+    clip: rect(0 0 0 0);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}
+
+@media (pointer: coarse) {
+  .goals-bar-button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Only takes room while it has something to say. */
+/*
+ * What a pick did, floated just under the bar's left end, over the empty
+ * start of the Group by row: taking room in the flow, it pushed the whole
+ * list down and back up again each time. Only its text is shown; the region
+ * itself stays, empty, for screen readers' sake.
+ */
+.goals-bar-status {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  left: 0;
+  margin: 0;
+  max-width: 100%;
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  z-index: 5;
+}
+
+.goals-bar-status.has-status {
+  background: var(--surface-elevated-color);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  padding: var(--space-2) var(--space-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goals-bar-added {
+  color: var(--success-color);
+  font-weight: 700;
+}
+
+.goals-intro {
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--primary-color);
+  border-radius: var(--border-radius);
+  margin-bottom: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+  scroll-margin-top: var(--space-16);
+}
+
+.goals-intro h2 {
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0 0 var(--space-4);
+}
+
+.goals-intro h2:focus {
+  outline: none;
+}
+
+.goals-intro p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.goals-intro-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}

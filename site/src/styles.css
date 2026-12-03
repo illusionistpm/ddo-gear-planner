@@ -375,7 +375,7 @@
   .affix-next-tab,
   .tracked-bonus-chip-onboarding-target,
   .recommended-start-slot .slot-select-button,
-  .goals-bar.needs-attention
+  .goals-bar-setup.needs-attention
 ) {
   animation: onboarding-pulse 2.4s ease-in-out infinite;
   background-image: linear-gradient(135deg, var(--tutorial-accent-fill) 0%, var(--tutorial-accent-strong) 35%, var(--tutorial-accent-fill) 70%, var(--tutorial-accent-strong) 100%) !important;
@@ -388,7 +388,7 @@
     .affix-next-tab,
       .tracked-bonus-chip-onboarding-target,
     .recommended-start-slot .slot-select-button,
-    .goals-bar.needs-attention
+    .goals-bar-setup.needs-attention
   ) {
     animation: none !important;
   }
@@ -767,6 +767,21 @@ a:focus {
 
 .form-control::placeholder {
   color: var(--text-secondary);
+}
+
+/* The Build Goals bar's search (goals-bar.component): a soft filled pill that
+   sits in the panel's header line, not a boxed field. Here, not in that
+   component, because the input belongs to the typeahead inside it. */
+.form-control.goals-bar-search-input {
+  background-color: var(--surface-subtle-color);
+  border-color: transparent;
+  border-radius: 999px;
+  /* Room on the right for the G hint inside it. */
+  padding: var(--space-4) 2.25rem var(--space-4) var(--space-12);
+}
+
+.form-control.goals-bar-search-input:focus {
+  border-color: var(--primary-color);
 }
 
 /* Native dropdowns: draw our own chevron so they read as dropdowns in both themes. */

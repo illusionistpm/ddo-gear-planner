@@ -1,7 +1,7 @@
 <div class="equipment-affix-workspace">
     @if (affixStartBanner) {
       <!-- Only below the side-by-side breakpoint (see the CSS): above it the
-           affix editor is on screen beside this. -->
+           goals bar is on screen beside this. -->
       <app-affix-start-prompt class="equipment-affix-start"></app-affix-start-prompt>
     }
     <section *ngIf="shouldShowArmorStartHint()" class="equipment-onboarding-hint onboarding-instruction-panel" aria-label="Equipment start hint">
@@ -15,7 +15,7 @@
 
     <!-- While the intro's Build Goals steps are on, the gear waits: dimmed and
          inert (out of reach for the keyboard and screen readers too), with a
-         pointer back to the editor. Header and toolbar stay live. -->
+         pointer back to the goals intro. Header and toolbar stay live. -->
     <div class="equipment-gear-area" [class.is-dimmed]="gearDimmed">
     @if (gearDimmed) {
       <p class="equipment-gear-area-hint" role="note">

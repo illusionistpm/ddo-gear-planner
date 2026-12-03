@@ -1,6 +1,7 @@
 import { AffixUiService } from '../affixes/affix-ui.service';
-import { Component, DoCheck, ElementRef, OnDestroy, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DoCheck, ElementRef, OnDestroy, OnInit, Input, ChangeDetectionStrategy, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { skip } from 'rxjs/operators';
 
 import { preserveScrollOnMouseDown } from '../shared/preserve-scroll-position';
 import { EquippedService, TrackedAffixGroupMode } from '../planner/equipped.service';
@@ -9,8 +10,7 @@ import { AffixService } from '../affixes/affix.service';
 import { AffixGroupDisplay, getAffixGroupCssClass, groupAffixNames, UTILITY_CHECKLIST_CATEGORY } from '../affixes/affix-organization';
 import { PlannerOnboardingService } from '../planner/planner-onboarding.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
-import { AffixEditorService } from '../planner/affix-editor.service';
-import { BuildGoalsSummary } from '../affixes/affix-packages.service';
+import { GoalsBarService } from '../planner/goals-bar.service';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 import { AffixAvailabilityService, RemainingAvailability } from '../affixes/affix-availability.service';
 import { TrackedAffixDerivationService } from '../affixes/tracked-affix-derivation.service';
@@ -121,13 +121,13 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
   showAffixTypeHint = false;
   /** No focus chosen yet (AffixPackagesService.needsStart): later intro steps wait. */
   needsStart = true;
-  /** The affix editor, open at the top of this panel. */
-  editorOpen = false;
-  /** What the collapsed goals bar says in place of the editor. */
-  goalsSummary: BuildGoalsSummary = { packages: [], otherCount: 0 };
-  private editorSubscription?: Subscription;
-  private goalsSummarySubscription?: Subscription;
-  private revealTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The intro's goals step is showing above the bar (GoalsBarService). */
+  introOpen = false;
+  /** Clear build goals was pressed: it's asking "Clear all? Yes / No". */
+  confirmingClear = false;
+  @ViewChild('clearNo') private clearNo?: ElementRef<HTMLButtonElement>;
+  @ViewChild('clearStart') private clearStart?: ElementRef<HTMLButtonElement>;
+  private goalsBarSubscriptions = new Subscription();
   onboardingTargetChipKey = '';
   recentlyChangedAffixTypes = new Set<string>();
   private onboardingSubscription?: Subscription;
@@ -157,7 +157,8 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     private affixSvc: AffixService,
     private onboarding: PlannerOnboardingService,
     private affixPackages: AffixPackagesService,
-    private editor: AffixEditorService,
+    private goalsBar: GoalsBarService,
+    private cdr: ChangeDetectorRef,
     private host: ElementRef<HTMLElement>,
     private suggestionDrawer: SuggestionDrawerService,
     private availability: AffixAvailabilityService,
@@ -180,17 +181,14 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
       this.collapsedAffixGroups = new Set(state.collapsed);
     });
 
-    this.editorSubscription = this.editor.isOpen$.subscribe(open => {
-      const closing = this.editorOpen && !open;
-      this.editorOpen = open;
+    this.goalsBarSubscriptions.add(this.goalsBar.introOpen$.subscribe(open => {
+      this.introOpen = open;
       this.refreshTrackedAffixDisplay();
-      if (closing) {
-        this.returnToGoalsBar();
-      }
-    });
-    this.goalsSummarySubscription = this.equipped.getImportantAffixesObservable()
-      .subscribe(tracked => this.goalsSummary = this.affixPackages.summarize(tracked));
-    this.editorSubscription.add(this.editor.revealRequests$.subscribe(() => this.revealEditor()));
+    }));
+    // "Clear all?" was about the goals as they were.
+    this.goalsBarSubscriptions.add(this.equipped.getImportantAffixesObservable().pipe(skip(1)).subscribe(() => {
+      this.confirmingClear = false;
+    }));
 
     this.chosenAffixesSubscription = this.affixPackages.needsStart$()
       .subscribe(needsStart => {
@@ -228,11 +226,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     this.sourceHighlight.clear();
     this.onboardingSubscription?.unsubscribe();
     this.chosenAffixesSubscription?.unsubscribe();
-    this.editorSubscription?.unsubscribe();
-    this.goalsSummarySubscription?.unsubscribe();
-    if (this.revealTimer) {
-      clearTimeout(this.revealTimer);
-    }
+    this.goalsBarSubscriptions.unsubscribe();
     this.coveredAffixesSubscription?.unsubscribe();
     this.viewStateSubscription?.unsubscribe();
     this.itemFiltersSubscription?.unsubscribe();
@@ -255,6 +249,33 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
 
   removeAffix(affixName: string) {
     this.goalUndo.remove(affixName);
+  }
+
+  hasGoals(): boolean {
+    return this.equipped.getImportantAffixes().size > 0;
+  }
+
+  /** Clear build goals, at the foot of the list: asks first, as it empties the whole list. */
+  startClear() {
+    this.confirmingClear = true;
+    this.cdr.detectChanges();
+    this.clearNo?.nativeElement.focus();
+  }
+
+  cancelClear() {
+    this.confirmingClear = false;
+    this.cdr.detectChanges();
+    this.clearStart?.nativeElement.focus();
+  }
+
+  confirmClear() {
+    for (const affix of Array.from(this.equipped.getImportantAffixes())) {
+      this.equipped.removeImportantAffix(affix);
+    }
+    this.confirmingClear = false;
+    this.cdr.detectChanges();
+    // The control is gone with the goals: focus goes to the search, where new ones start.
+    this.host.nativeElement.querySelector<HTMLElement>('app-goals-bar input')?.focus();
   }
 
   readonly preserveScrollOnMouseDown = preserveScrollOnMouseDown;
@@ -944,65 +965,9 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     this.trackedAffixDisplaySignature = signature;
     this.trackedAffixGroups = this.buildTrackedAffixGroups();
     // One next step at a time: not before a focus is chosen, nor while the
-    // editor above it is still open.
-    this.showAffixTypeHint = this.onboardingActive && !this.needsStart && !this.editorOpen && this.trackedAffixGroups.some(group => this.getAffixGroupCount(group) > 0);
+    // intro's goals step above it is still showing.
+    this.showAffixTypeHint = this.onboardingActive && !this.needsStart && !this.introOpen && this.trackedAffixGroups.some(group => this.getAffixGroupCount(group) > 0);
     this.refreshOnboardingTarget();
-  }
-
-  /**
-   * Scroll the editor into view and move focus to its heading, once it has
-   * rendered - it may have only just opened, or its panel only just been shown.
-   */
-  /** The goals bar: the editor, folded away. Opening it takes you there, on either layout. */
-  openEditor() {
-    this.editor.reveal('goals_bar');
-  }
-
-  /** The bar's full summary, for its title: the visible line can be cut short. */
-  goalsSummaryTitle(): string {
-    const { packages, otherCount } = this.goalsSummary;
-    const parts = [...packages];
-    if (otherCount) {
-      parts.push(otherCount + (otherCount === 1 ? ' other goal' : ' other goals'));
-    }
-    return parts.length ? 'Build goals: ' + parts.join(', ') + '. Click (or press G) to edit.' : 'Choose your build goals (G)';
-  }
-
-  /**
-   * The editor closed from inside (its close button, Done): the button that
-   * had focus is gone, so focus goes to the bar that replaced the editor -
-   * and the bar is scrolled back into view, as closing a tall editor from its
-   * footer can leave it far above.
-   */
-  private returnToGoalsBar() {
-    if (this.revealTimer) {
-      clearTimeout(this.revealTimer);
-    }
-    const hadFocus = this.host.nativeElement.contains(document.activeElement)
-      || document.activeElement === document.body || !document.activeElement;
-    this.revealTimer = setTimeout(() => {
-      this.revealTimer = null;
-      const bar = this.host.nativeElement.querySelector<HTMLElement>('.goals-bar');
-      if (!bar || !hadFocus) {
-        return;
-      }
-      if (bar.getBoundingClientRect().top < 0) {
-        bar.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-      }
-      bar.focus({ preventScroll: true });
-    });
-  }
-
-  private revealEditor() {
-    if (this.revealTimer) {
-      clearTimeout(this.revealTimer);
-    }
-    this.revealTimer = setTimeout(() => {
-      this.revealTimer = null;
-      const heading = this.host.nativeElement.querySelector<HTMLElement>('.affix-editor-heading');
-      heading?.closest('.affix-editor')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-      heading?.focus({ preventScroll: true });
-    });
   }
 
   private refreshOnboardingTarget() {
@@ -1024,7 +989,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     return [
       this.onboardingActive ? '1' : '0',
       this.needsStart ? '1' : '0',
-      this.editorOpen ? '1' : '0',
+      this.introOpen ? '1' : '0',
       Array.from(this.collapsedAffixGroups).sort().join(','),
       boolAffixes.join('|'),
       affixes.join('|')

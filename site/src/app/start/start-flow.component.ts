@@ -125,7 +125,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   showAllArtifacts = false;
 
   private setupStarted = false;
-  /** Changing an existing build (from the goals editor) rather than starting one. */
+  /** Changing an existing build (from the goals bar's Change setup) rather than starting one. */
   editing = false;
   private levellingRange: [number, number] = LEVELLING_RANGE;
   private packModel?: PackChecklistModel;

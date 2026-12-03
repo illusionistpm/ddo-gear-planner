@@ -152,8 +152,8 @@ describe('PlannerToolbarComponent', () => {
       }
     });
 
-    it('has no goals editor toggle: the Build Goals panel opens its own editor', () => {
-      expect(fixture.nativeElement.querySelector('[aria-controls="affixEditor"]')).toBeNull();
+    it('has no goal search of its own: the Build Goals panel\'s bar holds it', () => {
+      expect(fixture.nativeElement.querySelector('[aria-controls="goalSearch"], app-goals-bar')).toBeNull();
     });
   });
 

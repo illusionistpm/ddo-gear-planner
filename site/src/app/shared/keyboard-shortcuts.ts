@@ -20,7 +20,7 @@ export const KEYBOARD_SHORTCUTS: ReadonlyArray<KeyboardShortcutGroup> = [
     heading: 'Planner',
     shortcuts: [
       { combos: [['/']], action: 'Search all gear' },
-      { combos: [['G']], action: 'Open or close build goals' },
+      { combos: [['G']], action: 'Add a build goal (jumps to the goal search)' },
       { combos: [['F']], action: 'Open or close filters' },
       { combos: [['1'], ['2']], action: 'Show the gear or the build goals (one view at a time)' },
       { combos: [['Mod', 'Z']], action: 'Undo the last change' },

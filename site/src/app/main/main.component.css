@@ -891,10 +891,14 @@ app-admin-link {
   }
 
   /* Sized by its content here, not given the slack: on one line the search
-     box is what grows into the room, and the build's controls keep theirs. */
+     box is what grows into the room, and the build's controls keep theirs.
+     Once the search reaches its max-width, the auto margin takes what's left,
+     keeping the build's controls on the bar's right edge rather than leaving
+     an empty stretch after them on a wide screen. */
   app-build-actions {
     --build-name-width: 12rem;
     flex: 0 1 auto;
+    margin-left: auto;
   }
 }
 

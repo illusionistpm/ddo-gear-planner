@@ -160,10 +160,13 @@ describe('Report a data problem', () => {
       pageUrl: document.location.href,
       contact: 'me@example.com'
     });
-    req.flush({ id: 1 }, { status: 201, statusText: 'Created' });
+    req.flush({ id: 1, issueUrl: 'https://github.com/illusionistpm/ddo-gear-planner/issues/329' }, { status: 201, statusText: 'Created' });
     await settle(fixture);
 
     expect(query(fixture, '.data-report-sent')!.textContent).toContain('Thanks');
+    const link = query<HTMLAnchorElement>(fixture, '.data-report-issue-link')!;
+    expect(link.href).toBe('https://github.com/illusionistpm/ddo-gear-planner/issues/329');
+    expect(link.target).toBe('_blank');
     query(fixture, '.data-report-done')!.click();
     fixture.detectChanges();
     expect(dialog(fixture)).toBeNull();
@@ -238,6 +241,23 @@ describe('Report a data problem', () => {
     expect(req.request.body).toEqual({ message: 'A quest is missing.', pageUrl: document.location.href });
     req.flush({ id: 2 }, { status: 201, statusText: 'Created' });
     await settle(fixture);
+
+    // No issue opened in time: thanks, with nothing to follow.
+    expect(query(fixture, '.data-report-sent')!.textContent).toContain('Thanks');
+    expect(query(fixture, '.data-report-issue-link')).toBeNull();
+  });
+
+  it('links only to one of the project\'s own issues', async () => {
+    const fixture = createMain();
+    await openFromToolbar(fixture);
+    type(query<HTMLTextAreaElement>(fixture, '.data-report-message')!, 'Something is off.');
+    await submit(fixture);
+
+    httpMock.expectOne(reportsUrl).flush({ id: 4, issueUrl: 'https://evil.test/issues/1' }, { status: 201, statusText: 'Created' });
+    await settle(fixture);
+
+    expect(query(fixture, '.data-report-sent')).not.toBeNull();
+    expect(query(fixture, '.data-report-issue-link')).toBeNull();
   });
 
   it('says so when the report fails, keeps what was typed, and sends it again', async () => {

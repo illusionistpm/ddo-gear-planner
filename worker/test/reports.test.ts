@@ -6,14 +6,16 @@ import {
   composeIssueTitle,
   DataReport,
   escapeMarkdown,
+  ISSUE_WAIT_MS,
   MAX_REPORT_CONTACT_LENGTH,
   MAX_REPORT_FIELD_LENGTH,
   MAX_REPORT_MESSAGE_LENGTH,
   validateReport
 } from '../src/routes/reports';
 import { collectingWaiter, FakeD1, makeEnv } from './fakes';
+import { TEST_APP_KEY_PKCS1 } from './github-app-key';
 
-const TOKEN = 'ghp_test-token-never-to-be-logged';
+const TOKEN = 'ghs_installation-token-never-to-be-logged';
 
 const validBody = {
   itemName: 'Celestial Topaz Ring',
@@ -34,8 +36,26 @@ function reportRequest(body: unknown, ip = '203.0.113.7'): Request {
 
 function envWithToken(): { env: Env; db: FakeD1 } {
   const { env, db } = makeEnv();
-  env['github-data-report-issue-write-token'] = TOKEN;
+  env['github-app-id'] = '123456';
+  env['github-app-private-key'] = TEST_APP_KEY_PKCS1;
   return { env, db };
+}
+
+/** GitHub's answers to the App's installation lookup and token mint; `issues` answers the issue POST. */
+function githubFetch(issues: () => Promise<Response>) {
+  return async (url: string): Promise<Response> => {
+    if (url.endsWith('/installation')) {
+      return new Response(JSON.stringify({ id: 42 }));
+    }
+    if (url.endsWith('/access_tokens')) {
+      return new Response(JSON.stringify({ token: TOKEN }), { status: 201 });
+    }
+    return issues();
+  };
+}
+
+function issueCalls(fetchMock: ReturnType<typeof vi.fn>): [string, RequestInit][] {
+  return (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(([url]) => url.endsWith('/issues'));
 }
 
 function report(overrides: Partial<DataReport> = {}): DataReport {
@@ -141,7 +161,7 @@ describe('POST /api/reports', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    fetchMock = vi.fn(async () => new Response(JSON.stringify({ number: 321 }), { status: 201 }));
+    fetchMock = vi.fn(githubFetch(async () => new Response(JSON.stringify({ number: 321 }), { status: 201 })));
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -150,14 +170,14 @@ describe('POST /api/reports', () => {
     vi.restoreAllMocks();
   });
 
-  it('stores the report, answers 201 with its id, and opens a labelled issue afterwards', async () => {
+  it('stores the report, opens a labelled issue, and answers 201 with its id and the issue\'s link', async () => {
     const { env, db } = envWithToken();
     const waiter = collectingWaiter();
 
     const response = await worker.fetch(reportRequest(validBody), env, waiter as unknown as ExecutionContext);
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ id: 1 });
+    expect(await response.json()).toEqual({ id: 1, issueUrl: 'https://github.com/illusionistpm/ddo-gear-planner/issues/321' });
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://ddo-gear-planner.com');
     expect(db.dataReports).toHaveLength(1);
     const row = db.dataReports[0];
@@ -170,8 +190,8 @@ describe('POST /api/reports', () => {
 
     await waiter.settle();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(issueCalls(fetchMock)).toHaveLength(1);
+    const [url, init] = issueCalls(fetchMock)[0];
     expect(url).toBe('https://api.github.com/repos/illusionistpm/ddo-gear-planner/issues');
     expect((init.headers as Record<string, string>)['Authorization']).toBe(`Bearer ${TOKEN}`);
     const sent = JSON.parse(init.body as string) as { title: string; body: string; labels: string[] };
@@ -240,7 +260,7 @@ describe('POST /api/reports', () => {
   });
 
   it('still answers 201 when GitHub refuses, leaving the issue number empty and the token out of the log', async () => {
-    fetchMock.mockImplementation(async () => new Response('{"message":"Bad credentials"}', { status: 401 }));
+    fetchMock.mockImplementation(githubFetch(async () => new Response('{"message":"Bad credentials"}', { status: 401 })));
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { env, db } = envWithToken();
     const waiter = collectingWaiter();
@@ -249,13 +269,50 @@ describe('POST /api/reports', () => {
     await waiter.settle();
 
     expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ id: 1 });
     expect(db.dataReports[0].github_issue_number).toBeNull();
     expect(errors).toHaveBeenCalled();
     expect(JSON.stringify(errors.mock.calls)).not.toContain(TOKEN);
   });
 
+  it('answers without a link when GitHub is slow, and still opens the issue afterwards', async () => {
+    vi.useFakeTimers();
+    let answer!: (response: Response) => void;
+    fetchMock.mockImplementation(githubFetch(() => new Promise<Response>(resolve => { answer = resolve; })));
+    const { env, db } = envWithToken();
+    const waiter = collectingWaiter();
+
+    const pending = worker.fetch(reportRequest(validBody), env, waiter as unknown as ExecutionContext);
+    await vi.waitFor(() => expect(issueCalls(fetchMock)).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(ISSUE_WAIT_MS);
+    const response = await pending;
+    vi.useRealTimers();
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ id: 1 });
+    answer(new Response(JSON.stringify({ number: 400 }), { status: 201 }));
+    await waiter.settle();
+    expect(db.dataReports[0].github_issue_number).toBe(400);
+  });
+
+  it('still answers 201 when the App isn\'t installed, logging the step without the key', async () => {
+    fetchMock.mockImplementation(async () => new Response('{"message":"Not Found"}', { status: 404 }));
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { env, db } = envWithToken();
+    const waiter = collectingWaiter();
+
+    const response = await worker.fetch(reportRequest(validBody), env, waiter as unknown as ExecutionContext);
+    await waiter.settle();
+
+    expect(response.status).toBe(201);
+    expect(db.dataReports[0].github_issue_number).toBeNull();
+    expect(issueCalls(fetchMock)).toHaveLength(0);
+    expect(JSON.stringify(errors.mock.calls)).toContain('installation failed with status 404');
+    expect(JSON.stringify(errors.mock.calls)).not.toContain('PRIVATE KEY');
+  });
+
   it('still answers 201 when the request to GitHub throws', async () => {
-    fetchMock.mockImplementation(async () => { throw new Error(`network down, token ${TOKEN}`); });
+    fetchMock.mockImplementation(githubFetch(async () => { throw new Error(`network down, token ${TOKEN}`); }));
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { env, db } = envWithToken();
     const waiter = collectingWaiter();
@@ -268,7 +325,7 @@ describe('POST /api/reports', () => {
     expect(JSON.stringify(errors.mock.calls)).not.toContain(TOKEN);
   });
 
-  it('stores the report and skips GitHub when no token is configured', async () => {
+  it('stores the report and skips GitHub when no App is configured', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { env, db } = makeEnv();
     const waiter = collectingWaiter();

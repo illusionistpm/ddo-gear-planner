@@ -33,6 +33,15 @@ export interface DataReportRequest {
   contact?: string;
 }
 
+/** What POST /api/reports answers: issueUrl once the report's GitHub issue opened in time. */
+export interface DataReportResponse {
+  id: number;
+  issueUrl?: string;
+}
+
+/** Only a link to one of the project's own issues is shown. */
+const ISSUE_URL_PATTERN = /^https:\/\/github\.com\/illusionistpm\/ddo-gear-planner\/issues\/\d+$/;
+
 type Status = 'editing' | 'sending' | 'sent' | 'error';
 
 /** One entry of "Which stat?": what it reads as, and what a report sends for it. */
@@ -69,7 +78,8 @@ export function reportSlotName(slot: string): string {
  * search, or none), optionally which of its stats, what's wrong, and an
  * optional private contact. The page's URL goes along, so the build can be
  * opened as the reporter saw it. Sent to the Worker, which files it as a
- * GitHub issue - everything but the contact is public there.
+ * GitHub issue - everything but the contact is public there - and links the
+ * issue once it's sent, for the reporter to follow.
  *
  * Loaded lazily, by DataReportService, which MainComponent renders.
  */
@@ -115,6 +125,8 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
 
   status: Status = 'editing';
   errorMessage = '';
+  /** The sent report's GitHub issue, to follow it by, when the Worker opened one in time. */
+  issueUrl: string | null = null;
   /** Set once Send is pressed with no message, to say so. */
   triedEmpty = false;
 
@@ -244,9 +256,10 @@ export class DataReportDialogComponent implements OnInit, OnDestroy {
 
     this.status = 'sending';
     this.errorMessage = '';
-    this.request = this.http.post<{ id: number }>(`${environment.apiBaseUrl}/api/reports`, body).subscribe({
-      next: () => {
+    this.request = this.http.post<DataReportResponse>(`${environment.apiBaseUrl}/api/reports`, body).subscribe({
+      next: response => {
         this.status = 'sent';
+        this.issueUrl = typeof response?.issueUrl === 'string' && ISSUE_URL_PATTERN.test(response.issueUrl) ? response.issueUrl : null;
         this.track('sent', body);
         this.cdr.markForCheck();
       },

@@ -1,4 +1,5 @@
 import { Env } from '../auth';
+import { getInstallationToken, GitHubAppError, githubHeaders } from '../github-app';
 import { errorResponse, jsonResponse, readJsonBody } from '../http';
 import { Waiter } from '../live';
 import { getClientIp, isRateLimited, RateLimitOptions } from '../rateLimit';
@@ -7,8 +8,8 @@ import sharedConstants from '../../../shared/constants.json';
 // Players' reports of wrong item data: POST /api/reports. Anyone can send
 // one, no sign-in needed, so it's rate-limited per IP well below the build
 // endpoints. Each report is stored in D1 (migrations/0010_data_reports.sql)
-// and then, best effort and after the response, opened as an issue on the
-// repository. Issues are public: the contact field stays in D1, and
+// and then, best effort, opened as an issue on the repository, which the
+// response links to when it opens in time. Issues are public: the contact field stays in D1, and
 // everything else the reporter typed is escaped so it can't mention anyone,
 // link an issue or show an image.
 
@@ -21,8 +22,16 @@ export const MAX_REPORT_BYTES = sharedConstants.maxReportBytes;
 /** Five an hour per IP: a player reporting a handful of items in one sitting, not a script. */
 export const REPORT_RATE_LIMIT: RateLimitOptions = { limit: 5, windowSeconds: 3600 };
 
-export const GITHUB_REPO = 'illusionistpm/ddo-gear-planner';
+export const GITHUB_OWNER = 'illusionistpm';
+export const GITHUB_REPO_NAME = 'ddo-gear-planner';
+export const GITHUB_REPO = `${GITHUB_OWNER}/${GITHUB_REPO_NAME}`;
 export const GITHUB_LABEL = 'data-report';
+/**
+ * How long the response waits for the report's issue, so it can link to it.
+ * Opening one takes three calls to GitHub, typically a second all told; past
+ * this the report is answered without a link, and the issue still opens.
+ */
+export const ISSUE_WAIT_MS = 5000;
 const MAX_TITLE_LENGTH = 120;
 
 export interface DataReport {
@@ -154,26 +163,23 @@ async function hashIp(ip: string): Promise<string> {
 }
 
 /**
- * Opens the report's GitHub issue and records its number. Never throws: a
- * failure is logged (status only - never the token) and the report stays in
- * D1 with no issue number, to be picked up by hand.
+ * Opens the report's GitHub issue, as the double-barreled-kobold App, and records
+ * its number. Never throws: a failure is logged (step and status only - never
+ * a key or token) and the report stays in D1 with no issue number, to be
+ * picked up by hand.
  */
 export async function createIssueForReport(env: Env, report: DataReport, reportId: number): Promise<number | null> {
-  const token = env['github-data-report-issue-write-token'];
-  if (!token) {
-    console.warn(`Data report ${reportId}: no GitHub token configured, issue not created.`);
+  const appId = env['github-app-id'];
+  const privateKey = env['github-app-private-key'];
+  if (!appId || !privateKey) {
+    console.warn(`Data report ${reportId}: no GitHub App configured, issue not created.`);
     return null;
   }
   try {
+    const token = await getInstallationToken({ appId, privateKey }, GITHUB_OWNER, GITHUB_REPO_NAME);
     const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/issues`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'ddo-gear-planner-api',
-        'X-GitHub-Api-Version': '2022-11-28'
-      },
+      headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: composeIssueTitle(report),
         body: composeIssueBody(report, reportId),
@@ -192,7 +198,10 @@ export async function createIssueForReport(env: Env, report: DataReport, reportI
     await env.DB.prepare('UPDATE data_reports SET github_issue_number = ? WHERE id = ?').bind(issue.number, reportId).run();
     return issue.number;
   } catch (err) {
-    console.error(`Data report ${reportId}: GitHub issue creation failed: ${err instanceof Error ? err.name : 'error'}.`);
+    // A GitHubAppError says which step GitHub refused, safely; anything else
+    // (a network error, a malformed key) is logged by name only.
+    const detail = err instanceof GitHubAppError ? err.message : err instanceof Error ? err.name : 'error';
+    console.error(`Data report ${reportId}: GitHub issue creation failed: ${detail}.`);
     return null;
   }
 }
@@ -224,6 +233,25 @@ export async function handleCreateReport(request: Request, env: Env, waiter: Wai
     return errorResponse(500, 'Could not store the report.');
   }
 
-  waiter.waitUntil(createIssueForReport(env, report, row.id));
-  return jsonResponse({ id: row.id }, { status: 201 });
+  // Opened before answering, so the reporter gets a link to follow it by;
+  // waitUntil keeps it going if it outlasts the wait.
+  const issue = createIssueForReport(env, report, row.id);
+  waiter.waitUntil(issue);
+  const issueNumber = await withinMs(issue, ISSUE_WAIT_MS);
+  return jsonResponse(issueNumber === null ? { id: row.id } : { id: row.id, issueUrl: issueUrl(issueNumber) }, { status: 201 });
+}
+
+export function issueUrl(issueNumber: number): string {
+  return `https://github.com/${GITHUB_REPO}/issues/${issueNumber}`;
+}
+
+/** The promise's value if it settles within `ms`, else null. */
+async function withinMs<T>(promise: Promise<T | null>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ms); });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

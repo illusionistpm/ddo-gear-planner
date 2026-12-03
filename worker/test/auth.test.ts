@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { exportJWK, generateKeyPair, KeyLike, SignJWT } from 'jose';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Env, requireAuth, verifyAuthToken } from '../src/auth';
 
 const KID = 'test-key-1';
@@ -31,7 +31,7 @@ function makeEnv(domain: string): Env {
 
 describe('verifyAuthToken', () => {
   let domain: string;
-  let privateKey: KeyLike;
+  let privateKey: CryptoKey;
 
   beforeEach(async () => {
     domain = uniqueDomain();
@@ -58,7 +58,7 @@ describe('verifyAuthToken', () => {
   function signToken(overrides: {
     audience?: string;
     issuer?: string;
-    signingKey?: KeyLike;
+    signingKey?: CryptoKey;
     expiresInSeconds?: number;
   } = {}) {
     return new SignJWT({

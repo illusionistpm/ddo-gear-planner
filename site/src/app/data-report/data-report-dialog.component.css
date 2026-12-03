@@ -1,3 +1,13 @@
+/*
+ * The whole form at once where the screen has room: under the list dialog's
+ * usual 40rem cap it scrolled with as few as six items equipped. Wider, too,
+ * so a full build's item buttons wrap into fewer rows.
+ */
+:host {
+  --list-dialog-max-height: calc(100svh - 1rem);
+  --list-dialog-width: 44rem;
+}
+
 .data-report-form {
   margin: 0;
 }

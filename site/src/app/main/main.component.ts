@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, combineLatest, distinctUntilChanged, take } from 'rxjs';
 
-import { AffixEditorService } from '../planner/affix-editor.service';
+import { GoalsBarService } from '../planner/goals-bar.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
 import { GearCompleteHint, GearCompleteHintService } from '../planner/gear-complete-hint.service';
@@ -167,7 +167,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     private equipped: EquippedService,
     private onboarding: PlannerOnboardingService,
     public theme: ThemeService,
-    private affixEditor: AffixEditorService,
+    private goalsBar: GoalsBarService,
     private affixPackages: AffixPackagesService,
     private newBuild: NewBuildService,
     private route: ActivatedRoute,
@@ -482,18 +482,18 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * A genuinely empty URL starts on the Basic package, on the Affixes view
-   * with the editor open - asking what the build is for comes first. Never a
+   * with the intro's goals step showing - asking what the build is for comes first. Never a
    * followed link or a saved build: those are someone's build, to show as it is.
    *
    * On the first load, an untouched fresh build reloaded (Basic already in its
    * URL, no focus yet) gets the same welcome. Later re-applications - a real
    * navigation, browser back - only do when they just started one afresh,
-   * so the editor never jumps open over someone already looking at the gear.
+   * so the intro never jumps up over someone already looking at the gear.
    */
   private applyFreshBuildDefaults(firstLoad: boolean) {
     if (this.newBuild.consumeHandOff()) {
       // From the start page's guided setup: the goals are set, so on to the gear.
-      this.affixEditor.close();
+      this.goalsBar.hideIntro();
       this.equipped.setActiveMainTab('equipment');
       return;
     }
@@ -516,7 +516,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     if (startedFresh || (firstLoad && this.affixPackages.needsStart())) {
       this.equipped.setActiveMainTab('affixes');
-      this.affixEditor.open();
+      this.goalsBar.showIntro();
     }
   }
 
@@ -644,7 +644,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * The planner's keyboard shortcuts (the sheet "?" opens lists them all):
    *
-   * - G opens the build goals editor and takes you to it, or closes it.
+   * - G takes you to the build goals bar's search, from either view.
    * - F opens or closes the filter sheet.
    * - 1 and 2 show the gear or the goals, one view at a time.
    * - Ctrl/Cmd+Z undoes the last edit; Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z redoes it.
@@ -690,12 +690,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
         this.toggleFilters();
         break;
       case 'g':
-        if (this.affixEditor.isOpen && !this.filtersOpen) {
-          this.affixEditor.close();
-        } else {
-          this.closeFilters();
-          this.affixEditor.reveal('hotkey');
-        }
+        this.closeFilters();
+        this.goalsBar.reveal('hotkey');
         break;
       case '1':
       case '2':

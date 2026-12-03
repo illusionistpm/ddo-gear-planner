@@ -4,7 +4,6 @@ import { AppModule } from '../app.module';
 import { EffectsTableComponent } from './effects-table.component';
 import { FiltersService } from '../planner/filters.service';
 import { EquippedService } from '../planner/equipped.service';
-import { AffixEditorService } from '../planner/affix-editor.service';
 import { Item } from '../gear/item';
 import { AffixSourceHighlightService } from '../planner/affix-source-highlight.service';
 
@@ -85,101 +84,79 @@ describe('EffectsTableComponent', () => {
     expect(component.shouldShowAffixTypeHint()).toBe(false);
   });
 
-  it('shows the affix editor at the top of the panel while it is open', () => {
-    const editor = TestBed.inject(AffixEditorService);
-    editor.open();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.tracked-affixes-content > app-affix-picker .affix-editor')).not.toBeNull();
-
-    editor.close();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-affix-picker')).toBeNull();
+  it('keeps the goals bar at the top of the panel, with no editor to open', () => {
+    expect(fixture.nativeElement.querySelector('.tracked-affixes-content > app-goals-bar .goals-bar')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.affix-editor')).toBeNull();
   });
 
-  describe('the goals bar', () => {
+  describe('Clear build goals, at the foot of the list', () => {
     const el = () => fixture.nativeElement as HTMLElement;
-    const bar = () => el().querySelector<HTMLButtonElement>('.goals-bar');
+    const button = (label: string) => Array.from(el().querySelectorAll<HTMLButtonElement>('.tracked-affixes-clear button'))
+      .find(b => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(label));
 
     beforeEach(() => {
-      TestBed.inject(AffixEditorService).close();
+      component.onboardingActive = false;
+      TestBed.inject(EquippedService).setImportantAffixes(['Strength', 'Dodge']);
       fixture.detectChanges();
     });
 
-    it('stands in for the closed editor, naming its packages and counting the goals beyond them', () => {
-      const equipped = TestBed.inject(EquippedService);
-      equipped.setImportantAffixes([]);
-      fixture.detectChanges();
-      expect(bar()?.querySelector('.goals-bar-empty')?.textContent).toContain('None yet');
-
-      equipped.addImportantAffixes([
-        ...component['affixPackages'].packages.get('Basic')!,
-        ...component['affixPackages'].packages.get('Melee')!,
-        'Strength', 'Stunning'
-      ]);
-      fixture.detectChanges();
-
-      expect(bar()!.querySelector('.goals-bar-packages')?.textContent).toBe('Basic · Melee');
-      expect(bar()!.querySelector('.goals-bar-other')?.textContent?.trim()).toBe('+2 goals');
-      expect(bar()!.title).toContain('Basic, Melee, 2 other goals');
+    it('sits after the tracked list, not in the bar', () => {
+      const clear = el().querySelector('.tracked-affixes-clear')!;
+      expect(clear).not.toBeNull();
+      expect(clear.nextElementSibling).toBeNull();
+      expect(el().querySelector('app-goals-bar')?.textContent).not.toContain('Clear');
     });
 
-    it('counts goals alone when no package is on', () => {
-      TestBed.inject(EquippedService).setImportantAffixes(['Strength']);
+    it('is kept out of the intro, and out of an empty list', () => {
+      component.onboardingActive = true;
       fixture.detectChanges();
+      expect(button('Clear build goals')).toBeUndefined();
 
-      expect(bar()!.querySelector('.goals-bar-packages')).toBeNull();
-      expect(bar()!.querySelector('.goals-bar-other')?.textContent?.trim()).toBe('1 goal');
+      component.onboardingActive = false;
+      TestBed.inject(EquippedService).setImportantAffixes([]);
+      fixture.detectChanges();
+      expect(button('Clear build goals')).toBeUndefined();
     });
 
-    it('opens the editor in its place, and is gone while it is open', () => {
-      const editor = TestBed.inject(AffixEditorService);
-
-      bar()!.click();
+    it('asks first, in place, and No leaves the goals alone', () => {
+      button('Clear build goals')!.click();
       fixture.detectChanges();
+      expect(el().querySelector('.tracked-affixes-clear-question')?.textContent).toContain('Clear all build goals?');
+      expect(document.activeElement).toBe(button('No'));
 
-      expect(editor.isOpen).toBe(true);
-      expect(bar()).toBeNull();
-      expect(el().querySelector('.tracked-affixes-content > app-affix-picker .affix-editor')).not.toBeNull();
+      button('No')!.click();
+      fixture.detectChanges();
+      expect(TestBed.inject(EquippedService).getImportantAffixes().size).toBe(2);
+      expect(document.activeElement).toBe(button('Clear build goals'));
     });
 
-    it('calls for attention only while the build has no focus yet', () => {
-      const equipped = TestBed.inject(EquippedService);
-      equipped.setImportantAffixes(['Dodge']);
+    it('clears every tracked affix on Yes, and moves focus to the goal search', () => {
+      button('Clear build goals')!.click();
       fixture.detectChanges();
-      expect(bar()!.classList).toContain('needs-attention');
+      button('Yes')!.click();
+      fixture.detectChanges();
 
-      equipped.addImportantAffix('Strength');
-      fixture.detectChanges();
-      expect(bar()!.classList).not.toContain('needs-attention');
+      expect(TestBed.inject(EquippedService).getImportantAffixes().size).toBe(0);
+      expect(button('Clear')).toBeUndefined();
+      expect(document.activeElement).toBe(el().querySelector('app-goals-bar input'));
     });
 
-    for (const control of ['.affix-editor-close', '.affix-editor-done']) {
-      it(`folds back from the editor's ${control === '.affix-editor-close' ? 'corner close' : 'Done'}, on the same view, with focus on the bar`, async () => {
-        const editor = TestBed.inject(AffixEditorService);
-        const equipped = TestBed.inject(EquippedService);
-        equipped.setActiveMainTab('affixes');
-        editor.open();
-        fixture.detectChanges();
+    it('drops the question when the goals change under it', () => {
+      button('Clear build goals')!.click();
+      fixture.detectChanges();
 
-        const button = el().querySelector<HTMLButtonElement>(control)!;
-        button.focus();
-        button.click();
-        fixture.detectChanges();
-        await new Promise(resolve => setTimeout(resolve));
+      TestBed.inject(EquippedService).addImportantAffix('Wisdom');
+      fixture.detectChanges();
 
-        expect(editor.isOpen).toBe(false);
-        let tab = '';
-        equipped.getActiveMainTab().subscribe(value => tab = value).unsubscribe();
-        expect(tab).toBe('affixes');
-        expect(document.activeElement).toBe(bar());
-      });
-    }
+      expect(component.confirmingClear).toBe(false);
+      expect(button('Clear build goals')).toBeDefined();
+    });
   });
 
-  it('holds the bonus-chip step back while the editor is open', () => {
+  it('holds the bonus-chip step back while the intro\'s goals step is showing', () => {
     component.onboardingActive = true;
     component.needsStart = false;
-    component.editorOpen = true;
+    component.introOpen = true;
     component.affixNames = ['Strength'];
     component.affixMap.set('Strength', [{ bonusType: 'Enhancement', value: 0 }]);
     (component as any).refreshTrackedAffixDisplay();

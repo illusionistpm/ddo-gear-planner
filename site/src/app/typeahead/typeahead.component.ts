@@ -28,6 +28,8 @@ export class TypeaheadComponent {
   @Input() source: TypeaheadEntry[] = [];
   @Input() onChange!: (result: TypeaheadResult) => void;
   @Input() placeholder!: string;
+  /** The input's accessible name, where no visible label names it (a placeholder doesn't count). */
+  @Input() ariaLabel?: string;
   @Input() resultFormatter!: (result: TypeaheadResult) => string;
   /** A second, muted line under a result; '' for none. */
   @Input() resultDetail?: (result: TypeaheadResult) => string;

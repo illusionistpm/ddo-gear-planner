@@ -171,7 +171,9 @@ SCENES = [
           steps=[click('button.tracked-bonus-chip'), click('app-items-with-bonus-type .item-preview-link')]),
     Scene('set-drawer', steps=[click('.set-link')]),
     Scene('set-preview', steps=[click('.set-link'), click('app-items-in-set .item-preview-link')]),
-    Scene('affix-builder', tab='affixes', steps=[click('.tracked-affix-edit-affixes')]),
+    # Wide, the goal search is always there; on a phone it unfolds from its icon.
+    Scene('goal-search', tab='affixes',
+          steps=[click('.goals-bar-search-toggle:visible, .goals-bar-search input:visible')]),
     Scene('crafting-slots', build=SHOPPING_BUILD, steps=[click('.equipment-view-switch button:has-text("Crafting slots")')]),
     Scene('shopping-list', build=SHOPPING_BUILD, steps=[open_shopping_list]),
     Scene('shopping-list-share', build=SHOPPING_BUILD, steps=[open_shopping_list, click('app-own-list-actions .list-action')]),

@@ -3,15 +3,15 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { AffixPackagesService, DEFAULT_PACKAGE } from '../affixes/affix-packages.service';
-import { AffixEditorService } from '../planner/affix-editor.service';
+import { GoalsBarService } from '../planner/goals-bar.service';
 import { EquippedService } from '../planner/equipped.service';
 import { startNewBuild } from '../start/start-new-build';
 
 /**
  * One line over the equipment while a build has no focus yet: a fresh build
- * opens on the Affixes view, where the editor asks for one, but anyone who
+ * opens on the Affixes view, where the goals bar's intro asks for one, but anyone who
  * heads to the gear first gets pointed back. Only on the tabbed layout - side
- * by side the editor is already on screen (see the host's CSS).
+ * by side the goals bar is already on screen (see the host's CSS).
  */
 @Component({
   selector: 'app-affix-start-prompt',
@@ -26,7 +26,7 @@ export class AffixStartPromptComponent implements OnInit, OnDestroy {
   private subscription?: Subscription;
 
   constructor(
-    private editor: AffixEditorService,
+    private goalsBar: GoalsBarService,
     private affixPackages: AffixPackagesService,
     private equipped: EquippedService,
     private router: Router
@@ -47,6 +47,6 @@ export class AffixStartPromptComponent implements OnInit, OnDestroy {
   }
 
   chooseAffixes() {
-    this.editor.reveal('start_banner');
+    this.goalsBar.reveal('start_banner');
   }
 }

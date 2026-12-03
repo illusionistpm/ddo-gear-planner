@@ -36,7 +36,7 @@ interface BuildEdit {
  * The answers live in sessionStorage, so a reload or Back from the planner
  * brings the setup back as it was.
  *
- * It also edits an existing build (editBuild, from the goals editor): the
+ * It also edits an existing build (editBuild, from the goals bar's Change setup): the
  * setup starts from what the build says and changes it in place - its gear,
  * its saved identity and the goals the answers can't express stay.
  */
@@ -283,7 +283,7 @@ export class NewBuildService {
     return this.queryParams.navigateToBuild();
   }
 
-  /** True once, for the planner arriving from handOff: it opens on the gear, not the goals editor. */
+  /** True once, for the planner arriving from handOff: it opens on the gear, not the goals intro. */
   consumeHandOff(): boolean {
     const handedOff = this.handedOff;
     this.handedOff = false;

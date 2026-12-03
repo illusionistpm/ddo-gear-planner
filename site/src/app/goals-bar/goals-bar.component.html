@@ -1,0 +1,71 @@
+<!-- The intro's goals step, on a fresh build: above the bar, which stays put under it. -->
+@if (introShown) {
+  <section class="goals-intro instruction-callout-panel onboarding-instruction-panel" aria-labelledby="goalsIntroHeading">
+    <div class="onboarding-step-label">Next step</div>
+    @if (needsStart) {
+      <h2 id="goalsIntroHeading" tabindex="-1">What is this build for?</h2>
+      <p>Answer a few questions - role, stats, trance - to set its goals, or search for any affix in the bar below.</p>
+    } @else {
+      <h2 id="goalsIntroHeading" tabindex="-1">Your gear targets are ready</h2>
+      <p>Choose gear when you're ready. <strong>Change setup</strong> on the bar below brings the questions back any time.</p>
+    }
+    <div class="goals-intro-actions">
+      @if (needsStart) {
+        <button type="button" class="onboarding-action-button goals-intro-setup" (click)="changeSetup('goals_intro')">
+          <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span> Guided setup
+        </button>
+      }
+      <button type="button" class="onboarding-action-button goals-intro-choose-gear" (click)="chooseGear()">Choose gear <span aria-hidden="true">&rarr;</span></button>
+      <button type="button" class="onboarding-dismiss-button" (click)="dismissIntro()">Skip intro</button>
+    </div>
+  </section>
+}
+
+<div class="goals-bar" [class.searching]="searchOpen" role="group" aria-label="Build goals">
+  <span class="goals-bar-summary" [title]="summaryTitle()">
+    <span class="fas fa-bullseye goals-bar-icon" aria-hidden="true"></span>
+    <span class="goals-bar-title">Build goals</span>
+    <span class="goals-bar-goals">
+      @if (summary.packages.length) {
+        <span class="goals-bar-packages">{{summary.packages.join(' · ')}}</span>
+      }
+      @if (summary.otherCount) {
+        <span class="goals-bar-other">{{summary.packages.length ? '+' : ''}}{{summary.otherCount}} {{summary.otherCount === 1 ? 'goal' : 'goals'}}</span>
+      }
+      @if (!summary.packages.length && !summary.otherCount) {
+        <span class="goals-bar-empty">None yet</span>
+      }
+    </span>
+  </span>
+  <!-- Pulses while no focus is chosen and the intro isn't there to say so. -->
+  <button type="button" class="goals-bar-button goals-bar-setup" [class.needs-attention]="needsStart && !introShown"
+    aria-label="Change build setup" title="Change build setup: role, stats, trance, Green Steel and the gear this build can use"
+    (click)="changeSetup('goals_bar')">
+    <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span><span class="goals-bar-button-label">Change setup</span>
+  </button>
+  <!-- Phone only (see the CSS): the search behind an icon until it's wanted. -->
+  <button type="button" class="goals-bar-button goals-bar-search-toggle" aria-label="Add a goal" title="Add a goal (G)"
+    aria-controls="goalSearch" [attr.aria-expanded]="searchOpen" (click)="openSearch()">
+    <span class="fas fa-search" aria-hidden="true"></span>
+  </button>
+  <div class="goals-bar-search" id="goalSearch" (keydown)="onSearchKeydown($event)">
+    <span class="fas fa-search goals-bar-search-icon" aria-hidden="true"></span>
+    <app-typeahead type="text" placeholder="Add a goal…" ariaLabel="Add a build goal"
+      [source]=allAffixes searchType="affix" [onChange]=onChange() [resultDetail]="describeResult">
+    </app-typeahead>
+    <span class="kbd-hint" aria-hidden="true"><kbd>G</kbd></span>
+    <button type="button" class="goals-bar-button goals-bar-search-close" aria-label="Close goal search" (click)="closeSearch()">
+      <span class="x-glyph" aria-hidden="true"></span>
+    </button>
+  </div>
+</div>
+<!-- Says what a pick did: the goal may land well down the list, out of sight. -->
+<p class="goals-bar-status" [class.has-status]="!!lastSearchResult" aria-live="polite">
+  @if (lastSearchResult; as result) {
+    @if (result.added) {
+      <span class="goals-bar-added"><span class="fas fa-check" aria-hidden="true"></span> Added {{result.name}}</span>
+    } @else {
+      {{result.name}} is already tracked
+    }
+  }
+</p>

@@ -17,8 +17,8 @@ import { DataReportService } from '../data-report/data-report.service';
 
 /**
  * The workspace toolbar: the Equipment / Build Goals switch, the gear search
- * and the shopping list. The goals editor opens from the Build Goals panel
- * itself (EffectsTableComponent's goals bar), not from here.
+ * and the shopping list. Goal editing lives on the Build Goals panel
+ * itself (GoalsBarComponent), not here.
  *
  * The search lives here rather than in gear-list's own toolbar, where it
  * scrolled away with the content. It stays in the DOM on the goals view,

@@ -110,30 +110,8 @@
 
 <div class="tracked-affixes-workspace">
     <div class="tracked-affixes-content">
-    <!-- The editor, folded: one line saying what's tracked, in the spot the
-         editor opens into, so opening and closing happen in the same place. -->
-    @if (editorOpen) {
-        <app-affix-picker></app-affix-picker>
-    } @else {
-        <button type="button" class="goals-bar" [class.needs-attention]="needsStart"
-            aria-expanded="false" aria-keyshortcuts="G" [title]="goalsSummaryTitle()" (click)="openEditor()">
-            <span class="fas fa-bullseye goals-bar-icon" aria-hidden="true"></span>
-            <span class="goals-bar-title">Build goals</span>
-            <span class="goals-bar-summary">
-                @if (goalsSummary.packages.length) {
-                    <span class="goals-bar-packages">{{goalsSummary.packages.join(' · ')}}</span>
-                }
-                @if (goalsSummary.otherCount) {
-                    <span class="goals-bar-other">{{goalsSummary.packages.length ? '+' : ''}}{{goalsSummary.otherCount}} {{goalsSummary.otherCount === 1 ? 'goal' : 'goals'}}</span>
-                }
-                @if (!goalsSummary.packages.length && !goalsSummary.otherCount) {
-                    <span class="goals-bar-empty">None yet</span>
-                }
-            </span>
-            <span class="goals-bar-edit">Edit <span class="fas fa-chevron-down" aria-hidden="true"></span></span>
-            <span class="kbd-hint" aria-hidden="true"><kbd>G</kbd></span>
-        </button>
-    }
+    <!-- What's tracked, the guided setup, and a search to add any one goal. -->
+    <app-goals-bar></app-goals-bar>
     <!-- Only this view uses it, so it lives here rather than in the page header.
          Set once and left: it can scroll away with the list. -->
     <div class="tracked-affix-groupby segmented-toggle" role="group" aria-label="Group build goals by">
@@ -153,7 +131,7 @@
     }
     <ng-container *ngIf="groupMode === 'slots'">
         <p class="tracked-affix-slots-empty" *ngIf="!needsStart && !trackedDisplay.slotGroups.length">
-            No build goals yet. Add some with <strong>Edit</strong> on the Build goals bar above.
+            No build goals yet. Add some with the search on the Build goals bar above.
         </p>
         <div class="tracked-affix-section slot-group-section" [ngClass]="'slot-group-' + group.key" *ngFor="let group of trackedDisplay.slotGroups; trackBy: trackSlotGroup">
             <button type="button" class="tracked-affix-group-title" (click)="toggleAffixGroup(group.key)"
@@ -202,6 +180,21 @@
         </div>
     </div>
     </ng-container>
+    <!-- Rarely wanted and destructive: at the foot of the list, small, and it asks first.
+         Not during the intro, where it would only undo the step being taught. -->
+    @if (hasGoals() && !onboardingActive) {
+        <div class="tracked-affixes-clear">
+            @if (confirmingClear) {
+                <span class="tracked-affixes-clear-question" role="group" aria-label="Clear all build goals?">
+                    Clear all build goals?
+                    <button type="button" class="clear-affixes-button" (click)="confirmClear()">Yes</button>
+                    <button type="button" class="clear-affixes-cancel" #clearNo (click)="cancelClear()">No</button>
+                </span>
+            } @else {
+                <button type="button" class="clear-affixes-link" #clearStart (click)="startClear()">Clear build goals</button>
+            }
+        </div>
+    }
     </div>
 
 </div>

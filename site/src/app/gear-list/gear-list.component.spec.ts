@@ -3,7 +3,7 @@ import { of } from 'rxjs';
 
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 import { AppModule } from '../app.module';
-import { AffixEditorService } from '../planner/affix-editor.service';
+import { GoalsBarService } from '../planner/goals-bar.service';
 import { EquippedService, VisibleSetBonus } from '../planner/equipped.service';
 import { GearListComponent } from './gear-list.component';
 import { Item } from '../gear/item';
@@ -97,13 +97,13 @@ describe('GearListComponent', () => {
     expect(compiled.querySelector('.recommended-start-slot')).toBeNull();
   });
 
-  it('opens the affix editor on the Affixes view from the start banner', () => {
+  it('takes the start banner to the goals intro on the Goals view', () => {
     TestBed.inject(EquippedService).setImportantAffixes([]);
     createComponentWithSetBonuses([]);
 
     (fixture.nativeElement.querySelector('.affix-start-banner .affix-start-choose') as HTMLButtonElement).click();
 
-    expect(TestBed.inject(AffixEditorService).isOpen).toBe(true);
+    expect(TestBed.inject(GoalsBarService).introOpen).toBe(true);
     let tab: string | undefined;
     TestBed.inject(EquippedService).getActiveMainTab().subscribe(value => tab = value).unsubscribe();
     expect(tab).toBe('affixes');
@@ -127,9 +127,9 @@ describe('GearListComponent', () => {
     const inert = () => ['.slot-jump-bar-wrap', '.equipment-grid']
       .map(selector => gearArea().querySelector(selector)!.hasAttribute('inert'));
 
-    it('is dimmed and inert, with a hint, while the editor is open and no focus is chosen', () => {
+    it('is dimmed and inert, with a hint, while the goals intro shows and no focus is chosen', () => {
       TestBed.inject(EquippedService).setImportantAffixes(['Dodge']);
-      TestBed.inject(AffixEditorService).open();
+      TestBed.inject(GoalsBarService).showIntro();
       createComponentWithSetBonuses([]);
 
       expect(gearArea().classList).toContain('is-dimmed');
@@ -137,13 +137,13 @@ describe('GearListComponent', () => {
       expect(gearArea().querySelector('.equipment-gear-area-hint')?.textContent).toContain('your build goals');
     });
 
-    it('comes back once the editor closes (Choose gear)', () => {
+    it('comes back once the step ends (Choose gear)', () => {
       TestBed.inject(EquippedService).setImportantAffixes(['Dodge']);
-      const editor = TestBed.inject(AffixEditorService);
-      editor.open();
+      const goalsBar = TestBed.inject(GoalsBarService);
+      goalsBar.showIntro();
       createComponentWithSetBonuses([]);
 
-      editor.finish();
+      goalsBar.finish();
       fixture.detectChanges();
 
       expect(gearArea().classList).not.toContain('is-dimmed');
@@ -153,7 +153,7 @@ describe('GearListComponent', () => {
 
     it('is live for the gear\'s own first step, once a focus is chosen', () => {
       TestBed.inject(EquippedService).setImportantAffixes(['Strength']);
-      TestBed.inject(AffixEditorService).open();
+      TestBed.inject(GoalsBarService).showIntro();
       createComponentWithSetBonuses([]);
 
       expect(fixture.nativeElement.querySelector('.equipment-onboarding-hint')).not.toBeNull();
@@ -162,7 +162,7 @@ describe('GearListComponent', () => {
 
     it('comes back on skip the intro', async () => {
       TestBed.inject(EquippedService).setImportantAffixes(['Dodge']);
-      TestBed.inject(AffixEditorService).open();
+      TestBed.inject(GoalsBarService).showIntro();
       createComponentWithSetBonuses([]);
 
       (gearArea().querySelector('.equipment-gear-area-skip') as HTMLButtonElement).click();
@@ -179,7 +179,7 @@ describe('GearListComponent', () => {
       equipped.set(item);
       equipped.setImportantAffixes(['Dodge']);
       TestBed.inject(PlannerOnboardingService).bypassForBuildLink();
-      TestBed.inject(AffixEditorService).open();
+      TestBed.inject(GoalsBarService).showIntro();
       createComponentWithSetBonuses([]);
 
       expect(gearArea().classList).not.toContain('is-dimmed');

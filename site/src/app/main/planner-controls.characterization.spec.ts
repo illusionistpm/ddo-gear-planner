@@ -15,7 +15,6 @@ import { convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AppModule } from '../app.module';
-import { AffixEditorService } from '../planner/affix-editor.service';
 import { QueryParamsService } from '../build/query-params.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
@@ -197,20 +196,15 @@ describe('Planner workspace controls', () => {
       expect(active.textContent?.trim()).toBe('Scarcity');
     });
 
-    it('opens the affix builder for editing from the Build Goals bar', () => {
+    it('edits goals from the Build Goals bar: the setup and a search, with no editor to open', () => {
       const fixture = createMain();
       showAffixesView(fixture);
-      const drawer = TestBed.inject(AffixEditorService);
-      drawer.close();
-      fixture.detectChanges();
 
-      const edit: HTMLButtonElement = fixture.nativeElement
-        .querySelector('#affixesPanel .goals-bar');
-      expect(edit).not.toBeNull();
-      edit.click();
-      fixture.detectChanges();
-
-      expect(drawer.isOpen).toBe(true);
+      const bar: HTMLElement = fixture.nativeElement.querySelector('#affixesPanel .goals-bar');
+      expect(bar).not.toBeNull();
+      expect(bar.querySelector('.goals-bar-setup')).not.toBeNull();
+      expect(bar.querySelector('.goals-bar-search input')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.affix-editor')).toBeNull();
     });
   });
 

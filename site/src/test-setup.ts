@@ -65,62 +65,17 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 // Jasmine removed every `spyOn` spy when its spec finished; Vitest leaves them in place,
 // so a stub in one test would otherwise leak into the next.
-//
-// Vitest 4 also keeps every mock it ever creates in a Set that is only added to, and each
-// `vi.spyOn` mock closes over the object it spied on. Our specs spy on TestBed-created
-// services, so one spy pins that test's whole service graph and game data (~40MB; ~500MB
-// before crafting options were shared); a file with enough such tests dies of heap exhaustion. Vitest 5 fixed this, but @angular/build
-// doesn't support it yet. Until it does, method spies are built here from `vi.fn()`, which
-// keeps the restore step in an array we empty after every test instead of in that closure.
-// Delete this wrapper once the Vitest peer range allows a version with the fix.
-type Restore = () => void;
-const restores: Restore[] = [];
-const realSpyOn = vi.spyOn.bind(vi) as (...args: unknown[]) => unknown;
-
-function spyOnMethod(target: object | null | undefined, key: PropertyKey, accessType?: string): unknown {
-  const original = accessType ? undefined : (target as Record<PropertyKey, unknown> | null | undefined)?.[key];
-  const ownDescriptor = target == null ? undefined : Object.getOwnPropertyDescriptor(target, key);
-  if (typeof original !== 'function' || vi.isMockFunction(original)
-      || (ownDescriptor && !('value' in ownDescriptor))) {
-    return realSpyOn(target, key, accessType);
-  }
-
-  const owner = target as object; // a function was found on it, so it isn't null
-  const spy = vi.fn().mockImplementation(function (this: unknown, ...args: unknown[]) {
-    return original.apply(this, args);
-  });
-  try {
-    Object.defineProperty(owner, key,
-      { enumerable: true, configurable: true, writable: true, ...ownDescriptor, value: spy });
-  } catch {
-    return realSpyOn(target, key, accessType);
-  }
-  restores.push(() => {
-    spy.mockReset();
-    if (ownDescriptor) {
-      Object.defineProperty(owner, key, ownDescriptor);
-    } else {
-      Reflect.deleteProperty(owner, key);
-    }
-  });
-  return spy;
-}
-
-vi.spyOn = spyOnMethod as typeof vi.spyOn;
-
 afterEach(() => {
-  for (const restore of restores.splice(0).reverse()) {
-    restore();
-  }
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
-// Jasmine's runner yielded to the event loop between specs; Vitest runs synchronous specs
-// back to back on microtasks alone. Timers scheduled by one spec's services (the idle-time
-// availability warmup is a setTimeout(0) chain here) then never fire while the file runs,
-// and each pins that spec's whole service graph until the file ends - a 30-spec file can
-// exhaust the heap. Yield once per spec, after the previous spec's TestBed teardown.
+// Jasmine's runner yielded to the event loop between specs; Vitest (5 as well as 4) runs
+// synchronous specs back to back on microtasks alone. A setTimeout left behind by one spec's
+// services then never fires while the file runs, and pins that spec's whole service graph
+// until the file ends: without this, a worker on effects-table / crafting-option-picker peaks
+// near 2.5GB instead of 1.4GB, and the full run gets workers OOM-killed. Yield once per spec,
+// after the previous spec's TestBed teardown.
 beforeEach(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
 
 // The Mythic / Reaper / Curse opt-in is a stored preference (ItemBonusSettingsService) that changes

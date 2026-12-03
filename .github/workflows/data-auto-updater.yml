@@ -21,10 +21,24 @@ jobs:
       IS_MASTER: ${{ github.ref == 'refs/heads/master' }}
 
     steps:
+      # The Commit step pushes to master, past the ruleset that requires a
+      # reviewed PR, as the updater's own GitHub App (on that ruleset's
+      # bypass list), not as a person. The token covers this repository's
+      # contents only, and lasts an hour - a run takes about twenty minutes.
+      # The data-report worker's App is a different one, on purpose: its key
+      # lives in Cloudflare and should never be able to push.
+      - name: Get the updater App's token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.AUTO_UPDATER_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATER_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Check out repository code
         uses: actions/checkout@v7
         with:
-          token: ${{ secrets.AUTO_UPDATER_REPO_ACCESS_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup Python
         uses: actions/setup-python@v7

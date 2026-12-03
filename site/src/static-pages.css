@@ -143,6 +143,11 @@ figure img {
   max-width: 100%;
 }
 
+/* A phone screenshot: at full column width it would be taller than the screen. */
+figure.phone img {
+  max-width: min(100%, 300px);
+}
+
 /* A screenshot enlarged over the page (about.html's script); any click or Esc closes it. */
 .lightbox {
   background: var(--lightbox-bg);

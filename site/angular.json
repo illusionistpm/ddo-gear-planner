@@ -37,6 +37,11 @@
                 "glob": "*.webp",
                 "input": "src/screenshots",
                 "output": "/screenshots"
+              },
+              {
+                "glob": "*.png",
+                "input": "src/screenshots/forum",
+                "output": "/screenshots/forum"
               }
             ],
             "styles": [

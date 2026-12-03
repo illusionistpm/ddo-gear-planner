@@ -307,6 +307,10 @@
 
     <app-suggestion-drawer></app-suggestion-drawer>
     <app-undo-strip></app-undo-strip>
+    <!-- Not over the first-run intro: there everything is new, and the intro has the corner. -->
+    @if (!onboardingActive) {
+        <app-whats-new-card></app-whats-new-card>
+    }
     @if (shortcutsOpen) {
         <app-shortcuts-dialog (closed)="shortcutsOpen = false"></app-shortcuts-dialog>
     }

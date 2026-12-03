@@ -69,6 +69,7 @@ import { StartPageComponent } from './start/start-page.component';
 import { PackChecklistComponent } from './filters/pack-checklist.component';
 import { MenuBackdropComponent } from './menu-backdrop/menu-backdrop.component';
 import { UndoStripComponent } from './undo/undo-strip.component';
+import { WhatsNewCardComponent } from './whats-new-card/whats-new-card.component';
 import { BuildChoicesComponent } from './shopping-list/build-choices.component';
 import { ListDialogComponent } from './shopping-list/list-dialog.component';
 import { ShortcutsDialogComponent } from './shortcuts-dialog/shortcuts-dialog.component';
@@ -139,6 +140,7 @@ import { ShoppingProgressStore } from './planner/shopping-list/shopping-progress
         CdkScrollable,
         MenuBackdropComponent,
         UndoStripComponent,
+        WhatsNewCardComponent,
         SlotIconComponent,
         TapTooltipComponent,
         TapTooltipPanelComponent,

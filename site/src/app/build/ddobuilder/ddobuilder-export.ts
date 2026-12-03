@@ -80,13 +80,19 @@ export function ddoBuilderAugmentName(system: string, option: CraftableOption, n
   return name + (ml ? ` (ML ${ml})` : '');
 }
 
-/** "+14 Enhancement Constitution (ML 32)": an option as DDOBuilder matches it by its words. */
+/**
+ * "Constitution +14 Enhancement (ML 32)": an option as DDOBuilder matches it by its words. The
+ * bonus type goes last, as in DDOBuilder's own examples, because it drops a trailing "Enhancement",
+ * which few augment descriptions contain. Against DDOBuilder 2.0.0.87 that places 588 of the 1069
+ * coloured options rather than 561, at the cost of one wrong one ("Doublestrike +15" places
+ * Quickblade); a wrong augment is worse than an empty slot, so count both before reordering.
+ */
 export function ddoBuilderAugmentText(option: CraftableOption): string {
   const affix = option.affixes.find(candidate => candidate.type !== 'Bool');
   if (!affix) {
     return option.describe(true, false);
   }
-  return `+${affix.value} ${affix.type} ${affix.name}` + (option.ml ? ` (ML ${option.ml})` : '');
+  return `${affix.name} +${affix.value} ${affix.type}` + (option.ml ? ` (ML ${option.ml})` : '');
 }
 
 /** "Filigree 3: Angelic Wings: +1 Charisma (Rare)", numbered by slot; one DDOBuilder has no name for is left out. */

@@ -37,10 +37,10 @@ describe('ddoBuilderGearText', () => {
       + 'Cloak: Sailcloth Cloak\n');
   });
 
-  it("writes an augment it has no name for as its value, bonus type, affix and ML - what DDOBuilder matches by its words", () => {
+  it("writes an augment it has no name for as its affix, value, bonus type and ML - what DDOBuilder matches by its words", () => {
     expect(ddoBuilderGearText([['Necklace', necklace()]], undefined, { augments: {}, filigrees: {} })).toBe(
       'Necklace: Key of Rhukaan Draal\n'
-      + ' - Blue Augment Slot: +14 Enhancement Constitution (ML 32)\n');
+      + ' - Blue Augment Slot: Constitution +14 Enhancement (ML 32)\n');
   });
 
   it('writes the ML the names give, where DDOBuilder has the value at another level', () => {

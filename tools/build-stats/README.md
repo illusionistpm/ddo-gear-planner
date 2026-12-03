@@ -139,3 +139,24 @@ These two read `data/*.json` only, with no export needed:
   hand before the bundle had it, and what they add that no bundle has. With a
   real-builds report it also lists how often tracked affixes are actually
   covered.
+
+## Filigree sets in forum builds
+
+`forum-filigree-builds.json` holds 58 builds from forums.ddo.com (Character
+Builds and Classes, posts since mid-2024) that list their filigrees. For each
+build it records the post's URL and title, a role, the main stat and the
+pieces of each set. DDO Builder exports were parsed by script; the rest were
+transcribed by hand. Authors' names are left out. `roles` maps each role to
+the affixes such a build tracks.
+
+`site/src/app/suggestion-eval/forum-filigree.spec.ts` ranks the sets for each
+build with the planner's filigree set ranking. It reports where the sets the
+build chose land: mean rank, the share of a build's K chosen sets that are in
+the top K, and reciprocal rank, overall, by role, and for sets of 3 or more
+pieces alone (2-piece sets often come only from a pair of raid filigrees taken
+for their stat). From `site/`:
+
+```sh
+FILIGREE_EVAL_REPORT=$PWD/../tools/build-stats/filigree-report.local.json \
+  npx ng test --watch=false --include src/app/suggestion-eval/forum-filigree.spec.ts
+```

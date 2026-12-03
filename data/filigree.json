@@ -7809,9 +7809,9 @@
         "Treachery: Threat Reduction": {
             "affixes": [
                 {
-                    "name": "Incite",
+                    "name": "Diversion",
                     "type": "Filigree",
-                    "value": -50
+                    "value": 50
                 }
             ],
             "generation": "1",

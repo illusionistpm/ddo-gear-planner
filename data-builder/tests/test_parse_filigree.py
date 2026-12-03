@@ -36,6 +36,8 @@ def effect(text, bonus_type=FILIGREE_TYPE):
     ('+5 Melee and Ranged Power', [('Melee Power', 5), ('Ranged Power', 5)]),
     ('+1% Dodge and Maximum Dodge', [('Dodge', 1), ('Dodge Cap', 1)]),
     ('-5% Spell Cooldowns', [('Spell Cooldown Reduction', 5)]),
+    ('+50% Threat on Melee Attacks', [('Incite', 50)]),
+    ('-50% Threat on Melee Attacks', [('Diversion', 50)]),
     ('+1d6 Sneak Attack damage', [('Sneak Attack Dice', 1)]),
     ('Cold Mastery: Gain 50 Cold Spell Power. +1 Imbue Dice', [('Cold Spell Power', 50), ('Imbue Dice', 1)]),
     ('+5% Displacement. Stacks with other sources.', [('Displacement', 5)]),

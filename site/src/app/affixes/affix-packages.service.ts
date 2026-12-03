@@ -55,7 +55,7 @@ export class AffixPackagesService {
       'Immunity to Fear', 'Deathblock', 'Heroic Inspiration', 'Undying', 'Acid Absorption', 'Cold Absorption', 'Fire Absorption',
       'Electric Absorption']);
     this.packages.set('Melee', ['Melee Alacrity', 'Melee Power', 'Doublestrike', 'Deadly', 'Seeker', 'Accuracy', 'Armor-Piercing',
-      'Incorporeal Bypass', 'Armor Class', 'Deception', 'Improved Deception', 'Action Boost Charges']);
+      'Incorporeal Bypass', 'Armor Class', 'Deception', 'Improved Deception', 'Action Boost Charges', 'Diversion']);
     this.packages.set('Ranged', ['Ranged Alacrity', 'Ranged Power', 'Doubleshot', 'Deadly', 'Seeker', 'Accuracy', 'Armor-Piercing',
       'Incorporeal Bypass', 'Deception', 'Improved Deception', 'Action Boost Charges', 'Sneak Attack Dice', 'Greater Marksmanship']);
 

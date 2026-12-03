@@ -108,6 +108,10 @@ _FILIGREE_AFFIX_NAMES_CI = {k.casefold(): v for k, v in FILIGREE_AFFIX_NAMES.ite
 # compares bigger as better, so they're stored positive.
 POSITIVE_REDUCTIONS = {'Arcane Casting Dexterity', 'Spell Cooldown Reduction'}
 
+# Less threat is a reduction of its own, as items name it: Treachery's "-50% Threat on Melee
+# Attacks" is +50 Diversion (melee threat reduction), not -50 Incite.
+NEGATIVE_AS = {'Incite': 'Diversion'}
+
 # "+1d6 Sneak Attack damage"
 SNEAK_ATTACK_DICE = re.compile(r'^\+?(\d+)d6 Sneak Attack damage$', re.IGNORECASE)
 # "Cold Mastery: Gain 50 Cold Spell Power" -> "50 Cold Spell Power"
@@ -162,6 +166,8 @@ def parse_effect_text(text, bonus_type, synonyms=None, compounds=None):
         for part in expand_single_affix(affix, compounds):
             part['type'] = affix['type']
             part['name'] = _canonical_name(part['name'], synonyms)
+            if part['name'] in NEGATIVE_AS and isinstance(part['value'], (int, float)) and part['value'] < 0:
+                part['name'], part['value'] = NEGATIVE_AS[part['name']], -part['value']
             if part['name'] in POSITIVE_REDUCTIONS and isinstance(part['value'], (int, float)):
                 part['value'] = abs(part['value'])
             affixes.append(part)

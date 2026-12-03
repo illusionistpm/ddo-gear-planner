@@ -769,6 +769,20 @@ a:focus {
   color: var(--text-secondary);
 }
 
+/* The Build Goals bar's search (goals-bar.component): a soft filled pill that
+   sits in the panel's header line, not a boxed field. Here, not in that
+   component, because the input belongs to the typeahead inside it. */
+.form-control.goals-bar-search-input {
+  background-color: var(--surface-subtle-color);
+  border-color: transparent;
+  border-radius: 999px;
+  padding: var(--space-4) var(--space-12);
+}
+
+.form-control.goals-bar-search-input:focus {
+  border-color: var(--primary-color);
+}
+
 /* Native dropdowns: draw our own chevron so they read as dropdowns in both themes. */
 select.form-control {
   appearance: none;

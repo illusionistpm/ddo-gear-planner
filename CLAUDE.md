@@ -266,7 +266,7 @@ Things that behave differently from the Jasmine/Chrome days, and cost real time:
   spec file dies of heap exhaustion only once it has enough specs.
 - **A focused run (`ng test --include <spec>`) of a component spec fails to
   compile** with "is not a known element" / "No pipe found" unless the run
-  also includes a spec that imports `AppModule` (`credits.component.spec.ts`
+  also includes a spec that imports `AppModule` (`goals-label.component.spec.ts`
   is a cheap one): the NgModule otherwise isn't in the program, and the
   build type-checks every NgModule component against nothing. Pure specs
   don't need it.

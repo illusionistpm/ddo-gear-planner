@@ -85,8 +85,9 @@
   margin-left: auto;
 }
 
-/* The planner's day/night button (main.component.css). */
-.theme-toggle {
+/* The planner's day/night button (main.component.css), and the About link beside it. */
+.theme-toggle,
+.page-chrome-about {
   align-items: center;
   align-self: stretch;
   background: var(--surface-subtle-color);
@@ -102,16 +103,20 @@
   min-height: 2rem;
   min-width: 2.25rem;
   padding: var(--space-4);
+  text-decoration: none;
 }
 
 .theme-toggle:hover,
 .theme-toggle:focus,
-.theme-toggle.dark {
+.theme-toggle.dark,
+.page-chrome-about:hover,
+.page-chrome-about:focus {
   color: var(--primary-color);
 }
 
 .page-chrome-back:focus-visible,
-.theme-toggle:focus-visible {
+.theme-toggle:focus-visible,
+.page-chrome-about:focus-visible {
   outline: 3px solid var(--focus-ring-color);
   outline-offset: 2px;
 }

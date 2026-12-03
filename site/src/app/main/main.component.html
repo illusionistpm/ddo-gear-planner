@@ -39,13 +39,12 @@
 
         <!--
           The build's own controls, then the site's: Ko-fi in the bar, the
-          rest in the account menu. The popovers (Ko-fi's, the credits') stay
-          with their hosts in the bar, whose triggers the menu rows stand in
-          for - so closing the menu doesn't take an open popover with it.
+          rest in the account menu. Ko-fi's popover stays with its host in the
+          bar, whose trigger the menu row stands in for - so closing the menu
+          doesn't take an open popover with it.
         -->
         <app-build-actions #buildActions (menuOpened)="onBuildMenuOpened($event)">
-            <app-support-link barUtility #support [collapseTriggerOnPhone]="true" (opened)="credits.close()"></app-support-link>
-            <app-credits barUtility #credits [hideTrigger]="true" (opened)="support.close()"></app-credits>
+            <app-support-link barUtility #support [collapseTriggerOnPhone]="true"></app-support-link>
 
             <div class="menu-theme" role="group" aria-label="Theme">
                 <span class="menu-theme-label">
@@ -61,10 +60,13 @@
                     }
                 </span>
             </div>
-            <button type="button" class="menu-row" role="menuitem"
-                (click)="$event.stopPropagation(); buildActions.closeMenu(); credits.toggle(plannerChrome)">
+            <!-- The static pages beside the app (src/about.html, src/whats-new.html), in a new tab so the build stays put. -->
+            <a class="menu-row" role="menuitem" href="/about.html" target="_blank" rel="noopener" (click)="buildActions.closeMenu()">
                 <i class="fas fa-circle-info menu-row-icon" aria-hidden="true"></i>About and credits
-            </button>
+            </a>
+            <a class="menu-row" role="menuitem" href="/whats-new.html" target="_blank" rel="noopener" (click)="buildActions.closeMenu()">
+                <i class="fas fa-bullhorn menu-row-icon" aria-hidden="true"></i>What's new
+            </a>
             <button type="button" class="menu-row" role="menuitem" aria-keyshortcuts="?"
                 (click)="buildActions.closeMenu(); shortcutsOpen = true">
                 <i class="fas fa-keyboard menu-row-icon" aria-hidden="true"></i>Keyboard shortcuts
@@ -81,6 +83,8 @@
             </button>
             <!-- Local builds only; renders nothing in production. -->
             <app-admin-link (acted)="buildActions.closeMenu()"></app-admin-link>
+            <!-- How fresh the game data is: the one thing the static About page can't say. -->
+            <p class="menu-data-built">Game data from DDO Wiki, built {{dataBuiltAt}}</p>
         </app-build-actions>
 
         <div class="planner-chrome-break" aria-hidden="true"></div>

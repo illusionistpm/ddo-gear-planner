@@ -53,7 +53,7 @@ describe('MainComponent with the shopping list', () => {
     expect(panels().hidden).toBe(true);
     // The planner's bar gives way to the site's header: Ko-fi, day/night and info, and the way back.
     expect(plannerChrome().hidden).toBe(true);
-    for (const selector of ['app-support-link', '.theme-toggle', 'app-credits', '.page-chrome-back']) {
+    for (const selector of ['app-support-link', '.theme-toggle', '.page-chrome-about', '.page-chrome-back']) {
       expect(pageChrome()?.querySelector(selector), selector).toBeTruthy();
     }
     expect(list()?.querySelector('app-own-list-actions')).toBeTruthy();

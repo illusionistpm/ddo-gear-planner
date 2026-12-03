@@ -9,7 +9,7 @@ describe('PageChromeComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [PageChromeComponent],
       imports: [RouterLink],
-      // The support and credits buttons are theirs to test.
+      // The support button is its own to test.
       schemas: [NO_ERRORS_SCHEMA],
       providers: [provideRouter([])]
     }).compileComponents();

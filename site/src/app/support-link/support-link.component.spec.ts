@@ -23,14 +23,10 @@ describe('SupportLinkComponent', () => {
   };
 
   it('opens the support form under the button, saying so', () => {
-    const opened = vi.fn();
-    fixture.componentInstance.opened.subscribe(opened);
-
     open();
 
     expect(popover()?.querySelector('iframe')?.getAttribute('src')).toContain('buymeacoffee.com/widget/page/illusionistpm');
     expect(button().getAttribute('aria-expanded')).toBe('true');
-    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it('closes from its close button, the button again, Escape, or a click anywhere else', () => {

@@ -46,7 +46,6 @@ import { DrawerHeadingComponent } from './suggestion-drawer/drawer-heading.compo
 import { ExternalAffixFormComponent } from './external-affix-form/external-affix-form.component';
 import { ExternalAffixValueComponent } from './external-affix-value/external-affix-value.component';
 import { SlotIconComponent } from './slot-icon/slot-icon.component';
-import { CreditsComponent } from './credits/credits.component';
 import { SupportLinkComponent } from './support-link/support-link.component';
 import { PageChromeComponent } from './page-chrome/page-chrome.component';
 import { OwnListActionsComponent } from './shopping-list/own-list-actions.component';
@@ -111,7 +110,6 @@ import { ShoppingProgressStore } from './planner/shopping-list/shopping-progress
         DrawerHeadingComponent,
         ExternalAffixFormComponent,
         ExternalAffixValueComponent,
-        CreditsComponent,
         SupportLinkComponent,
         PageChromeComponent,
         OwnListActionsComponent,

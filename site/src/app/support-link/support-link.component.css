@@ -88,8 +88,7 @@
 /*
  * Below build-actions' breakpoint this sits in the overflow menu, mid-row, so
  * anchoring the popover to the button would push it off the left edge. Pin it
- * to the viewport's sides instead, just under the button (popoverTop) - the
- * same as the info popover beside it.
+ * to the viewport's sides instead, just under the button (popoverTop).
  */
 @media (max-width: 767.98px) {
     :host(.trigger-collapses) {

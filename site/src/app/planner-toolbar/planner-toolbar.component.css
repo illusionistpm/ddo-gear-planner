@@ -183,7 +183,8 @@
     position: relative;
 }
 
-/* Report a data problem: an icon beside the cart, quieter than it. */
+/* Report a data problem: beside the cart, quieter than it. Labelled where
+   there's room, because a bare flag only explains itself on hover. */
 .data-report-open {
     align-items: center;
     background: transparent;
@@ -193,8 +194,10 @@
     cursor: pointer;
     display: inline-flex;
     font-size: 0.8rem;
+    gap: var(--space-8);
     justify-content: center;
     margin-right: var(--space-4);
+    white-space: nowrap;
     min-width: 2rem;
     padding: var(--space-2) var(--space-8);
 }
@@ -367,11 +370,12 @@
 }
 
 /*
- * The cart's label gives way below the dual-panel threshold: the icon
- * carries the same meaning in a fraction of the width.
+ * The cart's and the report button's labels give way below the dual-panel
+ * threshold: the icons carry the same meaning in a fraction of the width.
  */
 @media (max-width: 994.98px) {
-    .shopping-list-open-label {
+    .shopping-list-open-label,
+    .data-report-open-label {
         display: none;
     }
 }

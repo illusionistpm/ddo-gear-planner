@@ -8,7 +8,9 @@ import { AuthService } from '../shared/auth.service';
 import { Clipboard } from '../shared/clipboard';
 import { CurrentBuildState } from '../build/current-build.service';
 import { ddoBuilderGearText } from '../build/ddobuilder/ddobuilder-export';
+import { DdoBuilderNamesService } from '../build/ddobuilder/ddobuilder-names.service';
 import { EquippedService } from '../planner/equipped.service';
+import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { ShareLinkResolverService, ShareLinkState } from '../build/share-link-resolver.service';
 
 export type ShareCopyKind = 'link' | 'text-link' | 'text' | 'ddobuilder';
@@ -41,7 +43,7 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
   shareCopyError: string | null = null;
   // Transient "Copied!" confirmation - which action last copied something.
   justCopied: ShareCopyKind | null = null;
-  /** Copy for DDOBuilder was tried on a build with no gear DDOBuilder can import (the Quiver aside). */
+  /** Copy for DDOBuilder was tried on a build with nothing DDOBuilder can import. */
   ddoBuilderNothingToCopy = false;
 
   private shareLinkSub?: Subscription;
@@ -50,6 +52,8 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
   constructor(
     private readonly shareLinks: ShareLinkResolverService,
     private readonly equipped: EquippedService,
+    private readonly filigree: FiligreeLoadoutService,
+    private readonly ddoBuilderNames: DdoBuilderNamesService,
     private readonly analytics: AnalyticsService,
     private readonly auth: AuthService,
     private readonly cdr: ChangeDetectorRef
@@ -57,6 +61,8 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.resolveShareLink();
+    // Copy for DDOBuilder has to copy synchronously, so its names load now, not on the click.
+    void this.ddoBuilderNames.load();
   }
 
   ngOnDestroy(): void {
@@ -103,7 +109,9 @@ export class BuildShareMenuComponent implements OnInit, OnDestroy {
 
   /** The gear as DDOBuilder V2's Import from clipboard reads it (ddoBuilderGearText). */
   copyForDdoBuilder(): void {
-    const text = ddoBuilderGearText(this.equipped.getSlotsSnapshot());
+    const text = ddoBuilderGearText(this.equipped.getSlotsSnapshot(),
+      { weapon: this.filigree.getShown('weapon'), artifact: this.filigree.getShown('artifact') },
+      this.ddoBuilderNames.get());
     if (!text) {
       // Nothing it can import: copying '' would empty the clipboard and still say "Copied!".
       this.ddoBuilderNothingToCopy = true;

@@ -2,7 +2,7 @@
   <button type="button" class="share-menu-item" [disabled]="shareLink.status !== 'ready'" (click)="copyLink()">{{ justCopied === 'link' ? 'Copied!' : shareLinkLabel }}</button>
   <button type="button" class="share-menu-item" [disabled]="shareLink.status !== 'ready'" (click)="copyTextAndLink()">{{ justCopied === 'text-link' ? 'Copied!' : shareTextAndLinkLabel }}</button>
   <button type="button" class="share-menu-item" (click)="copyTextOnly()">{{ justCopied === 'text' ? 'Copied!' : 'Copy text only' }}</button>
-  <button type="button" class="share-menu-item share-menu-ddobuilder" title="The gear and augments, for DDOBuilder V2's Import from clipboard"
+  <button type="button" class="share-menu-item share-menu-ddobuilder" title="The gear, augments and filigrees, for DDOBuilder V2's Import from clipboard"
     (click)="copyForDdoBuilder()">{{ justCopied === 'ddobuilder' ? 'Copied!' : 'Copy for DDOBuilder' }}</button>
   @if (ddoBuilderNothingToCopy) {
     <span class="share-menu-note share-menu-ddobuilder-empty" role="status">No gear to copy yet: DDOBuilder imports the items you've equipped.</span>

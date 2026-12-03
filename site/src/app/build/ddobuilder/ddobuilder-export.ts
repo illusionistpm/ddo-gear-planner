@@ -1,38 +1,54 @@
 import { CraftableOption } from '../../gear/craftable-option';
-import { isCraftingSlotAvailable } from '../../gear/augment-slots';
+import { isAugmentSystemName, isCraftingSlotAvailable } from '../../gear/augment-slots';
+import { FiligreeChoice } from '../../gear/filigree';
 import { Item } from '../../gear/item';
+import { DdoBuilderNames } from './ddobuilder-names.service';
+
+/** The filigrees that count in each host, in slot order (FiligreeLoadoutService.getShown). */
+export interface DdoBuilderFiligrees {
+  weapon: ReadonlyArray<FiligreeChoice>;
+  artifact: ReadonlyArray<FiligreeChoice>;
+}
+
+const NO_FILIGREES: DdoBuilderFiligrees = { weapon: [], artifact: [] };
 
 /**
  * The gear as text for DDOBuilder V2's "Import from clipboard" (its Equipment
- * pane), which reads one line per item and one per augment under it:
+ * pane), which reads one line per item and one per augment under it, then the
+ * filigrees:
  *
  *   Weapon: Handwraps of the Hound
- *    - Red Augment Slot: +9 Enhancement Acid Damage (ML 32)
+ *    - Blue Augment Slot: Sapphire of Dodge (ML 28)
+ *   Filigree 1: Angelic Wings: +1 Charisma (Rare)
+ *   Artifact Filigree 1: Celerity: +1 Dexterity
  *
- * It finds an item by its exact name, so items come across whole. It never
- * compares an augment line with augment names: it takes the first augment for
- * the slot whose description contains every word of the line, a number
- * matching the value of an augment chosen by level. It drops the line's last
- * word (expecting the ML), and then a trailing "Enhancement".
+ * It finds an item by its exact name, and an augment or filigree by
+ * DDOBuilder's own name, which `names` gives for the planner's options
+ * (generated from DDOBuilder's data by tools/ddobuilder-names). The "(ML n)"
+ * picks the level of an augment chosen by level - DDOBuilder has one "Sapphire
+ * of Dodge" where the planner has one per value.
  *
- * So an option is written as its first real affix - value, bonus type, then
- * name - with the ML last. By name, DDOBuilder recognises none of the
- * planner's coloured augments; this way, about 45% (382 of 844, and 160 of the
- * 415 in DDOBuilder's example builds). The bonus type goes before the name so
- * DDOBuilder can't drop it: written after, "Charisma +3 Enhancement" lost its
- * "Enhancement" and matched the set augment Alluring Elocution ("+3 ... to
- * Charisma") instead of Diamond of Charisma - a wrong augment, where a line
- * DDOBuilder can't place just leaves the slot empty. Its importer would place
- * most of the rest only if it also matched names.
+ * An option `names` doesn't cover (or every option, before the names have
+ * loaded) is written as its first real affix, which DDOBuilder matches against
+ * the words of augment names and descriptions (ddoBuilderAugmentText).
+ * Filigrees go only by name, so without the names they're left out.
  *
- * DDOBuilder's reader has no Quiver line, and takes everything after a line's
- * first colon as the augment, so the Quiver is left out and slot names lose
- * their colons. A blank line would end its import, so there are none.
+ * Augment lookup by name, the slot named on the line, and the Quiver and
+ * filigree lines need a DDOBuilder with the clipboard import from
+ * github.com/Maetrim/DDOBuilderV2/issues/515. Earlier versions skip the lines
+ * they don't read, and place no augment by name.
+ *
+ * DDOBuilder takes the slot label up to the line's first colon, so slot names
+ * lose their colons. A blank line would end its import, so there are none.
  */
-export function ddoBuilderGearText(slots: Iterable<readonly [string, Item | null]>): string {
+export function ddoBuilderGearText(
+  slots: Iterable<readonly [string, Item | null]>,
+  filigrees: DdoBuilderFiligrees = NO_FILIGREES,
+  names: DdoBuilderNames | null = null
+): string {
   const lines: string[] = [];
   for (const [slot, item] of slots) {
-    if (!item || slot === 'Quiver') {
+    if (!item) {
       continue;
     }
     lines.push(`${slot}: ${item.name}`);
@@ -41,18 +57,44 @@ export function ddoBuilderGearText(slots: Iterable<readonly [string, Item | null
       if (!option?.getParamDescription() || !isCraftingSlotAvailable(item, craftable)) {
         continue;
       }
-      const slotName = (craftable.selectedCraftingSystemName || craftable.name).replace(/:/g, ' -');
-      lines.push(` - ${slotName}: ${ddoBuilderAugmentText(option)}`);
+      const system = craftable.selectedCraftingSystemName || craftable.name;
+      const slotName = system.replace(/:/g, ' -');
+      lines.push(` - ${slotName}: ${ddoBuilderAugmentName(system, option, names) ?? ddoBuilderAugmentText(option)}`);
     }
+  }
+  if (names) {
+    filigreeLines('Filigree', filigrees.weapon, names, lines);
+    filigreeLines('Artifact Filigree', filigrees.artifact, names, lines);
   }
   return lines.length ? lines.join('\n') + '\n' : '';
 }
 
-/** "+14 Enhancement Constitution (ML 32)": an option as DDOBuilder's clipboard import can match it. */
+/** "Sapphire of Dodge (ML 28)": DDOBuilder's name for the option, or null if `names` has none. */
+export function ddoBuilderAugmentName(system: string, option: CraftableOption, names: DdoBuilderNames | null): string | null {
+  const table = names?.augments[isAugmentSystemName(system) ? 'coloured' : system];
+  const entry = table?.[option.getParamDescription()];
+  if (!entry) {
+    return null;
+  }
+  const [name, ml] = typeof entry === 'string' ? [entry, option.ml] : entry;
+  return name + (ml ? ` (ML ${ml})` : '');
+}
+
+/** "+14 Enhancement Constitution (ML 32)": an option as DDOBuilder matches it by its words. */
 export function ddoBuilderAugmentText(option: CraftableOption): string {
   const affix = option.affixes.find(candidate => candidate.type !== 'Bool');
   if (!affix) {
     return option.describe(true, false);
   }
   return `+${affix.value} ${affix.type} ${affix.name}` + (option.ml ? ` (ML ${option.ml})` : '');
+}
+
+/** "Filigree 3: Angelic Wings: +1 Charisma (Rare)", numbered by slot; one DDOBuilder has no name for is left out. */
+function filigreeLines(label: string, choices: ReadonlyArray<FiligreeChoice>, names: DdoBuilderNames, lines: string[]) {
+  choices.forEach((choice, index) => {
+    const name = names.filigrees[choice.name];
+    if (name) {
+      lines.push(`${label} ${index + 1}: ${name}${choice.rare ? ' (Rare)' : ''}`);
+    }
+  });
 }

@@ -127,7 +127,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
   confirmingClear = false;
   @ViewChild('clearNo') private clearNo?: ElementRef<HTMLButtonElement>;
   @ViewChild('clearStart') private clearStart?: ElementRef<HTMLButtonElement>;
-  private introSubscription?: Subscription;
+  private goalsBarSubscriptions = new Subscription();
   onboardingTargetChipKey = '';
   recentlyChangedAffixTypes = new Set<string>();
   private onboardingSubscription?: Subscription;
@@ -181,12 +181,12 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
       this.collapsedAffixGroups = new Set(state.collapsed);
     });
 
-    this.introSubscription = this.goalsBar.introOpen$.subscribe(open => {
+    this.goalsBarSubscriptions.add(this.goalsBar.introOpen$.subscribe(open => {
       this.introOpen = open;
       this.refreshTrackedAffixDisplay();
-    });
+    }));
     // "Clear all?" was about the goals as they were.
-    this.introSubscription.add(this.equipped.getImportantAffixesObservable().pipe(skip(1)).subscribe(() => {
+    this.goalsBarSubscriptions.add(this.equipped.getImportantAffixesObservable().pipe(skip(1)).subscribe(() => {
       this.confirmingClear = false;
     }));
 
@@ -226,7 +226,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     this.sourceHighlight.clear();
     this.onboardingSubscription?.unsubscribe();
     this.chosenAffixesSubscription?.unsubscribe();
-    this.introSubscription?.unsubscribe();
+    this.goalsBarSubscriptions.unsubscribe();
     this.coveredAffixesSubscription?.unsubscribe();
     this.viewStateSubscription?.unsubscribe();
     this.itemFiltersSubscription?.unsubscribe();

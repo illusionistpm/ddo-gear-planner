@@ -48,7 +48,7 @@ export class GearListComponent implements OnInit, AfterViewInit, AfterViewChecke
     private affixPackages: AffixPackagesService,
     private host: ElementRef<HTMLElement>,
     private sourceHighlight: AffixSourceHighlightService,
-    private affixEditor: GoalsBarService,
+    private goalsBar: GoalsBarService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -111,7 +111,7 @@ export class GearListComponent implements OnInit, AfterViewInit, AfterViewChecke
     this.onboardingSubscription = this.onboarding.getOnboardingState().subscribe(() => {
       this.refreshOnboardingState();
     });
-    this.introStepSubscription = this.affixEditor.introStepActive$.subscribe(active => {
+    this.introStepSubscription = this.goalsBar.introStepActive$.subscribe(active => {
       this.gearDimmed = active;
       this.cdr.markForCheck();
     });

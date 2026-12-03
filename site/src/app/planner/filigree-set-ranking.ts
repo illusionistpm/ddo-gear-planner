@@ -86,21 +86,17 @@ export function makeFiligreeSetNeedLookup(
 
 /**
  * Adds what `affixes` give each need, by "affix|type": summed or the best, as the type stacks. An
- * affix group counts once, toward whichever of its tracked members it is worth most to, not toward
- * each: Universal Spell Lore isn't three bonuses to a build that tracks three lores.
+ * affix group counts toward each of its tracked members, as the suggestion scorer counts it:
+ * Universal Spell Lore raises the critical chance of every school, so a build that tracks three
+ * lores casts all three.
  */
 function addTo(totals: Map<string, number>, affixes: Affix[], flatten: FlattenAffixGroups, needFor: FiligreeSetNeedLookup) {
-  for (const given of affixes) {
-    let target: { key: string; need: FiligreeSetNeed; value: number } | null = null;
-    for (const affix of flatten([given])) {
-      const need = affix.value > 0 ? needFor(affix.name, affix.type) : null;
-      if (need && (!target || affix.value / need.scale > target.value / target.need.scale)) {
-        target = { key: `${affix.name}|${affix.type}`, need, value: affix.value };
-      }
-    }
-    if (target) {
-      const before = totals.get(target.key) ?? 0;
-      totals.set(target.key, target.need.summed ? before + target.value : Math.max(before, target.value));
+  for (const affix of flatten(affixes)) {
+    const need = affix.value > 0 ? needFor(affix.name, affix.type) : null;
+    if (need) {
+      const key = `${affix.name}|${affix.type}`;
+      const before = totals.get(key) ?? 0;
+      totals.set(key, need.summed ? before + affix.value : Math.max(before, affix.value));
     }
   }
 }

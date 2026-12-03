@@ -75,7 +75,7 @@ describe('filigree set ranking', () => {
     expect(rankFiligreeSets(db, noGroups, tracking(['Spell Power']))).toEqual(['Bonus', 'Pieces']);
   });
 
-  it('counts an affix group once, toward the tracked member it is worth most to', () => {
+  it('counts an affix group toward each of its tracked members', () => {
     const db = fakeDb({ Avatar: { tiers: { 2: [affix('Universal Lore', 3, 'Filigree Set')] }, pieces: {} } });
     const lores = (affixes: Affix[]) => affixes.flatMap(given => given.name === 'Universal Lore'
       ? [given, ...['Force Lore', 'Physical Lore'].map(name => affix(name, given.value, given.type))]
@@ -83,8 +83,8 @@ describe('filigree set ranking', () => {
     const needFor: FiligreeSetNeedLookup = name => name === 'Force Lore' ? { best: 100, scale: 2, current: 0, summed: true }
       : name === 'Physical Lore' ? { best: 100, scale: 1, current: 0, summed: true } : null;
 
-    // Toward Physical Lore, where a point is worth most, and not toward Force Lore as well.
-    expect(filigreeSetValue('Avatar', db, lores, needFor)).toBe(3 / 2);
+    // +3 to each lore the build tracks: 3 / 2 and 3 / 1, over 2 slots.
+    expect(filigreeSetValue('Avatar', db, lores, needFor)).toBe((3 / 2 + 3) / 2);
   });
 
   it('counts a bonus only up to the most the build can reach of it', () => {

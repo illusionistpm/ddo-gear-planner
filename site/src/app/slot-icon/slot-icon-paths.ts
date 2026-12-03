@@ -1,6 +1,6 @@
 /*
  * Slot icons from game-icons.net, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
- * Each entry names its author; the credits popover must list them all.
+ * Each entry names its author; about.html's credits must name them all (tools/check-static-pages.js checks).
  * Paths are drawn on a 512x512 viewBox.
  */
 export interface SlotIconPath {

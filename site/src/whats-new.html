@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What's new — DDO Gear Planner</title>
+<meta name="description" content="What's changed in DDO Gear Planner, the Dungeons &amp; Dragons Online gear planner: new features, crafting systems and improvements, newest first.">
+<link rel="canonical" href="https://ddo-gear-planner.com/whats-new.html">
+<link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<script>
+  // The planner's own theme choice, if one was made there (same key as ThemeService).
+  try {
+    var theme = localStorage.getItem('ddo-gear-planner-theme');
+    if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) { /* storage unavailable: the device's preference applies */ }
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+  integrity="sha384-nRgPTkuX86pH8yjPJUAFuASXQSSl2/bBUiNV47vSYpKFxHJhbcrGnmlYpYJMeD7a" crossorigin="anonymous"
+  referrerpolicy="no-referrer">
+<link rel="stylesheet" href="/static-pages.css">
+</head>
+<body>
+<!--
+  Hand-edited. Add new entries at the top, newest first, in player-facing
+  language: what changed for someone using the planner, not how. Game-data
+  refreshes happen nightly and don't need an entry unless a new crafting
+  system or kind of data arrives with them.
+
+  Give each new <li> a data-date="YYYY-MM-DD" (the day it ships) and a leading
+  <strong> title, and put it at the very top - above any others from the same
+  day. The planner's "New since your last visit" card shows a player the items
+  above the newest one they were shown, so an item added or edited lower down
+  is never news. Say where a new control is, with its icon where it has one
+  (<i class="fas fa-flag" aria-hidden="true"></i>): the card shows the icon too.
+  Undated items appear only here. tools/check-static-pages.js
+  checks the dates' format.
+-->
+
+<nav class="site-nav" aria-label="Site">
+  <a class="site-nav-brand" href="/"><img src="/favicon-96x96.png" alt="">DDO Gear Planner</a>
+  <a href="/">Open the planner</a>
+  <a href="/about.html">About</a>
+</nav>
+
+<h1>What's new</h1>
+<p class="lede">New features and improvements in DDO Gear Planner, newest first. Item data is refreshed from
+DDO Wiki every night, so new gear shows up without an entry here.</p>
+
+<section class="release" aria-labelledby="r-2026-12">
+  <h2 id="r-2026-12">December 2026</h2>
+  <ul>
+    <li data-date="2026-12-02"><strong>A new About page.</strong> A tour of everything the planner does, with the
+      credits: <i class="fas fa-ellipsis-h" aria-hidden="true"></i> menu, top right, then About and credits.</li>
+    <li data-date="2026-12-01"><strong>Report a data problem.</strong> Something wrong with an item, a stat or a
+      crafting option? Click the <i class="fas fa-flag" aria-hidden="true"></i> flag beside the gear search, or the one
+      on an item, and report it without leaving the planner.</li>
+    <li data-date="2026-12-01"><strong>Check what you have before farming.</strong> Open the
+      <i class="fas fa-cart-shopping" aria-hidden="true"></i> Shopping list and it first asks what you already have.
+      A Trove export ticks off what you own for you, saying which character has it.</li>
+    <li data-date="2026-12-01"><strong>Copy for forums.</strong> In the <i class="fas fa-share-nodes" aria-hidden="true"></i>
+      Share menu: the build as a forum post, with its goals, the gear with its crafting, augments and filigrees,
+      and a link.</li>
+    <li data-date="2026-12-01"><strong>Next steps once the gear is in.</strong> The planner points you at the augments
+      still to fill (with Auto fill), sharing the build, then the shopping list.</li>
+    <li data-date="2026-12-01">Switch the gear to <strong>Crafting slots</strong> to see weapons' and artifacts'
+      filigrees there too, and which filigree slots are unlocked.</li>
+    <!-- Undated, so the card it describes doesn't list itself. -->
+    <li><strong>A news card.</strong> Coming back after a while? A card in the planner's corner lists what's new
+      since your last visit, and links to this page.</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2026-11">
+  <h2 id="r-2026-11">November 2026</h2>
+  <ul>
+    <li data-date="2026-11-26"><strong>Guided setup for new builds.</strong> New builds start at <a href="/start">/start</a>: pick your
+      role (or several, for a hybrid) and what matters to you, and the planner sets up your goals and a starting
+      set of gear. To change your goals later and keep your gear, use Change build setup in the build goals.</li>
+    <li data-date="2026-11-02"><strong>Shopping list.</strong> The <i class="fas fa-cart-shopping" aria-hidden="true"></i>
+      Shopping list button turns a build into a list of what to farm and where it drops, grouped by quest. Tick
+      things off, arrange the quests into your own route, and copy it as text for Discord or in-game mail.</li>
+    <li data-date="2026-11-05"><strong>Shared and group shopping lists.</strong> From the shopping list,
+      <i class="fas fa-share-nodes" aria-hidden="true"></i> Share sends friends a "still needed" link that updates
+      live as you tick things off, and <i class="fas fa-user-plus" aria-hidden="true"></i> Invite friends starts one
+      live list for a whole party's saved builds.</li>
+    <li data-date="2026-11-08"><strong>Filigrees.</strong> Pick filigrees right on weapon and artifact cards, with their sets and set
+      bonuses, and see artifacts ranked by their filigree slots.</li>
+    <li data-date="2026-11-15"><strong>Compare builds.</strong> Put two saved builds side by side to see how their bonuses, gear and set
+      bonuses differ. Signed in, click your build's name at the top: it's Compare builds there, or the
+      <i class="fas fa-code-compare" aria-hidden="true"></i> button beside a build in My builds.</li>
+    <li data-date="2026-11-26"><strong>Undo and redo</strong> for every change (Ctrl+Z / Ctrl+Y, or the Back button), plus keyboard
+      shortcuts throughout - press <kbd>?</kbd> in the planner to see them all.</li>
+    <li data-date="2026-11-21"><strong>Link previews.</strong> Builds, comparisons and shopping lists now show their title and a
+      description when pasted into Discord or the forums.</li>
+    <li data-date="2026-11-26"><strong>New crafting:</strong> Alchemical crafting, Shadowscale Armor's Magma Forge upgrades, and
+      <strong>Crafting slots</strong>, beside Items above the gear: every crafting slot in your build in one list.
+      Suggestions now come with their crafting filled in, and pick the best crafting option for a bonus rather
+      than the first.</li>
+    <li data-date="2026-11-30"><strong>Advanced bonuses:</strong> for squeezing out every last point, the planner can
+      count gear's Mythic boosts, Reaper bonuses and Masterworks curses - switch them on under Advanced bonuses in
+      <i class="fas fa-filter" aria-hidden="true"></i> Filters. Values the curses might raise are marked, with an
+      estimate of how far.</li>
+    <li data-date="2026-11-26"><strong>Weapon details:</strong> weapon cards show damage dice and critical profile.</li>
+    <li data-date="2026-11-21"><strong>Affix descriptions:</strong> click an affix's name to see what it does, from DDO Wiki.</li>
+    <li data-date="2026-11-30"><strong>Export to DDOBuilder:</strong> <i class="fas fa-share-nodes" aria-hidden="true"></i>
+      Share, then Copy for DDOBuilder, for DDOBuilder V2's clipboard import.</li>
+    <li data-date="2026-11-30">The adventure pack filter in <i class="fas fa-filter" aria-hidden="true"></i> Filters now knows
+      every place an item drops, and is quicker to fill in. Hiding raid items now hides raid-only augments and
+      crafting too.</li>
+    <li data-date="2026-11-25">Saved builds show a summary of their gear in My builds (under your build's name), and colour contrast and accessibility improved throughout.</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2026-10">
+  <h2 id="r-2026-10">October 2026</h2>
+  <ul>
+    <li>Adventure pack data for every quest and wilderness area, so the pack filter leaves out what you can't reach.</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2026-09">
+  <h2 id="r-2026-09">September 2026</h2>
+  <ul>
+    <li><strong>New address: ddo-gear-planner.com.</strong> Links to ddo-gear-planner.netlify.app redirect here.</li>
+    <li><strong>Sign in and save builds.</strong> Sign in with Google or Discord to save builds to your account,
+      and share them with short links.</li>
+    <li><strong>Shorter build links</strong> - the same build in a much shorter URL, with older links still working.</li>
+    <li><strong>One responsive workspace</strong> that works on phones and tablets, with swiping between views.</li>
+    <li>Add bonuses that don't come from gear, such as trances.</li>
+    <li>Raid items can take their Seal of the Black Abbot and Seal of the Stormreaver upgrades, and you can choose
+      the colour of a raid item's augment upgrade slot.</li>
+    <li>Gear slots have their own icons, and a row of them above the equipment jumps to any slot.</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2026-08">
+  <h2 id="r-2026-08">August 2026</h2>
+  <ul>
+    <li><strong>A redesigned planner</strong>, with gear suggestions in a side drawer and searching within a slot.</li>
+    <li><strong>Dark theme.</strong></li>
+    <li><strong>Essence Crafting</strong> replaces Cannith Crafting, with augment slots on essence-crafted items.</li>
+    <li>Filters for adventure packs and rare items, and badges on raid and rare loot.</li>
+    <li>Set bonus lists show every bonus and how many pieces each tier needs.</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2026-07">
+  <h2 id="r-2026-07">July 2026</h2>
+  <ul>
+    <li>Legendary Green Steel crafting, Nearly Complete items and Sealed in Fire.</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2026-q1">
+  <h2 id="r-2026-q1">January - March 2026</h2>
+  <ul>
+    <li>Named Cannith craftables, and a search across all gear.</li>
+    <li>Compound bonuses explain what they're made of.</li>
+    <li>Set data read from the wiki's own set pages, fixing crafted items' sets.</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2025">
+  <h2 id="r-2025">2025</h2>
+  <ul>
+    <li><strong>Trove import (August).</strong> Load Dungeon Helper's TroveExport.csv and every piece of gear you
+      already own is starred.</li>
+    <li>Lamordia augments (August), tooltips explaining the colour coding (September), and items with charges
+      such as Action Boosts, rage and dragonmarks (September).</li>
+    <li>Augments in the item list, and bonus search that understands synonyms (April).</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2024">
+  <h2 id="r-2024">2024</h2>
+  <ul>
+    <li>Item augment slots and a rework of Dinosaur Bone crafting (August - September).</li>
+    <li>Craftable set bonuses on Isle of Dread gear, and items with a random set or bonus (July).</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2023">
+  <h2 id="r-2023">2023</h2>
+  <ul>
+    <li>Isle of Dread and Vecna Unleashed gear, including Lost Purpose crafting (December).</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2022">
+  <h2 id="r-2022">2022</h2>
+  <ul>
+    <li>Dinosaur Bone crafting, an item type filter, and weapons in the offhand list (November).</li>
+    <li>Golem's Heart augments and more Nearly Finished raid items (February).</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2021">
+  <h2 id="r-2021">2021</h2>
+  <ul>
+    <li>Item data rebuilt from DDO Wiki automatically every night (August).</li>
+    <li>Artifacts marked, and items in more than one set (August).</li>
+    <li>Feywild sets (February).</li>
+  </ul>
+</section>
+
+<section class="release" aria-labelledby="r-2020">
+  <h2 id="r-2020">2020</h2>
+  <ul>
+    <li>Where each item drops (May).</li>
+    <li>Slave Lords crafting and augments, bonus bundles, and copying your equipment to the clipboard (February).</li>
+    <li><strong>First release (January).</strong> Track the bonuses your build needs, get item suggestions for every
+      slot, set bonuses and Cannith crafting.</li>
+  </ul>
+</section>
+
+<footer>
+  <p><a href="/">Open the planner</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy policy</a></p>
+</footer>
+
+</body>
+</html>

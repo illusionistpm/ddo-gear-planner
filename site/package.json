@@ -9,7 +9,7 @@
     "build": "ng build",
     "test": "ng test",
     "test:edge": "node --experimental-strip-types --test netlify/tests/link-preview.test.ts",
-    "lint": "ng lint && node tools/check-css-colors.js"
+    "lint": "ng lint && node tools/check-css-colors.js && node tools/check-static-pages.js"
   },
   "engines": {
     "node": ">=20.0.0"

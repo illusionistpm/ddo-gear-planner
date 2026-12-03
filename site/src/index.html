@@ -5,13 +5,13 @@
   <meta charset="utf-8">
   <title>DDO Gear Planner</title>
   <meta name="description"
-    content="Plan your Dungeons &amp; Dragons Online gear: pick your build goals, compare items, augments and set bonuses for every slot, and get a shopping list of where it all drops.">
+    content="Plan your Dungeons &amp; Dragons Online gear: pick your build goals and compare items, crafting, augments, filigrees and set bonuses for every slot. Import your Trove to mark gear you own, share builds with short links, and get a shopping list of where it all drops to share with friends.">
   <!-- For the preview a link gets when it is pasted into Discord, the forums and the like. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="DDO Gear Planner">
   <meta property="og:title" content="DDO Gear Planner">
   <meta property="og:description"
-    content="Plan your Dungeons &amp; Dragons Online gear: build goals, items, augments and set bonuses for every slot, and a shopping list of where it all drops.">
+    content="Plan your Dungeons &amp; Dragons Online gear: build goals, items, crafting, augments, filigrees and set bonuses for every slot, Trove import, short links, and shared shopping lists of where it all drops.">
   <meta property="og:image" content="https://ddo-gear-planner.com/web-app-manifest-512x512.png">
   <meta name="twitter:card" content="summary">
   <base href="/">
@@ -87,6 +87,29 @@
       color: #cbd5e1;
     }
 
+    .app-boot-splash-tagline,
+    .app-boot-splash-links {
+      color: #64748b;
+      font: 400 0.85rem/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      max-width: 32rem;
+      padding: 0 16px;
+      text-align: center;
+    }
+
+    .app-boot-splash-links a {
+      color: #2563eb;
+    }
+
+    html[data-theme="dark"] .app-boot-splash-tagline,
+    html[data-theme="dark"] .app-boot-splash-links {
+      color: #94a3b8;
+    }
+
+    html[data-theme="dark"] .app-boot-splash-links a {
+      color: #93c5fd;
+    }
+
     @keyframes app-boot-splash-pulse {
 
       0%,
@@ -108,6 +131,10 @@
     <div class="app-boot-splash">
       <img src="/favicon-96x96.png" alt="" class="app-boot-splash-icon">
       <div class="app-boot-splash-brand">DDO Gear Planner</div>
+      <!-- Real text for anything that reads the page without running the app; Angular replaces it on boot. -->
+      <p class="app-boot-splash-tagline">Plan your DDO gear around your build's goals: items, crafting, augments,
+        filigrees and set bonuses for every slot, Trove import, and shareable shopping lists of where it all drops.</p>
+      <p class="app-boot-splash-links"><a href="/about.html">About</a> · <a href="/whats-new.html">What's new</a></p>
     </div>
   </app-root>
 

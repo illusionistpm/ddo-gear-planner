@@ -1,0 +1,8 @@
+{
+  "name": "about-screenshots",
+  "private": true,
+  "description": "Captures the About page's screenshots: see capture.js.",
+  "devDependencies": {
+    "@fontsource/roboto": "^5.2.8"
+  }
+}

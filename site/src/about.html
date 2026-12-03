@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About DDO Gear Planner — features</title>
+<meta name="description" content="What DDO Gear Planner does: plan Dungeons &amp; Dragons Online gear around your build goals, with Trove import, filigrees, every crafting system, augments, short links and shared shopping lists of where it all drops.">
+<link rel="canonical" href="https://ddo-gear-planner.com/about.html">
+<link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<script>
+  // The planner's own theme choice, if one was made there (same key as ThemeService).
+  try {
+    var theme = localStorage.getItem('ddo-gear-planner-theme');
+    if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) { /* storage unavailable: the device's preference applies */ }
+</script>
+<link rel="stylesheet" href="/static-pages.css">
+</head>
+<body>
+
+<nav class="site-nav" aria-label="Site">
+  <a class="site-nav-brand" href="/"><img src="/favicon-96x96.png" alt="">DDO Gear Planner</a>
+  <a href="/">Open the planner</a>
+  <a href="/whats-new.html">What's new</a>
+</nav>
+
+<h1>About DDO Gear Planner</h1>
+<p class="lede">DDO Gear Planner is a free web app for planning gear in <em>Dungeons &amp; Dragons Online</em>.
+Tell it what your build cares about, and it suggests and compares items, crafting, augments, filigrees and
+set bonuses for every equipment slot - then turns the finished plan into a shopping list of where everything drops.</p>
+<p class="muted">At <a href="https://ddo-gear-planner.com/">ddo-gear-planner.com</a>. Formerly ddo-gear-planner.netlify.app - old links still redirect here.</p>
+<p><a class="cta" href="/start">Start a new build</a></p>
+
+<figure>
+  <a href="/screenshots/planner.webp"><img src="/screenshots/planner.webp" alt="The planner: build goals beside the equipment grid" width="1600" height="1000" loading="lazy"></a>
+  <figcaption>The planner: your build goals beside every equipment slot.</figcaption>
+</figure>
+
+<h2>Planning a build</h2>
+
+<h3>Guided setup</h3>
+<p class="feature">A new build starts at <a href="/start">/start</a> with a short guided setup: pick your role (or several,
+for a hybrid), your level and what matters to you, and the planner picks the bonuses to track and fills in a starting
+set of gear. You can reopen the setup later to change your goals without losing the gear you've chosen.</p>
+
+<h3>Build goals and suggestions</h3>
+<p class="feature">Track the bonuses your build needs - from ready-made bundles such as Basic, Melee, Ranged and Caster,
+or one at a time from the full list of affixes. For each slot the planner ranks the items that best cover what's
+still missing, colour-codes which bonuses each item provides, and shows which bonus types are already covered by
+something else you're wearing so you don't double up. Clicking an affix's name shows what it does, from the wiki's
+descriptions.</p>
+
+<figure>
+  <a href="/screenshots/suggestions.webp"><img src="/screenshots/suggestions.webp" alt="Suggested items for a gear slot, ranked against the build's goals" width="1600" height="1000" loading="lazy"></a>
+  <figcaption>Suggestions for one slot, ranked against your goals.</figcaption>
+</figure>
+
+<h3>Bonuses from outside your gear</h3>
+<p class="feature">Add the bonuses that don't come from equipment, such as trances, so the planner counts them when it
+decides what you still need.</p>
+
+<h3>Advanced bonuses</h3>
+<p class="feature">For squeezing out every last point, the planner can also count gear's Mythic boosts, Reaper
+bonuses and Masterworks curses, and estimates what the curses might raise. They're hard to get reliably, so they're
+off until you switch them on, under Advanced bonuses in Filters or in the build setup.</p>
+
+<h3>Set bonuses</h3>
+<p class="feature">A set bonus summary shows every set you have pieces of, how many pieces are equipped and which
+tiers are active, including sets granted by crafting and set augments.</p>
+
+<h3>Weapons</h3>
+<p class="feature">Weapon cards show the weapon's damage dice and critical profile, and the suggestions weigh the
+effects only weapons carry by what they add to your damage. The offhand is disabled when a two-handed weapon is equipped.</p>
+
+<h3>Filters and adventure packs</h3>
+<p class="feature">Filter by level range, item type, raid and rare loot, and the adventure packs you own, so the
+planner only suggests gear you can actually get.</p>
+
+<h2>Crafting, augments and filigrees</h2>
+
+<h3>Crafting systems</h3>
+<p class="feature">Crafting is part of planning, not an afterthought. The planner knows the slots and options of:
+Nearly Finished and Nearly Complete items; Lamordia and Viktranium Experiment gear; Dinosaur Bone crafting from the
+Isle of Dread; Legendary Green Steel; Slave Lords crafting; Alchemical crafting; Lost Purpose; the Sealed in Fire,
+Gloom, Mist and Undeath upgrades; raid items' Seal of the Black Abbot and Seal of the Stormreaver upgrades;
+Essence Crafting (the successor to Cannith Crafting); and Shadowscale Armor's Magma Forge upgrades. Each slot offers
+only the options that fit it, and the suggestions fill crafting in for you.</p>
+
+<h3>Augments</h3>
+<p class="feature">Coloured augment slots - including Sun and Moon slots, set augments and raid items' augment
+upgrades - are filled from the augments that fit them, ranked against your goals.</p>
+
+<h3>Filigrees</h3>
+<p class="feature">Weapons and minor artifacts show their filigree slots. Pick filigrees for each slot, see the
+filigree sets they build towards and which set bonuses are active, and compare artifacts by their filigree slots.</p>
+
+<figure>
+  <a href="/screenshots/filigree.webp"><img src="/screenshots/filigree.webp" alt="Filigree slots on a weapon, three filled in, with the filigree picker open on the fourth" width="1600" height="1000" loading="lazy"></a>
+  <figcaption>Filigree slots on a weapon, and the picker.</figcaption>
+</figure>
+
+<h2>Your gear and your lists</h2>
+
+<h3>Trove import</h3>
+<p class="feature">Import the <code>TroveExport.csv</code> from Dungeon Helper's Trove plugin and the planner marks
+every item and augment your characters already own, in the suggestions and on the shopping list, along with which
+character has it.</p>
+
+<h3>Shopping list</h3>
+<p class="feature">The shopping list turns a build into a list of what to farm and where it drops, grouped by quest
+and raid. Tick things off as you get them, arrange the quests into your own route, and copy the list as plain text
+for Discord or in-game mail.</p>
+
+<figure>
+  <a href="/screenshots/shopping-list.webp"><img src="/screenshots/shopping-list.webp" alt="The shopping list: what's still needed, grouped by the quest it drops in" width="1600" height="1000" loading="lazy"></a>
+  <figcaption>The shopping list, grouped by where it drops.</figcaption>
+</figure>
+
+<h3>Shared and group shopping lists</h3>
+<p class="feature">Share a "still needed" link with friends so they can see what you're after while they run with you;
+it updates live as you tick things off. A group list combines several saved builds into one live shopping list for a
+whole party, showing whose each item is.</p>
+
+<h3>Saved builds and sign-in</h3>
+<p class="feature">Sign in with Google or Discord to save builds to your account and open them from any device.
+Saved builds keep a summary of their gear, so you can tell them apart at a glance.</p>
+
+<h3>Short links and link previews</h3>
+<p class="feature">Every build lives in its URL, so any build can be shared. Signed in, you can share a short link instead, and links
+to builds, comparisons and shopping lists show a proper title and description when pasted into Discord, the forums
+and other sites.</p>
+
+<h3>Compare builds</h3>
+<p class="feature">Put two saved builds side by side to see how their tracked bonuses, gear and set bonuses differ.
+Signed in, it's Compare builds in the menu under your build's name.</p>
+
+<h3>Export to DDOBuilder</h3>
+<p class="feature">Copy a build's gear in the format DDOBuilder V2 imports from the clipboard.</p>
+
+<h2>Everyday comforts</h2>
+<p class="feature"><strong>Undo and redo</strong> for every change, with Ctrl+Z / Ctrl+Y (⌘ on a Mac) or the
+browser's Back button. <strong>Keyboard shortcuts</strong> for search, goals, filters and moving through item
+lists - press <kbd>?</kbd> in the planner for the list. A <strong>dark theme</strong>, or follow your device's
+setting. And a layout that works on phones and tablets as well as desktops.</p>
+
+<h2>Where the data comes from</h2>
+<p>Item, set, crafting, augment, filigree and quest data comes from <a href="https://ddowiki.com" rel="noreferrer">DDO Wiki</a>,
+used under <a href="https://creativecommons.org/licenses/by-sa/2.5/" rel="noreferrer">CC BY-SA 2.5</a>. The data is
+rebuilt from the wiki automatically every night, so new items usually appear within a day of being added there.
+If something looks wrong, fixing it on the wiki fixes it here too.</p>
+
+<h2 id="feedback">Feedback</h2>
+<p>Item missing or wrong? Check its page on DDO Wiki first: the planner's data comes from there, so a fix to the wiki
+reaches the planner with the next nightly update. If the wiki is right and the planner isn't, use
+<strong>Report a data problem</strong>: the flag beside the gear search, or on the item itself. For anything else, or a feature request, post in the
+<a href="https://forums.ddo.com/index.php?threads/ddo-gear-planner-website.7294" rel="noreferrer">forum thread</a>
+or open an issue on the <a href="https://github.com/illusionistpm/ddo-gear-planner/issues" rel="noreferrer">issue tracker</a>.</p>
+
+<h2 id="credits">Credits</h2>
+<p><strong>Source code.</strong> The planner is open source on
+<a href="https://github.com/illusionistpm/ddo-gear-planner" rel="noreferrer">GitHub</a>, and contributions are welcome.</p>
+<!-- tools/check-static-pages.js fails the lint when an author in slot-icon-paths.ts is missing here. -->
+<p><strong>Icons.</strong> Slot icons by <span class="icon-authors">Lorc, Delapouite, Lucas and Skoll</span>, from
+<a href="https://game-icons.net" rel="noreferrer">game-icons.net</a>, under
+<a href="https://creativecommons.org/licenses/by/3.0/" rel="noreferrer">CC BY 3.0</a>. Interface icons from
+<a href="https://fontawesome.com" rel="noreferrer">Font Awesome Free</a>, under
+<a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>.</p>
+<p><strong>Fan project.</strong> DDO Gear Planner is an unofficial fan project, not affiliated with or endorsed by
+Standing Stone Games. Dungeons &amp; Dragons Online and its content belong to their respective owners.</p>
+
+<footer>
+  <p><a href="/">Open the planner</a> · <a href="/whats-new.html">What's new</a> · <a href="/privacy.html">Privacy policy</a></p>
+</footer>
+
+<dialog class="lightbox" aria-label="Screenshot">
+  <button type="button" class="lightbox-close" aria-label="Close">&times;</button>
+  <img alt="">
+  <p class="lightbox-caption"></p>
+</dialog>
+<script>
+  // A screenshot opens enlarged over the page rather than as a page of its own. Without
+  // JavaScript (or <dialog>), or with Ctrl/Cmd/Shift held, its link opens the image as before.
+  (function () {
+    var dialog = document.querySelector('.lightbox');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    var image = dialog.querySelector('img');
+    var caption = dialog.querySelector('.lightbox-caption');
+    document.querySelectorAll('figure a').forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        var figcaption = link.closest('figure').querySelector('figcaption');
+        image.src = link.href;
+        image.alt = link.querySelector('img').alt;
+        caption.textContent = figcaption ? figcaption.textContent : '';
+        dialog.showModal();
+      });
+    });
+    // Anywhere, the picture included: there is nothing in it to click.
+    dialog.addEventListener('click', function () { dialog.close(); });
+  })();
+</script>
+
+</body>
+</html>

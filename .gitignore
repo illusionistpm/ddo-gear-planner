@@ -16,3 +16,4 @@ data-preview/
 
 tools/build-stats/*.local.json
 demo-link-shots/
+tools/about-screenshots/node_modules/

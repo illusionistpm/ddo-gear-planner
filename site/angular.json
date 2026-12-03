@@ -29,9 +29,14 @@
                 "output": "/"
               },
               {
-                "glob": "privacy.html",
+                "glob": "{privacy.html,about.html,whats-new.html,static-pages.css,robots.txt,sitemap.xml}",
                 "input": "src",
                 "output": "/"
+              },
+              {
+                "glob": "*.webp",
+                "input": "src/screenshots",
+                "output": "/screenshots"
               }
             ],
             "styles": [

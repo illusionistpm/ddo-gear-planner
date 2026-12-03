@@ -81,3 +81,12 @@ beforeEach(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
 // The Mythic / Reaper / Curse opt-in is a stored preference (ItemBonusSettingsService) that changes
 // which bonus types every affix has: a spec that switches one on must not leave it on for the next.
 afterEach(() => localStorage.removeItem('ddo-gear-planner-item-bonus-kinds'));
+// The planner's What's new card fetches /whats-new.html when it opens (WhatsNewService): there is
+// no server here, so answer it as offline, which the card takes quietly. Specs of the card provide
+// WHATS_NEW_SOURCE instead. And no spec's "seen" record may leak into the next.
+const realFetch = globalThis.fetch;
+globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+  String(input) === '/whats-new.html'
+    ? Promise.reject(new TypeError('No whats-new.html under test'))
+    : realFetch(input, init)) as typeof fetch;
+afterEach(() => localStorage.removeItem('ddo-gear-planner-whats-new-seen'));

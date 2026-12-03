@@ -1,0 +1,109 @@
+/*
+ * Bottom right, under the undo strip (1250) and the dialogs; full width, less
+ * the gutters, on a phone. Outlined in the accent colour, heavier along the
+ * top, so it reads as news rather than one more panel of the planner.
+ */
+.whats-new-card {
+  background: var(--surface-elevated-color);
+  border: 2px solid var(--primary-color);
+  border-radius: 8px;
+  border-top-width: 5px;
+  bottom: calc(var(--space-16) + env(safe-area-inset-bottom, 0px));
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  padding: var(--space-12) var(--space-16);
+  position: fixed;
+  right: var(--space-16);
+  width: min(24rem, calc(100vw - 2 * var(--space-16)));
+  z-index: 1240;
+}
+
+.whats-new-card-head {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-8);
+  justify-content: space-between;
+}
+
+.whats-new-card-heading {
+  align-items: center;
+  color: var(--primary-color);
+  display: flex;
+  font-size: 1.15rem;
+  font-weight: 800;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.whats-new-card-heading i {
+  color: var(--primary-color);
+}
+
+.whats-new-card-close {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 1.2rem;
+  line-height: 1;
+  min-height: 2rem;
+  min-width: 2rem;
+}
+
+.whats-new-card-list {
+  font-size: 0.9rem;
+  margin: var(--space-8) 0;
+  padding-left: 1.1rem;
+}
+
+.whats-new-card-list li {
+  margin-bottom: var(--space-4);
+}
+
+/* A control's icon, named in the text so it can be found on the page. */
+.whats-new-card-icon {
+  color: var(--primary-color);
+  margin: 0 0.15em;
+}
+
+.whats-new-card-more {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin: 0 0 var(--space-8);
+}
+
+.whats-new-card-actions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-12);
+  justify-content: flex-end;
+}
+
+.whats-new-card-link {
+  color: var(--primary-color);
+  font-size: 0.9rem;
+}
+
+.whats-new-card-ok {
+  background: var(--primary-fill-color);
+  border: 0;
+  border-radius: 6px;
+  color: var(--on-accent-text-color);
+  font-weight: 600;
+  min-height: 2rem;
+  padding: 0 var(--space-16);
+}
+
+.whats-new-card-close:hover,
+.whats-new-card-close:focus-visible {
+  color: var(--primary-color);
+}
+
+.whats-new-card-close:focus-visible,
+.whats-new-card-link:focus-visible,
+.whats-new-card-ok:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}

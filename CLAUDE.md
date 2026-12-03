@@ -287,6 +287,13 @@ Things that behave differently from the Jasmine/Chrome days, and cost real time:
 ## Conventions
 
 - Commit messages: say plainly when a commit changes behaviour, and why.
+- **A change players will notice adds an entry to `site/src/whats-new.html`** in
+  the same PR: at the very top, with a `data-date` and a bold title. The
+  planner's "New since your last visit" card shows each player the entries
+  above the newest one they were shown, so one added lower down is never seen.
+  A new, renamed or removed capability also updates `site/src/about.html`, the
+  plain-HTML page crawlers and research tools read to learn what the planner
+  does; a stale claim there is how they got it wrong.
 - No attribution trailers in commits.
 - Tests that pin current behaviour ("characterization tests") are committed
   **before** the refactor they guard, so a revert keeps them.

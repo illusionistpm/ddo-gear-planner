@@ -1,0 +1,26 @@
+@if (whatsNew.unseen$ | async; as unseen) {
+  @if (unseen.length) {
+    <aside class="whats-new-card" aria-labelledby="whatsNewCardHeading">
+      <div class="whats-new-card-head">
+        <h2 id="whatsNewCardHeading" class="whats-new-card-heading">
+          <i class="fas fa-bullhorn" aria-hidden="true"></i>{{whatsNew.firstVisit ? 'What\'s new in the planner' : 'New since your last visit'}}
+        </h2>
+        <button type="button" class="whats-new-card-close" aria-label="Close" title="Close" (click)="whatsNew.dismiss()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <ul class="whats-new-card-list">
+        @for (entry of unseen.slice(0, limit); track $index) {
+          <li>@if (entry.title) {<strong>{{entry.title}}.</strong>{{' '}}}@for (part of entry.parts; track $index) {@if (iconOf(part); as icon) {<i class="fas whats-new-card-icon" [class]="icon" aria-hidden="true"></i>} @else {{{textOf(part)}}}}</li>
+        }
+      </ul>
+      @if (unseen.length > limit) {
+        <p class="whats-new-card-more">And {{unseen.length - limit}} more.</p>
+      }
+      <div class="whats-new-card-actions">
+        <a class="whats-new-card-link" href="/whats-new.html" target="_blank" rel="noopener" (click)="whatsNew.dismiss()">See all changes</a>
+        <button type="button" class="whats-new-card-ok" (click)="whatsNew.dismiss()">Got it</button>
+      </div>
+    </aside>
+  }
+}

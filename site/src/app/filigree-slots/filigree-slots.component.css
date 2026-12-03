@@ -72,6 +72,8 @@
     background: transparent;
     color: var(--text-primary);
     text-align: left;
+    /* ngbDropdownAnchor adds Bootstrap's .dropdown-toggle, which sets nowrap: a long name then ran under Rare. */
+    white-space: normal;
 }
 
 .filigree-slot-pick:hover,

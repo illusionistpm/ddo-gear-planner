@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve site",
     "admin:start": "ng serve admin",
     "admin:build": "ng build admin",
     "build": "ng build",

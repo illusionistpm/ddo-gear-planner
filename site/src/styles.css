@@ -776,7 +776,8 @@ a:focus {
   background-color: var(--surface-subtle-color);
   border-color: transparent;
   border-radius: 999px;
-  padding: var(--space-4) var(--space-12);
+  /* Room on the right for the G hint inside it. */
+  padding: var(--space-4) 2.25rem var(--space-4) var(--space-12);
 }
 
 .form-control.goals-bar-search-input:focus {

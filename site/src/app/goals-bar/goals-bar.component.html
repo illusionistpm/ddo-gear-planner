@@ -49,10 +49,13 @@
     <span class="fas fa-search" aria-hidden="true"></span><span class="goals-bar-label-short">Add</span>
   </button>
   <div class="goals-bar-search" id="goalSearch" (keydown)="onSearchKeydown($event)">
-    <app-typeahead type="text" placeholder="Add a goal…" ariaLabel="Add a build goal" inputClass="goals-bar-search-input"
-      [source]=allAffixes searchType="affix" [onChange]=onChange() [resultDetail]="describeResult">
-    </app-typeahead>
-    <span class="kbd-hint" aria-hidden="true"><kbd>G</kbd></span>
+    <!-- The field and its G hint, inside its right edge as the gear search's / is. -->
+    <span class="goals-bar-search-field">
+      <app-typeahead type="text" placeholder="Add a goal…" ariaLabel="Add a build goal" inputClass="goals-bar-search-input"
+        [source]=allAffixes searchType="affix" [onChange]=onChange() [resultDetail]="describeResult">
+      </app-typeahead>
+      <kbd class="goals-bar-search-kbd" aria-hidden="true" title="Press G to add a goal">G</kbd>
+    </span>
     <button type="button" class="goals-bar-button goals-bar-search-close" aria-label="Close goal search" (click)="closeSearch()">
       <span class="x-glyph" aria-hidden="true"></span>
     </button>

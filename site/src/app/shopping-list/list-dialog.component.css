@@ -28,13 +28,16 @@
   border-radius: var(--border-radius);
   box-shadow: var(--shadow-md);
   left: 50%;
-  max-height: min(80svh, 40rem);
+  /* A dialog whose content is a form it should show whole sets
+     --list-dialog-max-height (and --list-dialog-width) on its host; a list
+     keeps these and scrolls. */
+  max-height: var(--list-dialog-max-height, min(80svh, 40rem));
   overflow-y: auto;
   padding: var(--space-12) var(--space-16);
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(36rem, calc(100vw - 2rem));
+  width: min(var(--list-dialog-width, 36rem), calc(100vw - 2rem));
 }
 
 .list-dialog-header {

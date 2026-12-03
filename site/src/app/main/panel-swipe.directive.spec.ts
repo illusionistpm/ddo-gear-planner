@@ -117,7 +117,7 @@ describe('PanelSwipeDirective', () => {
     expect(panels.classList.contains('swiping')).toBe(true);
     expect(affixesPanel.classList.contains('swipe-peer')).toBe(true);
     expect(equipmentPanel.style.transform).toBe('translateX(-100px)');
-    expect(affixesPanel.style.transform).toBe('translateX(calc(100% + -100px))');
+    expect(affixesPanel.style.transform).toBe('translateX(calc(100% - 100px))');
     expect(page.classList.contains('planner-swiping')).toBe(true);
     expect(page.style.getPropertyValue('--planner-swipe-progress')).toBe('0.25');
 

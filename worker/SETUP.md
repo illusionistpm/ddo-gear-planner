@@ -44,10 +44,9 @@ your actual Cloudflare and Auth0 accounts, which I can't act on myself.
    `double-barreled-kobold` GitHub App (`src/github-app.ts`). It's an App
    rather than a personal token so the issues are the bot's, and so you're
    notified of them: GitHub never notifies you of your own actions. Without
-   the App, reports are
-   still stored in D1 (`data_reports`), just not opened as issues. Apply
-   `0010_data_reports.sql` (step 4) before deploying the Worker that writes
-   it - nothing applies migrations automatically.
+   the App, reports are still stored in D1 (`data_reports`), just not opened
+   as issues. Apply `0010_data_reports.sql` (step 4) before deploying the
+   Worker that writes it - nothing applies migrations automatically.
    - **GitHub -> Settings -> Developer settings -> GitHub Apps -> New GitHub
      App.** Name `double-barreled-kobold`; homepage URL
      `https://ddo-gear-planner.com` (required, but only shown on the App's
@@ -56,7 +55,9 @@ your actual Cloudflare and Auth0 accounts, which I can't act on myself.
      on this account". Create it.
    - On the App's page, note the **App ID**, then **Generate a private key**,
      which downloads a `.pem`. Then **Install App** -> your account -> **Only
-     select repositories** -> `ddo-gear-planner`.
+     select repositories** -> `ddo-gear-planner`. Creating the App doesn't
+     install it: until it's installed here, `wrangler tail` shows each
+     report's "looking up the App's installation failed with status 404".
    - Upload both, then deploy:
      `npx wrangler secret put github-app-id` (paste the App ID) and
      `npx wrangler secret put github-app-private-key < path/to/key.pem`.

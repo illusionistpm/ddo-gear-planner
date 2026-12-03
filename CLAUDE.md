@@ -251,12 +251,13 @@ Things that behave differently from the Jasmine/Chrome days, and cost real time:
   'ProxyZone'". Use `async` specs; wait on router work with
   `TestBed.inject(ApplicationRef).whenStable()`.
 - **`src/test-setup.ts` is load-bearing**, not boilerplate. It stubs game data,
-  the layout APIs jsdom lacks (`ResizeObserver`, `Range` rects), and works
-  around two Vitest 4 behaviours that exhaust the heap: `vi.spyOn` mocks are
-  retained forever along with the object they spied on (so `vi.spyOn` is
-  replaced with a leaner one), and specs no longer yield to the event loop
-  (so a `beforeEach` does). Delete those two once `@angular/build` accepts
-  Vitest 5, which fixes the first.
+  the layout APIs jsdom lacks (`ResizeObserver`, `Range` rects), and has a
+  `beforeEach` that yields to the event loop. Vitest runs synchronous specs
+  back to back without one, so a timer a spec's services leave behind pins
+  that spec's service graph until the file ends. Vitest 5 still does this:
+  removing the yield took effects-table's worker from ~1.4GB to ~2.5GB and
+  got workers OOM-killed (`SIGKILL`, `Worker forks emitted error`) in the
+  full run. Keep it.
 - **A timer chain that reschedules itself outlives that one yield** and pins its
   spec's whole service graph (~40MB with game data; ~550MB before crafting
   options were shared) until it finishes. A
@@ -301,7 +302,6 @@ of every session:
 
 "Angular works like X" doesn't qualify; "this repo's `trackBy` change broke 16
 specs because those functions run unbound" does. **Delete entries that go
-stale** — the Vitest 4 workarounds above die when Vitest 5 is supported, and
-guidance that is no longer true is worse than none. This file was written after
+stale** — guidance that is no longer true is worse than none. This file was written after
 a large cleanup branch; if something here contradicts the code, the code wins,
 and the entry should be fixed or removed.

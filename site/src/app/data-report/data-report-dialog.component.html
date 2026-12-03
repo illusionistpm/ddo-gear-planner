@@ -45,16 +45,48 @@
           Not about an item
         </label>
 
-        @if (item && affixOptions.length) {
+        @if (item && hasStatChoices) {
           <label class="list-dialog-field">
             <span class="list-dialog-label">Which stat? <span class="data-report-optional">(optional)</span></span>
-            <select class="list-dialog-input data-report-affix" [(ngModel)]="affix" name="affix">
+            <select class="list-dialog-input data-report-affix" [ngModel]="stat" (ngModelChange)="setStat($event)" name="stat">
               <option value="">Not sure, or several</option>
-              @for (option of affixOptions; track option) {
-                <option [value]="option">{{option}}</option>
+              @if (statChoices.own.length) {
+                <optgroup label="Its own stats">
+                  @for (choice of statChoices.own; track choice.id) {
+                    <option [value]="choice.id">{{choice.label}}</option>
+                  }
+                </optgroup>
+              }
+              @if (statChoices.slotted.length) {
+                <optgroup label="Slotted in its crafting">
+                  @for (choice of statChoices.slotted; track choice.id) {
+                    <option [value]="choice.id">{{choice.label}}</option>
+                  }
+                </optgroup>
+              }
+              @if (statChoices.slots.length) {
+                <optgroup label="A crafting slot">
+                  @for (choice of statChoices.slots; track choice.id) {
+                    <option [value]="choice.id">{{choice.label}}</option>
+                  }
+                </optgroup>
               }
             </select>
           </label>
+
+          @if (chosenCraftingSlot; as craftingSlot) {
+            @if (craftingSlot.options.length) {
+              <label class="list-dialog-field">
+                <span class="list-dialog-label">Which option? <span class="data-report-optional">(optional)</span></span>
+                <select class="list-dialog-input data-report-craft-option" [(ngModel)]="craftOption" name="craftOption">
+                  <option value="">The slot as a whole, or several</option>
+                  @for (option of craftingSlot.options; track option) {
+                    <option [value]="option">{{option}}</option>
+                  }
+                </select>
+              </label>
+            }
+          }
         }
 
         @if (!item) {

@@ -1176,6 +1176,10 @@ export class GearDbService {
    * `ignoreFilters` searches every item rather than those the item filters let through,
    * and takes crafting options of any ML; it can't see Essence Crafting items, which
    * only exist in the filtered gear.
+   *
+   * An augment slot doesn't make an item part of a set: a set augment fits nearly every
+   * Colorless-taking slot, so counting those listed most of the game's gear for it. The
+   * set drawer offers the open augment slots on equipped gear instead.
    */
   findGearInSet(setName: string, { ignoreFilters = false } = {}): Item[] {
     const results: Item[] = [];
@@ -1197,6 +1201,9 @@ export class GearDbService {
         }
 
         for (const craftable of item.crafting) {
+          if (craftable.isColoredAugmentSystem) {
+            continue;
+          }
           const matchingOption = craftable.options.find(option =>
             option.set === setName &&
             option.isWithinMaxLevel(maxLevel)
@@ -1216,6 +1223,24 @@ export class GearDbService {
     }
 
     return results;
+  }
+
+  /** Whether a set augment puts an item in the named set, e.g. "Set Augment: Quickblade". */
+  isAugmentSet(setName: string): boolean {
+    if (!setName) {
+      return false;
+    }
+    for (const [systemName, craftables] of this.craftingList) {
+      if (!isAugmentSystemName(systemName)) {
+        continue;
+      }
+      for (const craftable of craftables.values()) {
+        if (craftable.options.some(option => option.set === setName)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**

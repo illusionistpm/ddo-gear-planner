@@ -8,8 +8,8 @@ import sharedConstants from '../../../shared/constants.json';
 // Players' reports of wrong item data: POST /api/reports. Anyone can send
 // one, no sign-in needed, so it's rate-limited per IP well below the build
 // endpoints. Each report is stored in D1 (migrations/0010_data_reports.sql)
-// and then, best effort and after the response, opened as an issue on the
-// repository. Issues are public: the contact field stays in D1, and
+// and then, best effort, opened as an issue on the repository, which the
+// response links to when it opens in time. Issues are public: the contact field stays in D1, and
 // everything else the reporter typed is escaped so it can't mention anyone,
 // link an issue or show an image.
 
@@ -26,6 +26,12 @@ export const GITHUB_OWNER = 'illusionistpm';
 export const GITHUB_REPO_NAME = 'ddo-gear-planner';
 export const GITHUB_REPO = `${GITHUB_OWNER}/${GITHUB_REPO_NAME}`;
 export const GITHUB_LABEL = 'data-report';
+/**
+ * How long the response waits for the report's issue, so it can link to it.
+ * Opening one takes three calls to GitHub, typically a second all told; past
+ * this the report is answered without a link, and the issue still opens.
+ */
+export const ISSUE_WAIT_MS = 5000;
 const MAX_TITLE_LENGTH = 120;
 
 export interface DataReport {
@@ -227,6 +233,25 @@ export async function handleCreateReport(request: Request, env: Env, waiter: Wai
     return errorResponse(500, 'Could not store the report.');
   }
 
-  waiter.waitUntil(createIssueForReport(env, report, row.id));
-  return jsonResponse({ id: row.id }, { status: 201 });
+  // Opened before answering, so the reporter gets a link to follow it by;
+  // waitUntil keeps it going if it outlasts the wait.
+  const issue = createIssueForReport(env, report, row.id);
+  waiter.waitUntil(issue);
+  const issueNumber = await withinMs(issue, ISSUE_WAIT_MS);
+  return jsonResponse(issueNumber === null ? { id: row.id } : { id: row.id, issueUrl: issueUrl(issueNumber) }, { status: 201 });
+}
+
+export function issueUrl(issueNumber: number): string {
+  return `https://github.com/${GITHUB_REPO}/issues/${issueNumber}`;
+}
+
+/** The promise's value if it settles within `ms`, else null. */
+async function withinMs<T>(promise: Promise<T | null>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ms); });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

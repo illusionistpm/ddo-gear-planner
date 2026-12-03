@@ -99,6 +99,10 @@
   margin-top: 0.1rem;
 }
 
-.data-report-sent-text {
+.data-report-sent-text p {
   margin: 0;
+}
+
+.data-report-sent-text p + p {
+  margin-top: var(--space-8);
 }

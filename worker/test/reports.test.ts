@@ -6,6 +6,7 @@ import {
   composeIssueTitle,
   DataReport,
   escapeMarkdown,
+  ISSUE_WAIT_MS,
   MAX_REPORT_CONTACT_LENGTH,
   MAX_REPORT_FIELD_LENGTH,
   MAX_REPORT_MESSAGE_LENGTH,
@@ -169,14 +170,14 @@ describe('POST /api/reports', () => {
     vi.restoreAllMocks();
   });
 
-  it('stores the report, answers 201 with its id, and opens a labelled issue afterwards', async () => {
+  it('stores the report, opens a labelled issue, and answers 201 with its id and the issue\'s link', async () => {
     const { env, db } = envWithToken();
     const waiter = collectingWaiter();
 
     const response = await worker.fetch(reportRequest(validBody), env, waiter as unknown as ExecutionContext);
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ id: 1 });
+    expect(await response.json()).toEqual({ id: 1, issueUrl: 'https://github.com/illusionistpm/ddo-gear-planner/issues/321' });
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://ddo-gear-planner.com');
     expect(db.dataReports).toHaveLength(1);
     const row = db.dataReports[0];
@@ -268,9 +269,30 @@ describe('POST /api/reports', () => {
     await waiter.settle();
 
     expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ id: 1 });
     expect(db.dataReports[0].github_issue_number).toBeNull();
     expect(errors).toHaveBeenCalled();
     expect(JSON.stringify(errors.mock.calls)).not.toContain(TOKEN);
+  });
+
+  it('answers without a link when GitHub is slow, and still opens the issue afterwards', async () => {
+    vi.useFakeTimers();
+    let answer!: (response: Response) => void;
+    fetchMock.mockImplementation(githubFetch(() => new Promise<Response>(resolve => { answer = resolve; })));
+    const { env, db } = envWithToken();
+    const waiter = collectingWaiter();
+
+    const pending = worker.fetch(reportRequest(validBody), env, waiter as unknown as ExecutionContext);
+    await vi.waitFor(() => expect(issueCalls(fetchMock)).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(ISSUE_WAIT_MS);
+    const response = await pending;
+    vi.useRealTimers();
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ id: 1 });
+    answer(new Response(JSON.stringify({ number: 400 }), { status: 201 }));
+    await waiter.settle();
+    expect(db.dataReports[0].github_issue_number).toBe(400);
   });
 
   it('still answers 201 when the App isn\'t installed, logging the step without the key', async () => {

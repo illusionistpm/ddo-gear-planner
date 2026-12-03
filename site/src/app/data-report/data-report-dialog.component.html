@@ -2,7 +2,12 @@
   @if (status === 'sent') {
     <div class="data-report-sent" role="status">
       <i class="fas fa-circle-check data-report-sent-icon" aria-hidden="true"></i>
-      <p class="data-report-sent-text">Thanks! Your report was sent, and will be looked at when the data is next checked.</p>
+      <div class="data-report-sent-text">
+        <p>Thanks! Your report was sent, and will be looked at when the data is next checked.</p>
+        @if (issueUrl) {
+          <p><a class="data-report-issue-link" [href]="issueUrl" target="_blank" rel="noopener noreferrer">Follow it on GitHub</a></p>
+        }
+      </div>
     </div>
     <div class="list-dialog-actions">
       <button type="button" class="pill-button primary data-report-done" (click)="close()">Close</button>

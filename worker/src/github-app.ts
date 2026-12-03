@@ -1,6 +1,6 @@
 import { importPKCS8, SignJWT } from 'jose';
 
-// Acting on GitHub as the gear-planner-bot GitHub App rather than a person:
+// Acting on GitHub as the double-barreled-kobold GitHub App rather than a person:
 // what it opens is authored by the bot, so the repository's owner is
 // notified of it like anyone else's (GitHub never notifies you of your own
 // actions, which is what a personal token made every data report).

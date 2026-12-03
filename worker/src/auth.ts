@@ -17,7 +17,7 @@ export interface Env {
   AUTH0_ISSUER_DOMAINS?: string;
   // Comma-separated - see cors.ts for why this isn't a single origin.
   ALLOWED_ORIGINS: string;
-  // The gear-planner-bot GitHub App (github-app.ts), which opens a GitHub
+  // The double-barreled-kobold GitHub App (github-app.ts), which opens a GitHub
   // issue for each data report (routes/reports.ts): its App ID and its
   // private key as GitHub downloads it, uploaded with `wrangler secret put`.
   // Hyphenated, so read as env['...']. Optional: without both, reports are

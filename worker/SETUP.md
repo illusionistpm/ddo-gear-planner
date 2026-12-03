@@ -40,17 +40,20 @@ your actual Cloudflare and Auth0 accounts, which I can't act on myself.
    is created the same way, by the `v2` entry. Apply `0008_groups.sql`
    (step 4) before deploying the Worker that reads it.
 8. Data reports (`POST /api/reports`, `src/routes/reports.ts`) open a GitHub
-   issue labelled `data-report` for each report, as the `gear-planner-bot`
-   GitHub App (`src/github-app.ts`). It's an App rather than a personal
-   token so the issues are the bot's, and so you're notified of them: GitHub
-   never notifies you of your own actions. Without the App, reports are
+   issue labelled `data-report` for each report, as the
+   `double-barreled-kobold` GitHub App (`src/github-app.ts`). It's an App
+   rather than a personal token so the issues are the bot's, and so you're
+   notified of them: GitHub never notifies you of your own actions. Without
+   the App, reports are
    still stored in D1 (`data_reports`), just not opened as issues. Apply
    `0010_data_reports.sql` (step 4) before deploying the Worker that writes
    it - nothing applies migrations automatically.
    - **GitHub -> Settings -> Developer settings -> GitHub Apps -> New GitHub
-     App.** Name `gear-planner-bot`; any homepage URL; uncheck **Webhook ->
-     Active**. Repository permissions: **Issues: Read and write** (Metadata:
-     Read-only comes with it). "Only on this account". Create it.
+     App.** Name `double-barreled-kobold`; homepage URL
+     `https://ddo-gear-planner.com` (required, but only shown on the App's
+     public page); uncheck **Webhook -> Active**. Repository permissions:
+     **Issues: Read and write** (Metadata: Read-only comes with it). "Only
+     on this account". Create it.
    - On the App's page, note the **App ID**, then **Generate a private key**,
      which downloads a `.pem`. Then **Install App** -> your account -> **Only
      select repositories** -> `ddo-gear-planner`.

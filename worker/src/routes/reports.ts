@@ -157,7 +157,7 @@ async function hashIp(ip: string): Promise<string> {
 }
 
 /**
- * Opens the report's GitHub issue, as the gear-planner-bot App, and records
+ * Opens the report's GitHub issue, as the double-barreled-kobold App, and records
  * its number. Never throws: a failure is logged (step and status only - never
  * a key or token) and the report stays in D1 with no issue number, to be
  * picked up by hand.

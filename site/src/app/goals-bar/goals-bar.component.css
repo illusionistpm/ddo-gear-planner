@@ -7,6 +7,8 @@
 :host {
   container-type: inline-size;
   display: block;
+  /* For the floating search status (.goals-bar-status). */
+  position: relative;
   margin: 0 0 var(--space-12);
   /* Clear of the sticky planner bar when revealed with scrollIntoView. */
   scroll-margin-top: var(--space-16);
@@ -226,14 +228,33 @@
 }
 
 /* Only takes room while it has something to say. */
+/*
+ * What a pick did, floated just under the bar's left end, over the empty
+ * start of the Group by row: taking room in the flow, it pushed the whole
+ * list down and back up again each time. Only its text is shown; the region
+ * itself stays, empty, for screen readers' sake.
+ */
 .goals-bar-status {
   color: var(--text-secondary);
   font-size: 0.8rem;
+  left: 0;
   margin: 0;
+  max-width: 100%;
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  z-index: 5;
 }
 
 .goals-bar-status.has-status {
-  margin-top: var(--space-4);
+  background: var(--surface-elevated-color);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  padding: var(--space-2) var(--space-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .goals-bar-added {

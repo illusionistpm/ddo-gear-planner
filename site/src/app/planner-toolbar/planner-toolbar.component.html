@@ -38,6 +38,7 @@
   <button type="button" class="data-report-open" title="Report a data problem" aria-label="Report a data problem"
     (click)="openDataReport()">
     <span class="fas fa-flag" aria-hidden="true"></span>
+    <span class="data-report-open-label" aria-hidden="true">Report data</span>
   </button>
   <button type="button" class="shopping-list-open" [class.shopping-list-on-group]="rejoin"
     [title]="rejoin ? 'Shopping lists' : 'Shopping list'"

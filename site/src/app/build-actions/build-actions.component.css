@@ -369,7 +369,7 @@
   white-space: nowrap;
 }
 
-/* MainComponent's rows: theme, credits, Admin. Laid out by main.component.css. */
+/* MainComponent's rows: theme, About, Admin. Laid out by main.component.css. */
 .account-menu-utilities {
   display: flex;
   flex-direction: column;

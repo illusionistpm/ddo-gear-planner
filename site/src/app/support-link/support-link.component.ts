@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostBinding, HostListener, Input, Output
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostBinding, HostListener, Input
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
@@ -21,9 +21,6 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
   standalone: false
 })
 export class SupportLinkComponent {
-  /** Emits when the popover opens, so the info popover beside it can close. */
-  @Output() opened = new EventEmitter<void>();
-
   /**
    * A phone's top line has no room for this button; the planner's account
    * menu stands in for it there, and the popover still opens from here.
@@ -48,7 +45,6 @@ export class SupportLinkComponent {
     this.cdr.markForCheck();
     if (this.open) {
       this.popoverTop = button.getBoundingClientRect().bottom + 6;
-      this.opened.emit();
     }
   }
 

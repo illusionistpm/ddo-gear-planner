@@ -6,7 +6,6 @@ import { BehaviorSubject, of, Subject } from 'rxjs';
 
 import { BuildsService } from '../build/builds.service';
 import { FriendBuild, FriendShoppingList, FriendShoppingListService, FriendView } from '../planner/shopping-list/friend-shopping-list.service';
-import { CreditsComponent } from '../credits/credits.component';
 import { PageChromeComponent } from '../page-chrome/page-chrome.component';
 import { AuthService } from '../shared/auth.service';
 import { ThemeService } from '../shared/theme.service';
@@ -31,7 +30,7 @@ describe('StillNeededPageComponent', () => {
     signedIn = new BehaviorSubject(false);
     listMine = vi.fn(() => of([]));
     await TestBed.configureTestingModule({
-      declarations: [StillNeededPageComponent, PageChromeComponent, SupportLinkComponent, CreditsComponent],
+      declarations: [StillNeededPageComponent, PageChromeComponent, SupportLinkComponent],
       imports: [RouterLink],
       // app-shopping-list is ShoppingListComponent's to test.
       schemas: [NO_ERRORS_SCHEMA],
@@ -69,7 +68,7 @@ describe('StillNeededPageComponent', () => {
     arrive({ status: 'ready', name: 'Their Build', entries: [] });
 
     expect(el().querySelector('.page-chrome app-support-link')).toBeTruthy();
-    expect(el().querySelector('.page-chrome app-credits')).toBeTruthy();
+    expect(el().querySelector('.page-chrome a.page-chrome-about')?.getAttribute('href')).toBe('/about.html');
     expect(el().querySelector('app-build-actions')).toBeNull();
     expect(el().querySelector('app-planner-toolbar')).toBeNull();
   });

@@ -182,6 +182,8 @@ app-admin-link {
   cursor: pointer;
   font: inherit;
   text-align: left;
+  /* Some rows are links to the static pages. */
+  text-decoration: none;
 }
 
 .menu-row-kbd {
@@ -247,6 +249,15 @@ app-admin-link {
 .menu-theme-option.active {
   background: var(--primary-fill-color);
   color: var(--on-accent-text-color);
+}
+
+/* Small print under the menu's rows. */
+.menu-data-built {
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-8) var(--space-8) var(--space-2);
 }
 
 /* Ko-fi is in the bar itself from here up; the menu only stands in for it on a phone. */

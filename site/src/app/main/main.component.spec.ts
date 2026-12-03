@@ -1,6 +1,5 @@
 import type { MockedObject } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
@@ -12,7 +11,8 @@ import { BuildsService } from '../build/builds.service';
 import { CurrentBuildService } from '../build/current-build.service';
 import { BuildUrlIdentity, QueryParamsService } from '../build/query-params.service';
 import { MainComponent } from './main.component';
-import { CreditsComponent } from '../credits/credits.component';
+import buildInfo from '@data/build-info.json';
+import { formatBuiltAt } from '../shared/format-built-at';
 import { ThemeService } from '../shared/theme.service';
 import { EquippedService } from '../planner/equipped.service';
 import { FiltersService } from '../planner/filters.service';
@@ -606,7 +606,7 @@ describe('MainComponent', () => {
         .filter(node => !(node instanceof HTMLElement && node.classList.contains('kbd-hint')))
         .map(node => node.textContent).join('').trim();
       expect([...menu.querySelectorAll('.menu-row')].map(label))
-        .toEqual(['About and credits', 'Keyboard shortcuts', 'Report a data problem', 'Buy me a coffee']);
+        .toEqual(['About and credits', "What's new", 'Keyboard shortcuts', 'Report a data problem', 'Buy me a coffee']);
       expect(menu.querySelector('app-admin-link')).not.toBeNull();
     });
 
@@ -634,19 +634,28 @@ describe('MainComponent', () => {
       expect(option('Dark theme').getAttribute('aria-pressed')).toBe('false');
     });
 
-    it('opens the credits from the account menu, closing the menu', () => {
-      const credits = fixture.debugElement.query(By.directive(CreditsComponent)).componentInstance as CreditsComponent;
+    it('links the static About and What\'s new pages from the account menu, in a new tab', () => {
+      const links = [...fixture.nativeElement.querySelectorAll('.account-menu a.menu-row')] as HTMLAnchorElement[];
+      expect(links.map(a => [a.textContent?.trim(), a.getAttribute('href'), a.target]))
+        .toEqual([['About and credits', '/about.html', '_blank'], ["What's new", '/whats-new.html', '_blank']]);
+    });
+
+    it('says when the game data was built, at the foot of the account menu', () => {
+      const note = fixture.nativeElement.querySelector('.account-menu .menu-data-built') as HTMLElement;
+      expect(note.textContent?.replace(/\s+/g, ' ').trim())
+        .toBe(`Game data from DDO Wiki, built ${formatBuiltAt(buildInfo.builtAt)}`);
+    });
+
+    it('closes the account menu when an About link is followed', () => {
       (fixture.nativeElement.querySelector('.account-toggle') as HTMLButtonElement).click();
       fixture.detectChanges();
-
-      const row = [...fixture.nativeElement.querySelectorAll('.menu-row')]
-        .find((e: Element) => e.textContent?.trim() === 'About and credits') as HTMLButtonElement;
-      row.click();
+      const about = fixture.nativeElement.querySelector('.account-menu a[href="/about.html"]') as HTMLAnchorElement;
+      // The link opens a new tab; jsdom would try to navigate, so only the handler is under test.
+      about.addEventListener('click', event => event.preventDefault());
+      about.click();
       fixture.detectChanges();
 
-      expect(credits.open).toBe(true);
       expect(fixture.nativeElement.querySelector('.account-menu.open')).toBeNull();
-      credits.close();
     });
 
     it('shows the active filters in the peek, with no native tooltip on the Filters button to cover it', () => {

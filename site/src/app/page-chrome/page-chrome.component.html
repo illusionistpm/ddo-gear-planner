@@ -21,7 +21,7 @@
     <ng-content></ng-content>
   </div>
   <div class="page-chrome-site">
-    <app-support-link #support (opened)="credits.close()"></app-support-link>
+    <app-support-link></app-support-link>
     <button type="button" class="theme-toggle"
       [class.dark]="theme.isDarkTheme()"
       [attr.aria-pressed]="theme.isDarkTheme()"
@@ -30,6 +30,9 @@
       (click)="theme.toggleTheme()">
       <i class="fas theme-toggle-icon" [class.fa-sun]="theme.isDarkTheme()" [class.fa-moon]="!theme.isDarkTheme()" aria-hidden="true"></i>
     </button>
-    <app-credits #credits (opened)="support.close()"></app-credits>
+    <a class="page-chrome-about" href="/about.html" target="_blank" rel="noopener"
+      title="About and credits" aria-label="About and credits">
+      <i class="fas fa-circle-info" aria-hidden="true"></i>
+    </a>
   </div>
 </header>

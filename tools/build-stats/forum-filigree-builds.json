@@ -78,6 +78,41 @@
  "elementNote": "elements add '<Element> Spell Power' to a build's goals.",
  "builds": [
   {
+   "source": "https://forums.ddo.com/index.php?threads/12028/post-137873",
+   "title": "Fixer Upper - Bob the Wolf",
+   "date": "2024-06-08",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 4,
+    "Sucker Punch": 3,
+    "Treachery": 3,
+    "One Against Many": 2,
+    "The Long Shadow": 2,
+    "The Blood Feast": 1,
+    "The Serpent": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12193/post-140477",
+   "title": "Best Dps with AOE",
+   "date": "2024-06-15",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 5,
+    "Shattered Device": 4,
+    "Prowess": 3,
+    "One Against Many": 2,
+    "Sucker Punch": 2
+   },
+   "note": "The same loadout appears in two more posts by its author."
+  },
+  {
    "source": "https://forums.ddo.com/index.php?threads/12287/post-141648",
    "title": "Fixer Upper- Praetor's First-Life Paladin Tank",
    "date": "2024-06-19",
@@ -110,6 +145,25 @@
     "Prowess": 5,
     "One Against Many": 3,
     "Sucker Punch": 3
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12428/post-143471",
+   "title": "12artificer/6dragonlord/2rogue with 21 imbue dice and sonic damage build",
+   "date": "2024-06-26",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "extraGoals": [
+    "Imbue Dice"
+   ],
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 5,
+    "Shattered Device": 4,
+    "The Long Shadow": 3,
+    "Spines of the Manticore": 2,
+    "The Wreath of Flame": 2
    }
   },
   {
@@ -253,6 +307,22 @@
    }
   },
   {
+   "source": "https://forums.ddo.com/index.php?threads/14189/post-171416",
+   "title": "Fixer Upper- Out of Ammo",
+   "date": "2024-09-14",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Crackshot Negotiator": 4,
+    "Shattered Device": 4,
+    "Spines of the Manticore": 4,
+    "The Wreath of Flame": 2,
+    "Wildhunter": 2
+   }
+  },
+  {
    "source": "https://forums.ddo.com/index.php?threads/14256/post-172767",
    "title": "Comprehensive EK Guide - Updated with Build",
    "date": "2024-09-18",
@@ -331,6 +401,22 @@
     "Soulweaver": 1
    },
    "note": "Weapon from the later post; artifact from the first post (Grandfather's Shield, Snake Bite/Grandfather's Shield, To Hell and Back/Embraced by Light, Sanctified Fervor/Reverberation)."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/15386/post-189751",
+   "title": "U70: low life dark hunter trapper inquis",
+   "date": "2024-11-09",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Crackshot Negotiator": 4,
+    "Spines of the Manticore": 4,
+    "The Long Shadow": 3,
+    "The Wreath of Flame": 3,
+    "Wildhunter": 2
+   }
   },
   {
    "source": "https://forums.ddo.com/index.php?threads/15673/post-194583",
@@ -535,6 +621,23 @@
    "note": "The replier's fighter tank."
   },
   {
+   "source": "https://forums.ddo.com/index.php?threads/23359/post-323652",
+   "title": "Looking for endgame longbow ranger build/gear",
+   "date": "2025-10-12",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Crackshot Negotiator": 4,
+    "Spines of the Manticore": 4,
+    "The Long Shadow": 3,
+    "Reverberation": 2,
+    "The Wreath of Flame": 2,
+    "Wildhunter": 2
+   }
+  },
+  {
    "source": "https://forums.ddo.com/index.php?threads/23591/post-327186",
    "title": "U75 - H-Elf Dps/DC Air Savant/Wild Mage Pure Caster",
    "date": "2025-10-22",
@@ -639,6 +742,23 @@
     "One Against Many": 2,
     "Sucker Punch": 2,
     "Treachery": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/25389/post-356507",
+   "title": "Any Advice for Chain Build?",
+   "date": "2026-01-19",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 5,
+    "Treachery": 3,
+    "One Against Many": 2,
+    "Shattered Device": 2,
+    "Sucker Punch": 2,
+    "The Long Shadow": 2
    }
   },
   {

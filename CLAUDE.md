@@ -294,6 +294,11 @@ Things that behave differently from the Jasmine/Chrome days, and cost real time:
   A new, renamed or removed capability also updates `site/src/about.html`, the
   plain-HTML page crawlers and research tools read to learn what the planner
   does; a stale claim there is how they got it wrong.
+- **Player-facing copy is American English** - color, gray, leveling, labeled,
+  canceled, -ize. The code's comments and identifiers are largely British, so
+  copy written next to them drifts British; don't take them as the model, and
+  don't rename them for it. `npm run lint` (`site/tools/check-static-pages.js`)
+  checks the static pages and templates against a list of British spellings.
 - No attribution trailers in commits.
 - Tests that pin current behaviour ("characterization tests") are committed
   **before** the refactor they guard, so a revert keeps them.

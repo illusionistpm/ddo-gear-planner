@@ -104,7 +104,7 @@
             <button type="button" class="start-chip" role="radio" [attr.aria-checked]="answers.level === 'endgame'"
               (click)="setEndgame(true)">Endgame ({{endgameLabel}})</button>
             <button type="button" class="start-chip" role="radio" [attr.aria-checked]="answers.level !== 'endgame'"
-              (click)="setEndgame(false)">Levelling</button>
+              (click)="setEndgame(false)">Leveling</button>
           </div>
           @if (answers.level !== 'endgame') {
             <div class="start-levels">

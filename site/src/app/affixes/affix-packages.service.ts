@@ -3,6 +3,7 @@ import { Observable, distinctUntilChanged, map } from 'rxjs';
 
 import { AffixService } from './affix.service';
 import { EquippedService } from '../planner/equipped.service';
+import { isGoalCovered, isPackageTracked } from './opposite-goals';
 
 /** The build goals in brief, for the collapsed goals bar. */
 export interface BuildGoalsSummary {
@@ -58,6 +59,7 @@ export class AffixPackagesService {
       'Incorporeal Bypass', 'Armor Class', 'Deception', 'Improved Deception', 'Action Boost Charges', 'Diversion']);
     this.packages.set('Ranged', ['Ranged Alacrity', 'Ranged Power', 'Doubleshot', 'Deadly', 'Seeker', 'Accuracy', 'Armor-Piercing',
       'Incorporeal Bypass', 'Deception', 'Improved Deception', 'Action Boost Charges', 'Sneak Attack Dice', 'Greater Marksmanship']);
+    this.packages.set('Tank', ['Incite', 'Intimidate', 'Armor Class']);
 
     this.packages.set('Caster', ['Spellcraft', 'Wizardry', 'Spell Penetration', 'Concentration', 'Magical Efficiency']);
     this.packages.set('Trapping', ['Open Lock', 'Disable Device', 'Spot', 'Search']);
@@ -79,8 +81,9 @@ export class AffixPackagesService {
     this.spellpowerPackages = this.canonicalizePackageMap(this.spellpowerPackages);
   }
 
+  /** Whether a package is tracked: each of its goals, or the goal it yields to (Melee's Diversion to Tank's Incite). */
   isSelected(affixes: string[] | undefined, tracked: ReadonlySet<string>): boolean {
-    return !!affixes && affixes.length > 0 && affixes.every(affix => tracked.has(affix));
+    return isPackageTracked(affixes, tracked);
   }
 
   /**
@@ -137,7 +140,7 @@ export class AffixPackagesService {
           packages.push({ name: key, without: [] });
           continue;
         }
-        const missing = affixes.filter(affix => !tracked.has(affix));
+        const missing = affixes.filter(affix => !isGoalCovered(affix, tracked));
         const stillListed = affixes.filter(affix => tracked.has(affix) && !coveredNames.has(affix));
         if (missing.length <= SHARED_PACKAGE_MAX_MISSING && 1 + missing.length < stillListed.length) {
           packages.push({ name: key, without: missing });

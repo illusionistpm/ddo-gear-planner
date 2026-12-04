@@ -69,6 +69,22 @@ describe('EquippedService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('drops a goal\'s opposite when it is tracked: threat increase and threat reduction', () => {
+    const service: EquippedService = TestBed.inject(EquippedService);
+
+    service.addImportantAffix('Diversion');
+    expect(service.addImportantAffix('Incite')).toEqual(['Incite']);
+    expect(service.isImportantAffix('Diversion')).toBe(false);
+
+    service.addImportantAffix('Diversion');
+    expect(service.isImportantAffix('Incite')).toBe(false);
+
+    // Both at once: the later wins.
+    service.setImportantAffixes([]);
+    expect(service.addImportantAffixes(['Diversion', 'Melee Power', 'Incite'])).toEqual(['Melee Power', 'Incite']);
+    expect(service.isImportantAffix('Diversion')).toBe(false);
+  });
+
   it('tracks percent variants when the base affix is selected', () => {
     const service: EquippedService = TestBed.inject(EquippedService);
 

@@ -1,3 +1,4 @@
+import { withoutYieldedGoals } from '../affixes/opposite-goals';
 import {
   ALL_WEAPON_TYPES, ARMOR_TYPES, MELEE_WEAPON_TYPES, OFFHAND_TYPES, RANGED_WEAPON_TYPES, TWO_HANDED_WEAPON_TYPES
 } from '../gear/item-type-groups';
@@ -10,13 +11,16 @@ import {
 /**
  * What a build does. A build can tick several (a hybrid), each adding its package and its
  * questions; a healer is a caster with Healing spell power. None ticked is the player's own mix:
- * no role package, and every later question open.
+ * no role package, and every later question open. A tank holds aggro in melee, so it asks what
+ * melee asks; ticked with melee, its threat increase wins over Melee's threat reduction.
  */
-export type BuildRole = 'melee' | 'ranged' | 'caster' | 'healer';
-export const BUILD_ROLES: ReadonlyArray<BuildRole> = ['melee', 'ranged', 'caster', 'healer'];
+export type BuildRole = 'melee' | 'ranged' | 'caster' | 'healer' | 'tank';
+export const BUILD_ROLES: ReadonlyArray<BuildRole> = ['melee', 'ranged', 'caster', 'healer', 'tank'];
 
 type Roles = ReadonlyArray<BuildRole>;
-const ticksMartial = (roles: Roles) => roles.includes('melee') || roles.includes('ranged');
+/** Melee, or a tank, which fights in melee. */
+export const fightsInMelee = (roles: Roles) => roles.includes('melee') || roles.includes('tank');
+const ticksMartial = (roles: Roles) => fightsInMelee(roles) || roles.includes('ranged');
 const ticksCasting = (roles: Roles) => roles.includes('caster') || roles.includes('healer');
 
 /** Whether the setup asks about weapons, trance and damage boosts: a melee or ranged role, or none ticked. */
@@ -29,9 +33,9 @@ export function casts(roles: Roles): boolean {
   return roles.length === 0 || ticksCasting(roles);
 }
 
-/** Whether it asks about tactics: melee, or none ticked. */
+/** Whether it asks about tactics: melee or tank, or none ticked. */
 export function usesTactics(roles: Roles): boolean {
-  return roles.length === 0 || roles.includes('melee');
+  return roles.length === 0 || fightsInMelee(roles);
 }
 /**
  * A battle trance: 'universal' (from a universal enhancement tree: Insight Deadly and tactics DCs)
@@ -228,6 +232,9 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
   if (roles.includes('ranged')) {
     add(context.packages.get('Ranged'));
   }
+  if (roles.includes('tank')) {
+    add(context.packages.get('Tank'));
+  }
   if (ticksCasting(roles)) {
     add(context.packages.get('Caster'));
   }
@@ -252,7 +259,7 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
   }
 
   return {
-    tracked,
+    tracked: withoutYieldedGoals(tracked),
     levelRange: levelRangeOf(answers, context.maxLevel),
     showRaid: answers.showRaid,
     showRare: answers.showRare,
@@ -263,14 +270,14 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
 }
 
 /**
- * The weapon types a build's melee and ranged roles default to, together; null (no filter) for
+ * The weapon types a build's melee (or tank) and ranged roles default to, together; null (no filter) for
  * casters and healers, and for a build with no role ticked.
  */
 export function defaultWeapons(roles: ReadonlyArray<BuildRole>): string[] | null {
   if (!ticksMartial(roles)) {
     return null;
   }
-  return [...(roles.includes('melee') ? MELEE_WEAPON_TYPES : []), ...(roles.includes('ranged') ? RANGED_WEAPON_TYPES : [])];
+  return [...(fightsInMelee(roles) ? MELEE_WEAPON_TYPES : []), ...(roles.includes('ranged') ? RANGED_WEAPON_TYPES : [])];
 }
 
 /** The weapon types a build allows; null when weapons aren't filtered. */

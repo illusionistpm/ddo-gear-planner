@@ -1,4 +1,5 @@
 import { DAMAGE_BOOSTS } from '../affixes/affix-packages.service';
+import { isPackageTracked } from '../affixes/opposite-goals';
 import { ExternalAffixEntry } from '../affixes/external-affix';
 import { ALL_WEAPON_TYPES, ARMOR_TYPES, OFFHAND_TYPES } from '../gear/item-type-groups';
 import {
@@ -30,10 +31,7 @@ const ALL_STEPS = ['role', 'sources', 'weapons', 'armor', 'stats', 'trance', 'ex
  * only partly tracked) is left to extraGoals, which an edit keeps.
  */
 export function answersFromBuild(build: BuildState, context: PlanContext): NewBuildAnswers {
-  const has = (affixes: Iterable<string> | undefined) => {
-    const list = Array.from(affixes ?? []);
-    return list.length > 0 && list.every(affix => build.tracked.has(affix));
-  };
+  const has = (affixes: Iterable<string> | undefined) => isPackageTracked(affixes, build.tracked);
   // Each package fully tracked is a role ticked; a caster tracking Healing spell power is a
   // healer (and a caster too, with other spell power). No package fits: no role ticked, the
   // player's own mix, where every question is open.
@@ -53,6 +51,9 @@ export function answersFromBuild(build: BuildState, context: PlanContext): NewBu
   }
   if (caster && healing) {
     roles.push('healer');
+  }
+  if (has(context.packages.get('Tank'))) {
+    roles.push('tank');
   }
 
   const answers = emptyAnswers();

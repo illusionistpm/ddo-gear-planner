@@ -5,8 +5,9 @@ import { NewBuildAnswers, PlanContext, emptyAnswers, planFromAnswers, withRoles 
 const context: PlanContext = {
   packages: new Map([
     ['Basic', ['Constitution', 'Dodge']],
-    ['Melee', ['Melee Power', 'Deadly']],
+    ['Melee', ['Melee Power', 'Deadly', 'Diversion']],
     ['Ranged', ['Ranged Power', 'Deadly']],
+    ['Tank', ['Incite', 'Intimidate']],
     ['Caster', ['Spellcraft']],
     ['Trapping', ['Disable Device']]
   ]),
@@ -54,6 +55,10 @@ describe('answersFromBuild', () => {
     ['a melee caster with Fire and Healing', {
       ...withRoles(emptyAnswers(), ['melee', 'caster', 'healer']), spellpowers: ['Healing', 'Fire'], tactics: ['Stunning'],
       abilities: ['Strength', 'Wisdom', 'Charisma']
+    }],
+    ['a tank', { ...withRoles(emptyAnswers(), ['tank']), tactics: ['Stunning'], abilities: ['Strength'] }],
+    ['a tank who also fights in melee, so tracks no threat reduction', {
+      ...withRoles(emptyAnswers(), ['melee', 'tank']), abilities: ['Strength']
     }],
     ['a build with no role ticked', {
       ...withRoles(emptyAnswers(), []), abilities: ['Strength', 'Charisma'], spellpowers: ['Fire'], tactics: ['Stunning'],

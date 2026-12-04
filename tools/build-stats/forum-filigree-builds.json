@@ -40,7 +40,9 @@
    "Fortification",
    "Healing Amplification",
    "Incite",
-   "Melee Power"
+   "Melee Power",
+   "Intimidate",
+   "Armor Class"
   ],
   "healer": [
    "Positive Spell Power",

@@ -4,6 +4,7 @@ import { Observable, BehaviorSubject, Subject } from 'rxjs';
 import { Item } from '../gear/item';
 import { Affix } from '../affixes/affix';
 import { AffixRank } from '../affixes/affix-rank.enum';
+import { OPPOSITE_GOALS } from '../affixes/opposite-goals';
 
 import { GearDbService, SetBonusThreshold } from '../gear/gear-db.service';
 import { ParamsAdapter, QueryParamsListener, QueryParamsService } from '../build/query-params.service';
@@ -969,12 +970,19 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
     return this.addImportantAffixes([affix]);
   }
 
-  /** Tracks several affixes (and their companions) with a single recompute, rather than one per affix. */
+  /**
+   * Tracks several affixes (and their companions) with a single recompute, rather than one per affix.
+   * A goal drops its opposite (OPPOSITE_GOALS): tracking Incite stops tracking Diversion. Within
+   * one call, the later of two opposites wins.
+   */
   addImportantAffixes(affixes: Iterable<string>) {
-    const addedAffixes = Array.from(this.expandTrackedAffixes(affixes))
+    const requested = Array.from(this.expandTrackedAffixes(affixes));
+    const addedAffixes = requested
+      .filter((trackedAffix, i) => !requested.slice(i + 1).includes(OPPOSITE_GOALS.get(trackedAffix) ?? ''))
       .filter(trackedAffix => !this.importantAffixes.has(trackedAffix));
     if (addedAffixes.length) {
       for (const trackedAffix of addedAffixes) {
+        this.importantAffixes.delete(OPPOSITE_GOALS.get(trackedAffix) ?? '');
         this.importantAffixes.add(trackedAffix);
       }
       this.importantAffixesSubject.next(new Set(this.importantAffixes));

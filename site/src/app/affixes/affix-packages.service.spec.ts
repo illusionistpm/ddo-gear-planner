@@ -152,6 +152,26 @@ describe('AffixPackagesService', () => {
     expect(service.packages.get('Ranged')).toContain('Incorporeal Bypass');
   });
 
+  it('names Melee and Tank together, the tank\'s threat increase standing in for Melee\'s threat reduction', () => {
+    service.addPackage('Melee');
+    service.addPackage('Tank');
+    const tracked = equipped.getImportantAffixes();
+
+    expect(tracked.has('Incite')).toBe(true);
+    expect(tracked.has('Diversion')).toBe(false);
+    expect(service.summarize(tracked)).toEqual({ packages: ['Melee', 'Tank'], otherCount: 0 });
+    expect(service.describeGoalsForSharing(tracked).packages).toEqual([
+      { name: 'Melee', without: [] }, { name: 'Tank', without: [] }
+    ]);
+  });
+
+  it('does not name Tank for a melee build: threat reduction never stands in for threat increase', () => {
+    service.addPackage('Melee');
+    equipped.addImportantAffix('Intimidate');
+
+    expect(service.summarize(equipped.getImportantAffixes()).packages).toEqual(['Melee']);
+  });
+
   it('never treats an empty list as selected', () => {
     expect(service.isSelected([], new Set())).toBe(false);
     expect(service.isSelected(undefined, new Set(['Strength']))).toBe(false);
@@ -229,6 +249,11 @@ describe('AffixPackagesService', () => {
       expect(DAMAGE_BOOSTS).toContain('Enhanced Bloodrage');
       expect(DAMAGE_BOOSTS).not.toContain('Blood Rage');
       expect(DAMAGE_BOOSTS).not.toContain('Bloodrage');
+    });
+
+    it('tracks threat, Intimidate and AC in the tank bundle, and threat reduction in the melee one', () => {
+      expect(service.packages.get('Tank')).toEqual(['Incite', 'Intimidate', 'Armor Class']);
+      expect(service.packages.get('Melee')).toContain('Diversion');
     });
 
     it('leaves what the basic bundle already tracks out of the melee and ranged bundles', () => {

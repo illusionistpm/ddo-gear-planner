@@ -148,6 +148,20 @@ describe('StartFlowComponent', () => {
     expect(TestBed.inject(NewBuildService).consumeHandOff()).toBe(true);
   });
 
+  it('sets up a tank who fights in melee: threat increase and no threat reduction, melee weapons only', async () => {
+    await click('.start-guided');
+    await click('.start-role-melee');
+    await click('.start-role-tank');
+    expect(el().querySelector('.start-role-tank')?.getAttribute('aria-checked')).toBe('true');
+    await click('.start-finish-now');
+
+    const tracked = decodedUrl()['tracked'] as string[];
+    expect(tracked).toEqual(expect.arrayContaining(['Melee Power', 'Incite', 'Intimidate', 'Armor Class']));
+    expect(tracked).not.toContain('Diversion');
+    expect(decodedUrl()['hiddentypes']).toEqual(expect.stringContaining('Long Bows'));
+    expect(decodedUrl()['hiddentypes']).not.toEqual(expect.stringContaining('Long Swords'));
+  });
+
   it('starts planning from the first step, on Basic and nothing else', async () => {
     await click('.start-guided');
     await click('.start-finish-now');

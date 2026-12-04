@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { take } from 'rxjs';
 
 import { AffixPackagesService } from '../affixes/affix-packages.service';
+import { OPPOSITE_GOALS } from '../affixes/opposite-goals';
 import { CurrentBuildService } from '../build/current-build.service';
 import { NEW_BUILD_URL } from '../build/build-route';
 import { QueryParamsService } from '../build/query-params.service';
@@ -242,8 +243,9 @@ export class NewBuildService {
       this.filters.setHiddenPacks(new Set(answers.hiddenPacks));
       const plan = planFromAnswers(answers, this.planContext());
       this.filters.setHiddenTypes(plan.hiddenTypes);
-      // Editing a build, the goals the answers don't cover stay.
-      this.equipped.setImportantAffixes([...plan.tracked, ...(this.buildEdit()?.extraGoals ?? [])]);
+      // Editing a build, the goals the answers don't cover stay - unless the answers now track their opposite.
+      const extraGoals = (this.buildEdit()?.extraGoals ?? []).filter(goal => !plan.tracked.includes(OPPOSITE_GOALS.get(goal) ?? ''));
+      this.equipped.setImportantAffixes([...plan.tracked, ...extraGoals]);
       for (const entry of this.equipped.getExternalAffixesSnapshot()) {
         if (entry.label === TRANCE_LABEL) {
           this.equipped.removeExternalAffix(entry.id);

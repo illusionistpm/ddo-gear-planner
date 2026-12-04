@@ -7,8 +7,9 @@ import {
 const context: PlanContext = {
   packages: new Map([
     ['Basic', ['Constitution', 'Dodge']],
-    ['Melee', ['Melee Power', 'Deadly']],
+    ['Melee', ['Melee Power', 'Deadly', 'Diversion']],
     ['Ranged', ['Ranged Power', 'Deadly']],
+    ['Tank', ['Incite', 'Intimidate']],
     ['Caster', ['Spellcraft']],
     ['Trapping', ['Disable Device']]
   ]),
@@ -20,6 +21,28 @@ const context: PlanContext = {
 const answers = (overrides: Partial<NewBuildAnswers> = {}): NewBuildAnswers => ({ ...emptyAnswers(), ...overrides });
 
 describe('planFromAnswers', () => {
+  it('gives a tank its package and asks what melee asks: melee weapons, tactics and a trance', () => {
+    const tank = withRoles(answers(), ['tank']);
+    const plan = planFromAnswers({ ...tank, tactics: ['Stunning'] }, context);
+
+    expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Incite', 'Intimidate', 'Stunning', 'Legendary Dust']);
+    expect(tank.trance).toBe('universal');
+    for (const type of RANGED_WEAPON_TYPES) {
+      expect(plan.hiddenTypes.has(type)).toBe(true);
+    }
+    for (const type of MELEE_WEAPON_TYPES) {
+      expect(plan.hiddenTypes.has(type)).toBe(false);
+    }
+  });
+
+  it("drops Melee's threat reduction when the build is a tank too: the tank's threat increase wins", () => {
+    const plan = planFromAnswers(withRoles(answers(), ['melee', 'tank']), context);
+
+    expect(plan.tracked).toContain('Incite');
+    expect(plan.tracked).toContain('Melee Power');
+    expect(plan.tracked).not.toContain('Diversion');
+  });
+
   it('always tracks Basic, even with no role chosen, and filters nothing', () => {
     const plan = planFromAnswers(answers(), context);
 
@@ -49,7 +72,7 @@ describe('planFromAnswers', () => {
   it('gives a melee build its package, Dust and a universal trance, and hides ranged weapons', () => {
     const plan = planFromAnswers(withRoles(answers(), ['melee']), context);
 
-    expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Melee Power', 'Deadly', 'Legendary Dust']);
+    expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Melee Power', 'Deadly', 'Diversion', 'Legendary Dust']);
     expect(plan.externals).toEqual([{ affixName: 'Deadly', bonusType: 'Insight', value: 18 }]);
     for (const type of RANGED_WEAPON_TYPES) {
       expect(plan.hiddenTypes.has(type)).toBe(true);
@@ -218,7 +241,7 @@ describe('new build choices', () => {
     const hybrid = withRoles(withRoles(answers(), ['melee']), ['melee', 'caster']);
     const plan = planFromAnswers({ ...hybrid, spellpowers: ['Fire'], tactics: ['Stunning'] }, context);
 
-    expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Melee Power', 'Deadly', 'Spellcraft', 'Combustion', 'Stunning',
+    expect(plan.tracked).toEqual(['Constitution', 'Dodge', 'Melee Power', 'Deadly', 'Diversion', 'Spellcraft', 'Combustion', 'Stunning',
       'Legendary Dust']);
     expect(plan.hiddenTypes.has('Long Bows')).toBe(true);
     expect(plan.hiddenTypes.has('Long Swords')).toBe(false);

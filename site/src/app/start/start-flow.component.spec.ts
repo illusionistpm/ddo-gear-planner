@@ -198,7 +198,7 @@ describe('StartFlowComponent', () => {
 
   it('starts levelling at 1-20', async () => {
     await click('.start-guided');
-    await click('.start-chip', 'Levelling');
+    await click('.start-chip', 'Leveling');
 
     const inputs = Array.from(el().querySelectorAll<HTMLInputElement>('.start-levels input'));
     expect(inputs.map(input => input.value)).toEqual(['1', '20']);

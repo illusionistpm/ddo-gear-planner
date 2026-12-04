@@ -19,7 +19,7 @@ describe('ddoBuilderGearText', () => {
     gearDb = TestBed.inject(GearDbService);
   });
 
-  it("writes items, then each chosen augment as its value, bonus type, affix and ML - what DDOBuilder's clipboard import matches", () => {
+  it("writes items, then each chosen augment as its affix, value, bonus type and ML - what DDOBuilder's clipboard import matches", () => {
     const slots: Array<[string, Item | null]> = [
       ['Weapon', null],
       ['Necklace', item('Necklace', 'Key of Rhukaan Draal', { 'Blue Augment Slot': 'Diamond of Constitution +14' })],
@@ -27,7 +27,7 @@ describe('ddoBuilderGearText', () => {
     ];
     expect(ddoBuilderGearText(slots)).toBe(
       'Necklace: Key of Rhukaan Draal\n'
-      + ' - Blue Augment Slot: +14 Enhancement Constitution (ML 32)\n'
+      + ' - Blue Augment Slot: Constitution +14 Enhancement (ML 32)\n'
       + 'Cloak: Sailcloth Cloak\n');
   });
 

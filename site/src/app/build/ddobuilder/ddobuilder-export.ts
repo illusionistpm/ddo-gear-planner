@@ -7,7 +7,7 @@ import { Item } from '../../gear/item';
  * pane), which reads one line per item and one per augment under it:
  *
  *   Weapon: Handwraps of the Hound
- *    - Red Augment Slot: +9 Enhancement Acid Damage (ML 32)
+ *    - Red Augment Slot: Acid Damage +9 Enhancement (ML 32)
  *
  * It finds an item by its exact name, so items come across whole. It never
  * compares an augment line with augment names: it takes the first augment for
@@ -15,15 +15,18 @@ import { Item } from '../../gear/item';
  * matching the value of an augment chosen by level. It drops the line's last
  * word (expecting the ML), and then a trailing "Enhancement".
  *
- * So an option is written as its first real affix - value, bonus type, then
- * name - with the ML last. By name, DDOBuilder recognises none of the
- * planner's coloured augments; this way, about 45% (382 of 844, and 160 of the
- * 415 in DDOBuilder's example builds). The bonus type goes before the name so
- * DDOBuilder can't drop it: written after, "Charisma +3 Enhancement" lost its
- * "Enhancement" and matched the set augment Alluring Elocution ("+3 ... to
- * Charisma") instead of Diamond of Charisma - a wrong augment, where a line
- * DDOBuilder can't place just leaves the slot empty. Its importer would place
- * most of the rest only if it also matched names.
+ * So an option is written as its first real affix - name, value, then bonus
+ * type - with the ML last, the order of DDOBuilder's own examples ("Intimidate
+ * +20 Enhancement (ML 32)"). DDOBuilder drops that trailing "Enhancement",
+ * which few augment descriptions contain; written first, it stayed in the line
+ * and failed the match ("+15 Enhancement Natural Armor" against "Natural Armor
+ * bonus to AC"). Against DDOBuilder 2.0.0.87's data, this order places 588 of
+ * the planner's 1069 coloured augments, where type-first placed 561. One
+ * option goes wrong: "Doublestrike +15" places Quickblade rather than
+ * Legendary Swordcrossed Topaz. A line DDOBuilder can't place leaves the slot
+ * empty, which is safer than a wrong augment, so check the count of wrong
+ * placements before changing the order again. Its importer would place most of
+ * the rest only if it also matched names.
  *
  * DDOBuilder's reader has no Quiver line, and takes everything after a line's
  * first colon as the augment, so the Quiver is left out and slot names lose
@@ -48,11 +51,11 @@ export function ddoBuilderGearText(slots: Iterable<readonly [string, Item | null
   return lines.length ? lines.join('\n') + '\n' : '';
 }
 
-/** "+14 Enhancement Constitution (ML 32)": an option as DDOBuilder's clipboard import can match it. */
+/** "Constitution +14 Enhancement (ML 32)": an option as DDOBuilder's clipboard import can match it. */
 export function ddoBuilderAugmentText(option: CraftableOption): string {
   const affix = option.affixes.find(candidate => candidate.type !== 'Bool');
   if (!affix) {
     return option.describe(true, false);
   }
-  return `+${affix.value} ${affix.type} ${affix.name}` + (option.ml ? ` (ML ${option.ml})` : '');
+  return `${affix.name} +${affix.value} ${affix.type}` + (option.ml ? ` (ML ${option.ml})` : '');
 }

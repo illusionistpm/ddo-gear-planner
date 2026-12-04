@@ -26,7 +26,7 @@ import { FiltersService } from '../planner/filters.service';
 import { AuthService } from '../shared/auth.service';
 import {
   ATTRIBUTES, BuildRole, LEVELLING_RANGE, NewBuildAnswers, SPELL_SCHOOLS, TACTICS, TranceChoice,
-  casts, defaultWeapons, emptyAnswers, fights, greenSteelAffix, greenSteelChoices, isTwoHandedOnly, levelRangeOf,
+  casts, defaultWeapons, emptyAnswers, fights, fightsInMelee, greenSteelAffix, greenSteelChoices, isTwoHandedOnly, levelRangeOf,
   tranceDeadlyFor, usesTactics, withRoles
 } from './new-build-plan';
 import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
@@ -50,7 +50,7 @@ const STEP_LABELS: Record<StartStep, string> = {
 };
 
 const ALL_STEPS = Object.keys(STEP_LABELS) as StartStep[];
-const ROLE_NAMES: Record<BuildRole, string> = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', healer: 'Healer' };
+const ROLE_NAMES: Record<BuildRole, string> = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', healer: 'Healer', tank: 'Tank' };
 /** Melee and ranged together, or no role ticked: every weapon family, the exotics told apart. */
 const ALL_WEAPON_FAMILIES: ItemTypeFamily[] = [
   ...MELEE_WEAPON_FAMILIES.map(family => family.label === 'Exotic' ? { ...family, label: 'Exotic melee' } : family),
@@ -92,6 +92,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   readonly roleCards: ReadonlyArray<{ role: BuildRole; name: string; icon: string; description: string }> = [
     { role: 'melee', name: 'Melee', icon: 'fa-khanda', description: 'Fights up close' },
     { role: 'ranged', name: 'Ranged', icon: 'fa-bullseye', description: 'Bows, crossbows, thrown' },
+    { role: 'tank', name: 'Tank', icon: 'fa-shield-halved', description: 'Holds aggro: threat, Intimidate, AC' },
     { role: 'caster', name: 'Caster', icon: 'fa-fire', description: 'Damage and crowd control' },
     { role: 'healer', name: 'Healer', icon: 'fa-heart-pulse', description: 'Healing spell power' }
   ];
@@ -462,7 +463,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   // Weapons and offhand
 
   get weaponFamilies(): ItemTypeFamily[] {
-    const melee = this.hasRole('melee');
+    const melee = fightsInMelee(this.answers.roles);
     const ranged = this.hasRole('ranged');
     return melee && !ranged ? MELEE_WEAPON_FAMILIES : ranged && !melee ? RANGED_WEAPON_FAMILIES : ALL_WEAPON_FAMILIES;
   }

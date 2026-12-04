@@ -30,6 +30,10 @@ describe('affix organization', () => {
     expect(getAffixCategory('Incorporeal Bypass')).toBe('Offense');
     expect(getAffixCategory('Slashing Type Bypass')).toBe('Offense');
     expect(getAffixCategory('Dodge')).toBe('Defense');
+    // Threat generation is how a tank holds aggro: offense, wherever it comes from.
+    expect(getAffixCategory('Incite')).toBe('Offense');
+    expect(getAffixCategory('Distant Incite')).toBe('Offense');
+    expect(getAffixCategory('Mystic Incite')).toBe('Offense');
     expect(getAffixCategory('Destruction')).toBe('Offense');
     expect(getAffixCategory('Improved Destruction')).toBe('Offense');
     expect(getAffixCategory('Maiming')).toBe('Offense');

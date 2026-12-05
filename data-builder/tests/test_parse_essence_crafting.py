@@ -353,3 +353,12 @@ def test_two_tables_for_one_item_type_are_rejected():
     soup = build_slots_soup(NEW_LAYOUT + [('Orbs', None)])
     with pytest.raises(ValueError, match='Two Essence Crafting tables for Orb'):
         module.get_essence_crafting_item_types_from_wiki(soup)
+
+
+@pytest.mark.parametrize('listing', ['Keen / Impact', 'Keen (Piercing and Slashing weapons)', 'Impact (Bludgeoning weapons)'])
+def test_keen_and_impact_are_skipped_however_the_wiki_lists_them(listing):
+    assert module.expand_essence_crafting_wiki_affix(listing) == []
+
+
+def test_keen_eyed_is_not_mistaken_for_keen():
+    assert module.expand_essence_crafting_wiki_affix('Keen-Eyed (Accuracy + Dodge)') == ['Keen-Eyed (Accuracy + Dodge)']

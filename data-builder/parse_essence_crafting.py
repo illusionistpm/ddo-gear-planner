@@ -48,12 +48,14 @@ ESSENCE_CRAFTING_SLOT_LABELS = {
     'Armor': 'Armor',
 }
 
+# One table can serve several item types: the wiki merged Melee and Ranged.
 ESSENCE_CRAFTING_SECTION_HEADINGS = {
-    'Shields': 'Shield',
-    'Melee': 'Melee',
-    'Ranged': 'Ranged',
-    'Rune Arms': 'Rune Arm',
-    'Orbs': 'Orb',
+    'Shields': ['Shield'],
+    'Melee': ['Melee'],
+    'Ranged': ['Ranged'],
+    'Melee and Ranged': ['Melee', 'Ranged'],
+    'Rune Arms': ['Rune Arm'],
+    'Orbs': ['Orb'],
 }
 
 
@@ -64,13 +66,13 @@ def get_section_heading(table) -> str:
     return re.sub(r'\s*\[\s*edit\s*\]\s*$', '', heading.get_text(' ', strip=True))
 
 
-def get_essence_crafting_item_type(label: str, heading: str) -> str | None:
+def get_essence_crafting_item_types(label: str, heading: str) -> list[str]:
     wiki_item_type = label.split('(')[0].strip()
     if wiki_item_type in ESSENCE_CRAFTING_ITEM_TYPES:
-        return ESSENCE_CRAFTING_ITEM_TYPES[wiki_item_type]
+        return [ESSENCE_CRAFTING_ITEM_TYPES[wiki_item_type]]
     if wiki_item_type in ESSENCE_CRAFTING_SLOT_LABELS:
-        return ESSENCE_CRAFTING_SLOT_LABELS[wiki_item_type]
-    return ESSENCE_CRAFTING_SECTION_HEADINGS.get(heading)
+        return [ESSENCE_CRAFTING_SLOT_LABELS[wiki_item_type]]
+    return ESSENCE_CRAFTING_SECTION_HEADINGS.get(heading, [])
 
 SPELL_POWER_AFFIXES = [
     'Fire Spell Power',
@@ -518,16 +520,17 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
                 continue
             label = cells[0].get_text(' ', strip=True)
             heading = get_section_heading(table)
-            item_type = get_essence_crafting_item_type(label, heading)
-            if item_type is None:
+            row_item_types = get_essence_crafting_item_types(label, heading)
+            if not row_item_types:
                 unknown_item_types.append(f'{label} (under heading {heading!r})')
                 continue
-            if item_type in item_types:
-                raise ValueError(f'Two Essence Crafting tables for {item_type}: the second is {label!r} under {heading!r}')
-            item_types[item_type] = {
-                slot: get_essence_crafting_affixes_from_cell(cell)
-                for slot, cell in zip(['Prefix', 'Suffix', 'Extra'], cells[1:])
-            }
+            for item_type in row_item_types:
+                if item_type in item_types:
+                    raise ValueError(f'Two Essence Crafting tables for {item_type}: the second is {label!r} under {heading!r}')
+                item_types[item_type] = {
+                    slot: get_essence_crafting_affixes_from_cell(cell)
+                    for slot, cell in zip(['Prefix', 'Suffix', 'Extra'], cells[1:])
+                }
 
     if unknown_item_types:
         # All of them at once: a wiki relabelling touches every row, and each

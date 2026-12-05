@@ -456,6 +456,10 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
         return [] if affix in ['', '(none)'] else expand_essence_crafting_wiki_affix(affix)
     if any(affix.startswith(prefix) for prefix in WIKI_ONLY_COMBINED_AFFIX_PREFIXES):
         return []
+    # What the wiki listed as one 'Ability Damaging (...) on a critical hit'
+    # until December 2026, one ability at a time (with its 'Dexteriry' typo).
+    if re.fullmatch(r'Critical (Str|Dex|Con|Int|Wis|Cha)\w* Damage', affix, re.IGNORECASE):
+        return []
     if is_dual_affix(affix):
         return [get_dual_affix_option(affix)]
     if affix.startswith('Efficient Metamagic'):
@@ -470,7 +474,7 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
         return SPELL_LORE_AFFIXES
     if affix.startswith('Insightful Resistance'):
         return with_insightful_prefix(RESISTANCE_AFFIXES)
-    if affix.startswith('Resistance (Fire') or affix.startswith('Resistance (Acid'):
+    if affix.startswith(('Resistance (Fire', 'Resistance (Acid', 'Resistance Fire')):
         return RESISTANCE_AFFIXES
     if affix.startswith('Absorption'):
         return ABSORPTION_AFFIXES

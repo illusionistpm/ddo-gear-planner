@@ -511,14 +511,28 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
         if not rows:
             continue
         headers = [cell.get_text(' ', strip=True) for cell in rows[0].find_all(['th', 'td'])]
-        if headers != ['Equipment slot', 'Prefix', 'Suffix', 'Extra']:
+        if headers == ['Equipment slot', 'Prefix', 'Suffix', 'Extra']:
+            prefix_columns = 1
+        elif headers == ['Dual Prefixes', 'Single Prefixes', 'Suffix', 'Extra']:
+            # The Orbs table since December 2026: the slot is the table's
+            # caption, and the prefixes are split in two columns that the old
+            # layout listed in one cell, dual ones first.
+            prefix_columns = 2
+        else:
             continue
 
         for row in rows[1:]:
             cells = row.find_all(['th', 'td'], recursive=False)
             if len(cells) != 4:
                 continue
-            label = cells[0].get_text(' ', strip=True)
+            if prefix_columns == 1:
+                label = cells[0].get_text(' ', strip=True)
+                prefix_cells = cells[1:2]
+            else:
+                caption = table.find('caption')
+                label = caption.get_text(' ', strip=True) if caption else ''
+                prefix_cells = cells[0:2]
+            suffix_cell, extra_cell = cells[2], cells[3]
             heading = get_section_heading(table)
             row_item_types = get_essence_crafting_item_types(label, heading)
             if not row_item_types:
@@ -527,9 +541,13 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
             for item_type in row_item_types:
                 if item_type in item_types:
                     raise ValueError(f'Two Essence Crafting tables for {item_type}: the second is {label!r} under {heading!r}')
+                prefixes = []
+                for cell in prefix_cells:
+                    prefixes.extend(affix for affix in get_essence_crafting_affixes_from_cell(cell) if affix not in prefixes)
                 item_types[item_type] = {
-                    slot: get_essence_crafting_affixes_from_cell(cell)
-                    for slot, cell in zip(['Prefix', 'Suffix', 'Extra'], cells[1:])
+                    'Prefix': prefixes,
+                    'Suffix': get_essence_crafting_affixes_from_cell(suffix_cell),
+                    'Extra': get_essence_crafting_affixes_from_cell(extra_cell),
                 }
 
     if unknown_item_types:

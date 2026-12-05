@@ -308,13 +308,24 @@ NEW_LAYOUT = [
     ('Belts', 'Waist'), ('Boots', 'Feet'), ('Bracers', 'Wrists'), ('Cloaks', 'Cloak'),
     ('Gloves', 'Hands'), ('Goggles', 'Eyes'), ('Headgear', 'Head'), ('Necklaces', 'Neck'),
     ('Rings', 'Finger'), ('Trinkets', 'Trinket'), ('Armor', 'Armor'), ('Shields', 'Off Hand'),
-    ('Melee and Ranged', 'Main Hand Off Hand Pet Collar'), ('Rune Arms', 'Off Hand'), ('Orbs', 'Off Hand'),
+    ('Melee and Ranged', 'Main Hand Off Hand Pet Collar'), ('Rune Arms', 'Off Hand'),
+    ('Orbs', None),  # its own shape: build_split_prefix_table
 ]
+
+
+def build_split_prefix_table(heading, caption, dual, single):
+    return (f'<h3>{heading} [ edit ]</h3><table><caption>{caption}</caption>'
+            '<tr><th>Dual Prefixes</th><th>Single Prefixes</th><th>Suffix</th><th>Extra</th></tr>'
+            f'<tr><td><ul><li>{dual}</li></ul></td><td><ul><li>{single}</li></ul></td>'
+            '<td><ul><li>Wisdom</li></ul></td><td></td></tr></table>')
 
 
 def build_slots_soup(layout):
     return BeautifulSoup(
-        ''.join(build_slot_table(heading, label, prefix=heading) for heading, label in layout),
+        ''.join(
+            build_slot_table(heading, label, prefix=heading) if label is not None
+            else build_split_prefix_table(heading, 'Equipment slot: Off-hand', "Flowing ( Speed + Dodge )", heading)
+            for heading, label in layout),
         'html.parser')
 
 
@@ -324,7 +335,8 @@ def test_slot_tables_are_read_under_either_wiki_layout(layout):
     assert set(item_types) == set(module.ESSENCE_CRAFTING_ITEM_TYPES.values())
     if layout is NEW_LAYOUT:
         assert 'Shields' in item_types['Shield']['Prefix']
-        assert 'Orbs' in item_types['Orb']['Prefix']
+        assert item_types['Orb']['Prefix'][:2] == ['Flowing (Speed + Dodge)', 'Orbs']
+        assert item_types['Orb']['Suffix'] == ['Wisdom']
         assert 'Rune Arms' in item_types['Rune Arm']['Prefix']
         assert 'Melee And Ranged' in item_types['Melee']['Prefix']
         assert 'Melee And Ranged' in item_types['Ranged']['Prefix']
@@ -338,6 +350,6 @@ def test_unknown_item_types_are_all_reported_together_with_their_headings():
 
 
 def test_two_tables_for_one_item_type_are_rejected():
-    soup = build_slots_soup(NEW_LAYOUT + [('Orbs', 'Off Hand')])
+    soup = build_slots_soup(NEW_LAYOUT + [('Orbs', None)])
     with pytest.raises(ValueError, match='Two Essence Crafting tables for Orb'):
         module.get_essence_crafting_item_types_from_wiki(soup)

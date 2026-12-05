@@ -291,3 +291,20 @@ def test_essence_crafting_table_rejects_rows_that_normalize_to_one_key():
 
     with pytest.raises(ValueError, match="collide on 'Resistance'"):
         module.get_essence_crafting_progression_from_wiki(BeautifulSoup(wiki_html, 'html.parser'))
+
+
+def build_slots_html(belt_label):
+    rows = ''.join(
+        f'<tr><td>{label}</td><td><ul><li>Strength</li></ul></td><td></td><td></td></tr>'
+        for label in [label for label in module.ESSENCE_CRAFTING_ITEM_TYPES if module.ESSENCE_CRAFTING_ITEM_TYPES[label] != 'Belt']
+        + [belt_label]
+    )
+    return BeautifulSoup(
+        f'<table><tr><th>Equipment slot</th><th>Prefix</th><th>Suffix</th><th>Extra</th></tr>{rows}</table>',
+        'html.parser')
+
+
+@pytest.mark.parametrize('belt_label', ['Belts', 'Waist'])
+def test_belt_row_is_read_under_its_old_and_new_wiki_labels(belt_label):
+    item_types = module.get_essence_crafting_item_types_from_wiki(build_slots_html(belt_label))
+    assert item_types['Belt']['Prefix'] == ['Strength']

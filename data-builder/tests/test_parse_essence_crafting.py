@@ -308,3 +308,13 @@ def build_slots_html(belt_label):
 def test_belt_row_is_read_under_its_old_and_new_wiki_labels(belt_label):
     item_types = module.get_essence_crafting_item_types_from_wiki(build_slots_html(belt_label))
     assert item_types['Belt']['Prefix'] == ['Strength']
+
+
+def test_unknown_item_types_are_all_reported_together():
+    soup = BeautifulSoup(
+        '<table><tr><th>Equipment slot</th><th>Prefix</th><th>Suffix</th><th>Extra</th></tr>'
+        '<tr><td>Feet</td><td></td><td></td><td></td></tr>'
+        '<tr><td>Hands</td><td></td><td></td><td></td></tr></table>',
+        'html.parser')
+    with pytest.raises(ValueError, match=r"\['Feet', 'Hands'\]"):
+        module.get_essence_crafting_item_types_from_wiki(soup)

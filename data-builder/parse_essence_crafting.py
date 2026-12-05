@@ -477,9 +477,10 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
             cells = row.find_all(['th', 'td'], recursive=False)
             if len(cells) != 4:
                 continue
-            wiki_item_type = cells[0].get_text(' ', strip=True).split('(')[0].strip()
+            label = cells[0].get_text(' ', strip=True)
+            wiki_item_type = label.split('(')[0].strip()
             if wiki_item_type not in ESSENCE_CRAFTING_ITEM_TYPES:
-                unknown_item_types.append(wiki_item_type)
+                unknown_item_types.append(label)
                 continue
             item_type = ESSENCE_CRAFTING_ITEM_TYPES[wiki_item_type]
             item_types[item_type] = {
@@ -490,7 +491,13 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
     if unknown_item_types:
         # All of them at once: a wiki relabelling touches every row, and each
         # round trip to see the next one is a full Data Auto Updater run.
-        raise ValueError(f'Unknown Essence Crafting item types: {unknown_item_types}')
+        all_rows = [
+            (len(cells), cells[0].get_text(' ', strip=True))
+            for table in soup.find_all('table') for row in table.find_all('tr')
+            if (cells := row.find_all(['th', 'td'], recursive=False))
+        ]
+        raise ValueError(f'Unknown Essence Crafting item types: {unknown_item_types}; '
+                         f'every table row as (cells, first cell): {all_rows}')
     if set(item_types.keys()) != set(ESSENCE_CRAFTING_ITEM_TYPES.values()):
         missing = sorted(set(ESSENCE_CRAFTING_ITEM_TYPES.values()) - set(item_types.keys()))
         raise ValueError(f'Missing Essence Crafting item type tables: {missing}')

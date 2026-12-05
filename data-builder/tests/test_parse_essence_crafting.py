@@ -308,8 +308,7 @@ NEW_LAYOUT = [
     ('Belts', 'Waist'), ('Boots', 'Feet'), ('Bracers', 'Wrists'), ('Cloaks', 'Cloak'),
     ('Gloves', 'Hands'), ('Goggles', 'Eyes'), ('Headgear', 'Head'), ('Necklaces', 'Neck'),
     ('Rings', 'Finger'), ('Trinkets', 'Trinket'), ('Armor', 'Armor'), ('Shields', 'Off Hand'),
-    ('Melee', 'Main Hand Off Hand Pet Collar'), ('Ranged', 'Main Hand'), ('Rune Arms', 'Off Hand'),
-    ('Orbs', 'Off Hand'),
+    ('Melee and Ranged', 'Main Hand Off Hand Pet Collar'), ('Rune Arms', 'Off Hand'), ('Orbs', 'Off Hand'),
 ]
 
 
@@ -327,7 +326,9 @@ def test_slot_tables_are_read_under_either_wiki_layout(layout):
         assert 'Shields' in item_types['Shield']['Prefix']
         assert 'Orbs' in item_types['Orb']['Prefix']
         assert 'Rune Arms' in item_types['Rune Arm']['Prefix']
-        assert 'Melee' in item_types['Melee']['Prefix']
+        assert 'Melee And Ranged' in item_types['Melee']['Prefix']
+        assert 'Melee And Ranged' in item_types['Ranged']['Prefix']
+        assert item_types['Melee']['Prefix'] is not item_types['Ranged']['Prefix']
 
 
 def test_unknown_item_types_are_all_reported_together_with_their_headings():

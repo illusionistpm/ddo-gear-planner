@@ -293,28 +293,50 @@ def test_essence_crafting_table_rejects_rows_that_normalize_to_one_key():
         module.get_essence_crafting_progression_from_wiki(BeautifulSoup(wiki_html, 'html.parser'))
 
 
-def build_slots_html(belt_label):
-    rows = ''.join(
-        f'<tr><td>{label}</td><td><ul><li>Strength</li></ul></td><td></td><td></td></tr>'
-        for label in [label for label in module.ESSENCE_CRAFTING_ITEM_TYPES if module.ESSENCE_CRAFTING_ITEM_TYPES[label] != 'Belt']
-        + [belt_label]
-    )
+
+SLOT_TABLE_HEADER = '<tr><th>Equipment slot</th><th>Prefix</th><th>Suffix</th><th>Extra</th></tr>'
+
+
+def build_slot_table(heading, label, prefix='Strength'):
+    return (f'<h3>{heading} [ edit ]</h3><table>{SLOT_TABLE_HEADER}'
+            f'<tr><td>{label}</td><td><ul><li>{prefix}</li></ul></td><td></td><td></td></tr></table>')
+
+
+OLD_LAYOUT = [(label, label) for label in module.ESSENCE_CRAFTING_ITEM_TYPES]
+# As the wiki has had it since December 2026.
+NEW_LAYOUT = [
+    ('Belts', 'Waist'), ('Boots', 'Feet'), ('Bracers', 'Wrists'), ('Cloaks', 'Cloak'),
+    ('Gloves', 'Hands'), ('Goggles', 'Eyes'), ('Headgear', 'Head'), ('Necklaces', 'Neck'),
+    ('Rings', 'Finger'), ('Trinkets', 'Trinket'), ('Armor', 'Armor'), ('Shields', 'Off Hand'),
+    ('Melee', 'Main Hand Off Hand Pet Collar'), ('Ranged', 'Main Hand'), ('Rune Arms', 'Off Hand'),
+    ('Orbs', 'Off Hand'),
+]
+
+
+def build_slots_soup(layout):
     return BeautifulSoup(
-        f'<table><tr><th>Equipment slot</th><th>Prefix</th><th>Suffix</th><th>Extra</th></tr>{rows}</table>',
+        ''.join(build_slot_table(heading, label, prefix=heading) for heading, label in layout),
         'html.parser')
 
 
-@pytest.mark.parametrize('belt_label', ['Belts', 'Waist'])
-def test_belt_row_is_read_under_its_old_and_new_wiki_labels(belt_label):
-    item_types = module.get_essence_crafting_item_types_from_wiki(build_slots_html(belt_label))
-    assert item_types['Belt']['Prefix'] == ['Strength']
+@pytest.mark.parametrize('layout', [OLD_LAYOUT, NEW_LAYOUT], ids=['by item type', 'by slot'])
+def test_slot_tables_are_read_under_either_wiki_layout(layout):
+    item_types = module.get_essence_crafting_item_types_from_wiki(build_slots_soup(layout))
+    assert set(item_types) == set(module.ESSENCE_CRAFTING_ITEM_TYPES.values())
+    if layout is NEW_LAYOUT:
+        assert 'Shields' in item_types['Shield']['Prefix']
+        assert 'Orbs' in item_types['Orb']['Prefix']
+        assert 'Rune Arms' in item_types['Rune Arm']['Prefix']
+        assert 'Melee' in item_types['Melee']['Prefix']
 
 
-def test_unknown_item_types_are_all_reported_together():
-    soup = BeautifulSoup(
-        '<table><tr><th>Equipment slot</th><th>Prefix</th><th>Suffix</th><th>Extra</th></tr>'
-        '<tr><td>Feet</td><td></td><td></td><td></td></tr>'
-        '<tr><td>Hands</td><td></td><td></td><td></td></tr></table>',
-        'html.parser')
-    with pytest.raises(ValueError, match=r"\['Feet', 'Hands'\]"):
+def test_unknown_item_types_are_all_reported_together_with_their_headings():
+    soup = BeautifulSoup(build_slot_table('Tails', 'Tail') + build_slot_table('Wings', 'Back'), 'html.parser')
+    with pytest.raises(ValueError, match=r"Tail \(under heading 'Tails'\).*Back \(under heading 'Wings'\)"):
+        module.get_essence_crafting_item_types_from_wiki(soup)
+
+
+def test_two_tables_for_one_item_type_are_rejected():
+    soup = build_slots_soup(NEW_LAYOUT + [('Orbs', 'Off Hand')])
+    with pytest.raises(ValueError, match='Two Essence Crafting tables for Orb'):
         module.get_essence_crafting_item_types_from_wiki(soup)

@@ -362,3 +362,20 @@ def test_keen_and_impact_are_skipped_however_the_wiki_lists_them(listing):
 
 def test_keen_eyed_is_not_mistaken_for_keen():
     assert module.expand_essence_crafting_wiki_affix('Keen-Eyed (Accuracy + Dodge)') == ['Keen-Eyed (Accuracy + Dodge)']
+
+
+@pytest.mark.parametrize('listing', [
+    'Ability Damaging (Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma) on a critical hit',
+    'Critical Strength Damage',
+    'Critical Dexteriry Damage',
+])
+def test_ability_damage_on_a_critical_hit_is_skipped_however_the_wiki_lists_it(listing):
+    assert module.expand_essence_crafting_wiki_affix(listing) == []
+
+
+@pytest.mark.parametrize('listing', [
+    'Resistance (Fire, Cold, Acid, Electric, Sonic, Light, Negative, Poison)',
+    'Resistance Fire, Cold, Acid, Electric, Sonic, Light, Negative, or\xa0Poison',
+])
+def test_elemental_resistance_is_expanded_with_or_without_parentheses(listing):
+    assert module.expand_essence_crafting_wiki_affix(listing) == module.RESISTANCE_AFFIXES

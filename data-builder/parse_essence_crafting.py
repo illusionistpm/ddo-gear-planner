@@ -29,9 +29,48 @@ ESSENCE_CRAFTING_ITEM_TYPES = {
     'Rune Arms': 'Rune Arm',
     'Shields': 'Shield',
     'Trinkets': 'Trinket',
-    # The wiki relabelled its Belts row to the slot's name in December 2026.
-    'Waist': 'Belt',
 }
+
+# In December 2026 the wiki relabelled each table's row with the slot it is
+# worn in, which is ambiguous for the hands ("Off Hand" is both shields and
+# orbs). Those rows are told apart by the heading above their table instead.
+ESSENCE_CRAFTING_SLOT_LABELS = {
+    'Waist': 'Belt',
+    'Feet': 'Boots',
+    'Wrists': 'Bracers',
+    'Cloak': 'Cloak',
+    'Hands': 'Gloves',
+    'Eyes': 'Goggles',
+    'Head': 'Helm',
+    'Neck': 'Necklace',
+    'Finger': 'Ring',
+    'Trinket': 'Trinket',
+    'Armor': 'Armor',
+}
+
+ESSENCE_CRAFTING_SECTION_HEADINGS = {
+    'Shields': 'Shield',
+    'Melee': 'Melee',
+    'Ranged': 'Ranged',
+    'Rune Arms': 'Rune Arm',
+    'Orbs': 'Orb',
+}
+
+
+def get_section_heading(table) -> str:
+    heading = table.find_previous(['h2', 'h3', 'h4'])
+    if heading is None:
+        return ''
+    return re.sub(r'\s*\[\s*edit\s*\]\s*$', '', heading.get_text(' ', strip=True))
+
+
+def get_essence_crafting_item_type(label: str, heading: str) -> str | None:
+    wiki_item_type = label.split('(')[0].strip()
+    if wiki_item_type in ESSENCE_CRAFTING_ITEM_TYPES:
+        return ESSENCE_CRAFTING_ITEM_TYPES[wiki_item_type]
+    if wiki_item_type in ESSENCE_CRAFTING_SLOT_LABELS:
+        return ESSENCE_CRAFTING_SLOT_LABELS[wiki_item_type]
+    return ESSENCE_CRAFTING_SECTION_HEADINGS.get(heading)
 
 SPELL_POWER_AFFIXES = [
     'Fire Spell Power',
@@ -478,11 +517,13 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
             if len(cells) != 4:
                 continue
             label = cells[0].get_text(' ', strip=True)
-            wiki_item_type = label.split('(')[0].strip()
-            if wiki_item_type not in ESSENCE_CRAFTING_ITEM_TYPES:
-                unknown_item_types.append(label)
+            heading = get_section_heading(table)
+            item_type = get_essence_crafting_item_type(label, heading)
+            if item_type is None:
+                unknown_item_types.append(f'{label} (under heading {heading!r})')
                 continue
-            item_type = ESSENCE_CRAFTING_ITEM_TYPES[wiki_item_type]
+            if item_type in item_types:
+                raise ValueError(f'Two Essence Crafting tables for {item_type}: the second is {label!r} under {heading!r}')
             item_types[item_type] = {
                 slot: get_essence_crafting_affixes_from_cell(cell)
                 for slot, cell in zip(['Prefix', 'Suffix', 'Extra'], cells[1:])
@@ -491,16 +532,11 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
     if unknown_item_types:
         # All of them at once: a wiki relabelling touches every row, and each
         # round trip to see the next one is a full Data Auto Updater run.
-        all_rows = [
-            (len(cells), cells[0].get_text(' ', strip=True))
-            for table in soup.find_all('table') for row in table.find_all('tr')
-            if (cells := row.find_all(['th', 'td'], recursive=False))
-        ]
-        raise ValueError(f'Unknown Essence Crafting item types: {unknown_item_types}; '
-                         f'every table row as (cells, first cell): {all_rows}')
+        raise ValueError(f'Unknown Essence Crafting item types: {unknown_item_types}')
     if set(item_types.keys()) != set(ESSENCE_CRAFTING_ITEM_TYPES.values()):
         missing = sorted(set(ESSENCE_CRAFTING_ITEM_TYPES.values()) - set(item_types.keys()))
-        raise ValueError(f'Missing Essence Crafting item type tables: {missing}')
+        headings = [get_section_heading(table) for table in soup.find_all('table')]
+        raise ValueError(f'Missing Essence Crafting item type tables: {missing}; the page\'s table headings: {headings}')
     apply_essence_crafting_legacy_compatibility_overrides(item_types)
     return item_types
 

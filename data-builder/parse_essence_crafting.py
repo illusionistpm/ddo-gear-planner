@@ -204,6 +204,10 @@ WIKI_ONLY_COMBINED_AFFIX_PREFIXES = (
     'Alignment damage',
     'Bane',
     'Keen / Impact',
+    # Since the wiki merged the Melee and Ranged tables it lists them apart,
+    # qualified by weapon type: 'Keen (Piercing and Slashing weapons)'.
+    'Keen (',
+    'Impact (',
     'Lesser Arcane Spell Dexterity',
     'Damage',
     'Twilight',
@@ -705,6 +709,7 @@ def build_essence_crafting_data() -> dict:
             return None
         return [1] * len(values) if assumedBonusTypeMap.get(component) == 'Bool' else values
 
+    unprogressed: list[str] = []
     for affix in get_essence_crafting_affix_order(itemTypes):
         dual = parse_dual_affix(affix)
         if dual is not None:
@@ -724,7 +729,8 @@ def build_essence_crafting_data() -> dict:
         elif affix in NON_SCALING_AFFIXES:
             progVals = [1] * len(wiki_levels)
         else:
-            raise ValueError(f'Unable to find Essence Crafting progression for {affix}')
+            unprogressed.append(affix)
+            continue
 
         if assumedBonusTypeMap.get(affix) == 'Bool':
             # Checklist affixes only need to be present. The wiki lists some
@@ -732,6 +738,9 @@ def build_essence_crafting_data() -> dict:
             progVals = [1] * len(progVals)
 
         progression[affix] = progVals
+
+    if unprogressed:
+        raise ValueError(f'Unable to find Essence Crafting progressions for {unprogressed}')
 
     component_progressions = {
         f'{option}: {component}': values

@@ -29,6 +29,8 @@ ESSENCE_CRAFTING_ITEM_TYPES = {
     'Rune Arms': 'Rune Arm',
     'Shields': 'Shield',
     'Trinkets': 'Trinket',
+    # The wiki relabelled its Belts row to the slot's name in December 2026.
+    'Waist': 'Belt',
 }
 
 SPELL_POWER_AFFIXES = [

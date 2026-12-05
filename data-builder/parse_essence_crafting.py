@@ -538,8 +538,18 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
         raise ValueError(f'Unknown Essence Crafting item types: {unknown_item_types}')
     if set(item_types.keys()) != set(ESSENCE_CRAFTING_ITEM_TYPES.values()):
         missing = sorted(set(ESSENCE_CRAFTING_ITEM_TYPES.values()) - set(item_types.keys()))
-        headings = [get_section_heading(table) for table in soup.find_all('table')]
-        raise ValueError(f'Missing Essence Crafting item type tables: {missing}; the page\'s table headings: {headings}')
+        sections = {}
+        for heading in soup.find_all(['h2', 'h3', 'h4']):
+            name = re.sub(r'\s*\[\s*edit\s*\]\s*$', '', heading.get_text(' ', strip=True))
+            if any(ESSENCE_CRAFTING_SECTION_HEADINGS.get(name) == [item_type] for item_type in missing):
+                text = []
+                for sibling in heading.find_all_next():
+                    if sibling.name in ['h2', 'h3', 'h4']:
+                        break
+                    if sibling.name in ['p', 'li', 'td', 'th', 'dd', 'dt', 'div'] and not sibling.find(['p', 'li', 'td', 'div']):
+                        text.append(sibling.get_text(' ', strip=True))
+                sections[name] = ' | '.join(text)[:1500]
+        raise ValueError(f'Missing Essence Crafting item type tables: {missing}; their sections read: {sections}')
     apply_essence_crafting_legacy_compatibility_overrides(item_types)
     return item_types
 

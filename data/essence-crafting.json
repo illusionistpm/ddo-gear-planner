@@ -7211,15 +7211,15 @@
         },
         "Melee": {
             "Extra": [
-                "Insightful Balance",
                 "Insightful Assassinate",
                 "Insightful Deadly",
                 "Insightful Seeker",
+                "Insightful Tendon Slice",
+                "Vampirism",
+                "Insightful Balance",
                 "Insightful Shatter",
                 "Insightful Stunning",
-                "Insightful Tendon Slice",
-                "Insightful Vertigo",
-                "Vampirism"
+                "Insightful Vertigo"
             ],
             "Prefix": [
                 "Armor Destroying (Armor-Piercing + Destruction)",
@@ -7249,7 +7249,6 @@
                 "Virulently Poisoned (Poison Blast + Wounding)",
                 "Armor-Piercing",
                 "Ghost Touch",
-                "Melee Alacrity",
                 "Metalline",
                 "Sacred",
                 "Seeker",
@@ -7266,17 +7265,17 @@
                 "Reconstruction",
                 "Sonic Spell Power",
                 "Unbalancing",
-                "Vengeful"
+                "Vengeful",
+                "Melee Alacrity",
+                "Ranged Alacrity"
             ],
             "Suffix": [
                 "Assassinate",
                 "Deadly",
                 "Diversion",
-                "Doublestrike",
                 "Eternal Faith",
                 "Everbright",
                 "Incite",
-                "Insightful Combat Mastery",
                 "Insightful Fire Spell Power",
                 "Insightful Acid Spell Power",
                 "Insightful Positive Spell Power",
@@ -7287,7 +7286,6 @@
                 "Insightful Radiance",
                 "Insightful Reconstruction",
                 "Insightful Sonic Spell Power",
-                "Shatter",
                 "Acid Lore",
                 "Fire Lore",
                 "Healing Lore",
@@ -7298,9 +7296,13 @@
                 "Repair Lore",
                 "Sonic Lore",
                 "Negative Lore",
-                "Stunning",
                 "Tendon Slice",
-                "Vertigo"
+                "Doublestrike",
+                "Insightful Combat Mastery",
+                "Shatter",
+                "Stunning",
+                "Vertigo",
+                "Doubleshot"
             ]
         },
         "Necklace": {
@@ -7479,7 +7481,11 @@
                 "Insightful Deadly",
                 "Insightful Seeker",
                 "Insightful Tendon Slice",
-                "Vampirism"
+                "Vampirism",
+                "Insightful Balance",
+                "Insightful Shatter",
+                "Insightful Stunning",
+                "Insightful Vertigo"
             ],
             "Prefix": [
                 "Armor Destroying (Armor-Piercing + Destruction)",
@@ -7510,7 +7516,6 @@
                 "Armor-Piercing",
                 "Ghost Touch",
                 "Metalline",
-                "Ranged Alacrity",
                 "Sacred",
                 "Seeker",
                 "Silver Flame",
@@ -7526,7 +7531,9 @@
                 "Reconstruction",
                 "Sonic Spell Power",
                 "Unbalancing",
-                "Vengeful"
+                "Vengeful",
+                "Melee Alacrity",
+                "Ranged Alacrity"
             ],
             "Suffix": [
                 "Assassinate",
@@ -7555,7 +7562,12 @@
                 "Repair Lore",
                 "Sonic Lore",
                 "Negative Lore",
-                "Tendon Slice"
+                "Tendon Slice",
+                "Doublestrike",
+                "Insightful Combat Mastery",
+                "Shatter",
+                "Stunning",
+                "Vertigo"
             ]
         },
         "Ring": {
@@ -7587,8 +7599,6 @@
                 "Necromantic (Necromancy Focus + Deathblock)",
                 "Protected (Protection + Resistance)",
                 "Reinforced (Protection + Physical Sheltering)",
-                "Spellmaster's (Spell Focus Mastery + Spell Saves)",
-                "Tinkering (Disable Device + Open Lock)",
                 "Aiming (Accuracy + Doubleshot)",
                 "Brigand's (Deadly + Doublestrike)",
                 "Changeling (Transmutation Focus + Spell Resistance)",
@@ -7604,7 +7614,9 @@
                 "Sensory (Concentration + Spot)",
                 "Sneaky (Hide + Move Silently)",
                 "Soul's Focus (Wisdom + Wizardry)",
+                "Spellmaster's (Spell Focus Mastery + Spell Saves)",
                 "Technical (Search + Disable Device)",
+                "Tinkering (Disable Device + Open Lock)",
                 "Charisma",
                 "Constitution",
                 "Acid Absorption",

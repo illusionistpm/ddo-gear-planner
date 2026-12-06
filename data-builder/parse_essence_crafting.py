@@ -12,50 +12,38 @@ ESSENCE_CRAFTING_SLOTS_PATH = get_snapshot_path('crafting', 'Essence_Crafting_ta
 ESSENCE_CRAFTING_TABLE_PATH = get_snapshot_path('crafting', 'Essence_Crafting_table_3b.html')
 
 
-ESSENCE_CRAFTING_ITEM_TYPES = {
-    'Armors': 'Armor',
-    'Belts': 'Belt',
-    'Boots': 'Boots',
-    'Bracers': 'Bracers',
-    'Cloaks': 'Cloak',
-    'Gloves': 'Gloves',
-    'Goggles': 'Goggles',
-    'Headgear': 'Helm',
-    'Melee weapons': 'Melee',
-    'Necklaces': 'Necklace',
-    'Orbs': 'Orb',
-    'Ranged weapons': 'Ranged',
-    'Rings': 'Ring',
-    'Rune Arms': 'Rune Arm',
-    'Shields': 'Shield',
-    'Trinkets': 'Trinket',
-}
-
-# In December 2026 the wiki relabelled each table's row with the slot it is
-# worn in, which is ambiguous for the hands ("Off Hand" is both shields and
-# orbs). Those rows are told apart by the heading above their table instead.
-ESSENCE_CRAFTING_SLOT_LABELS = {
-    'Waist': 'Belt',
-    'Feet': 'Boots',
-    'Wrists': 'Bracers',
-    'Cloak': 'Cloak',
-    'Hands': 'Gloves',
-    'Eyes': 'Goggles',
-    'Head': 'Helm',
-    'Neck': 'Necklace',
-    'Finger': 'Ring',
-    'Trinket': 'Trinket',
-    'Armor': 'Armor',
-}
-
-# One table can serve several item types: the wiki merged Melee and Ranged.
-ESSENCE_CRAFTING_SECTION_HEADINGS = {
+# Since 6 December 2026 the wiki gives each item type a section with one table,
+# and only the section's heading says which type it is (the "Equipment slot"
+# line above each table repeats Off Hand for shields, rune arms and orbs).
+# One table can serve several types: Weapons is both Melee and Ranged.
+ESSENCE_CRAFTING_SECTIONS = {
+    'Belts': ['Belt'],
+    'Boots': ['Boots'],
+    'Bracers': ['Bracers'],
+    'Cloaks': ['Cloak'],
+    'Gloves': ['Gloves'],
+    'Goggles': ['Goggles'],
+    'Headgear': ['Helm'],
+    'Necklaces': ['Necklace'],
+    'Rings': ['Ring'],
+    'Trinkets': ['Trinket'],
+    'Armors, Clothes, Docents': ['Armor'],
     'Shields': ['Shield'],
-    'Melee': ['Melee'],
-    'Ranged': ['Ranged'],
-    'Melee and Ranged': ['Melee', 'Ranged'],
+    'Weapons': ['Melee', 'Ranged'],
     'Rune Arms': ['Rune Arm'],
     'Orbs': ['Orb'],
+}
+
+ESSENCE_CRAFTING_ITEM_TYPES = sorted({item_type for item_types in ESSENCE_CRAFTING_SECTIONS.values() for item_type in item_types})
+
+# A slot table's column headings, by the affix location they list. Prefixes
+# come in one column (Rune Arms) or two, dual ones first.
+ESSENCE_CRAFTING_COLUMNS = {
+    'Prefixes': 'Prefix',
+    'Dual Prefixes': 'Prefix',
+    'Single Prefixes': 'Prefix',
+    'Suffixes': 'Suffix',
+    'Extra': 'Extra',
 }
 
 
@@ -65,14 +53,6 @@ def get_section_heading(table) -> str:
         return ''
     return re.sub(r'\s*\[\s*edit\s*\]\s*$', '', heading.get_text(' ', strip=True))
 
-
-def get_essence_crafting_item_types(label: str, heading: str) -> list[str]:
-    wiki_item_type = label.split('(')[0].strip()
-    if wiki_item_type in ESSENCE_CRAFTING_ITEM_TYPES:
-        return [ESSENCE_CRAFTING_ITEM_TYPES[wiki_item_type]]
-    if wiki_item_type in ESSENCE_CRAFTING_SLOT_LABELS:
-        return [ESSENCE_CRAFTING_SLOT_LABELS[wiki_item_type]]
-    return ESSENCE_CRAFTING_SECTION_HEADINGS.get(heading, [])
 
 SPELL_POWER_AFFIXES = [
     'Fire Spell Power',
@@ -210,6 +190,9 @@ WIKI_ONLY_COMBINED_AFFIX_PREFIXES = (
     'Impact (',
     'Lesser Arcane Spell Dexterity',
     'Damage',
+    # The wiki's names for the two 'Damage (...)' entries since 6 December 2026.
+    'Typed Damaging Effect',
+    'Untyped Damaging Effect',
     'Twilight',
 )
 
@@ -456,6 +439,11 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
         return [] if affix in ['', '(none)'] else expand_essence_crafting_wiki_affix(affix)
     if any(affix.startswith(prefix) for prefix in WIKI_ONLY_COMBINED_AFFIX_PREFIXES):
         return []
+    # Since 6 December 2026 the wiki says 'Elemental Resistance' and
+    # 'Elemental Absorption' for what it called 'Resistance' and 'Absorption',
+    # and names some entries' bonus type: 'Healing Amplification (competence bonus)'.
+    affix = re.sub(r'^(Insightful )?Elemental (Resistance|Absorption)\b', r'\1\2', affix)
+    affix = re.sub(r'\s*\(\w+ bonus\)$', '', affix, flags=re.IGNORECASE)
     # What the wiki listed as one 'Ability Damaging (...) on a critical hit'
     # until December 2026, one ability at a time (with its 'Dexteriry' typo).
     if re.fullmatch(r'Critical (Str|Dex|Con|Int|Wis|Cha)\w* Damage', affix, re.IGNORECASE):
@@ -474,7 +462,7 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
         return SPELL_LORE_AFFIXES
     if affix.startswith('Insightful Resistance'):
         return with_insightful_prefix(RESISTANCE_AFFIXES)
-    if affix.startswith(('Resistance (Fire', 'Resistance (Acid', 'Resistance Fire')):
+    if affix.startswith(('Resistance (Fire', 'Resistance (Acid', 'Resistance Fire', 'Resistance Acid')):
         return RESISTANCE_AFFIXES
     if affix.startswith('Absorption'):
         return ABSORPTION_AFFIXES
@@ -511,71 +499,66 @@ def get_essence_crafting_affixes_from_cell(cell) -> list[str]:
     return unique_affixes
 
 
+def get_table_cells_by_column(table) -> list[tuple[object, list[int]]]:
+    """Each data cell of a table below its heading row, with the columns it
+    covers, row and column spans resolved. Heading cells inside the body (the
+    Trinkets table's "Shared Enchantments") take their place but are left out."""
+    cells = []
+    occupied: set[tuple[int, int]] = set()
+    for row_index, row in enumerate(table.find_all('tr')[1:]):
+        column = 0
+        for cell in row.find_all(['th', 'td'], recursive=False):
+            while (row_index, column) in occupied:
+                column += 1
+            colspan = int(cell.get('colspan', 1))
+            rowspan = int(cell.get('rowspan', 1))
+            columns = list(range(column, column + colspan))
+            for spanned_row in range(row_index, row_index + rowspan):
+                occupied.update((spanned_row, spanned_column) for spanned_column in columns)
+            if cell.name == 'td':
+                cells.append((cell, columns))
+            column += colspan
+    return cells
+
+
 def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, dict[str, list[str]]]:
     item_types: dict[str, dict[str, list[str]]] = {}
-    unknown_item_types: list[str] = []
+    unknown_sections: list[str] = []
     for table in soup.find_all('table'):
         rows = table.find_all('tr')
         if not rows:
             continue
-        headers = [cell.get_text(' ', strip=True) for cell in rows[0].find_all(['th', 'td'])]
-        if headers == ['Equipment slot', 'Prefix', 'Suffix', 'Extra']:
-            prefix_columns = 1
-        elif headers == ['Dual Prefixes', 'Single Prefixes', 'Suffix', 'Extra']:
-            # The Orbs table since December 2026: the slot is the table's
-            # caption, and the prefixes are split in two columns that the old
-            # layout listed in one cell, dual ones first.
-            prefix_columns = 2
-        else:
+        headers = [cell.get_text(' ', strip=True) for cell in rows[0].find_all(['th', 'td'], recursive=False)]
+        if not headers or any(header not in ESSENCE_CRAFTING_COLUMNS for header in headers):
             continue
+        locations = [ESSENCE_CRAFTING_COLUMNS[header] for header in headers]
 
-        for row in rows[1:]:
-            cells = row.find_all(['th', 'td'], recursive=False)
-            if len(cells) != 4:
-                continue
-            if prefix_columns == 1:
-                label = cells[0].get_text(' ', strip=True)
-                prefix_cells = cells[1:2]
-            else:
-                caption = table.find('caption')
-                label = caption.get_text(' ', strip=True) if caption else ''
-                prefix_cells = cells[0:2]
-            suffix_cell, extra_cell = cells[2], cells[3]
-            heading = get_section_heading(table)
-            row_item_types = get_essence_crafting_item_types(label, heading)
-            if not row_item_types:
-                unknown_item_types.append(f'{label} (under heading {heading!r})')
-                continue
-            for item_type in row_item_types:
-                if item_type in item_types:
-                    raise ValueError(f'Two Essence Crafting tables for {item_type}: the second is {label!r} under {heading!r}')
-                prefixes = []
-                for cell in prefix_cells:
-                    prefixes.extend(affix for affix in get_essence_crafting_affixes_from_cell(cell) if affix not in prefixes)
-                item_types[item_type] = {
-                    'Prefix': prefixes,
-                    'Suffix': get_essence_crafting_affixes_from_cell(suffix_cell),
-                    'Extra': get_essence_crafting_affixes_from_cell(extra_cell),
-                }
+        affixes: dict[str, list[str]] = {'Prefix': [], 'Suffix': [], 'Extra': []}
+        # A cell spanning several columns (shared enchantments, which go in a
+        # single prefix or a suffix) lists its affixes under each.
+        for cell, columns in get_table_cells_by_column(table):
+            cell_affixes = get_essence_crafting_affixes_from_cell(cell)
+            for location in dict.fromkeys(locations[column] for column in columns if column < len(locations)):
+                affixes[location].extend(affix for affix in cell_affixes if affix not in affixes[location])
 
-    if unknown_item_types:
-        # All of them at once: a wiki relabelling touches every row, and each
-        # round trip to see the next one is a full Data Auto Updater run.
-        raise ValueError(f'Unknown Essence Crafting item types: {unknown_item_types}')
-    if set(item_types.keys()) != set(ESSENCE_CRAFTING_ITEM_TYPES.values()):
-        missing = sorted(set(ESSENCE_CRAFTING_ITEM_TYPES.values()) - set(item_types.keys()))
-        sections = {}
-        for heading in soup.find_all(['h2', 'h3', 'h4']):
-            name = re.sub(r'\s*\[\s*edit\s*\]\s*$', '', heading.get_text(' ', strip=True))
-            if any(ESSENCE_CRAFTING_SECTION_HEADINGS.get(name) == [item_type] for item_type in missing):
-                text = []
-                for sibling in heading.find_all_next():
-                    if sibling.name in ['h2', 'h3', 'h4']:
-                        break
-                    if sibling.name in ['p', 'li', 'td', 'th', 'dd', 'dt', 'div'] and not sibling.find(['p', 'li', 'td', 'div']):
-                        text.append(sibling.get_text(' ', strip=True))
-                sections[name] = ' | '.join(text)[:1500]
-        raise ValueError(f'Missing Essence Crafting item type tables: {missing}; their sections read: {sections}')
+        heading = get_section_heading(table)
+        if heading not in ESSENCE_CRAFTING_SECTIONS:
+            unknown_sections.append(heading)
+            continue
+        for item_type in ESSENCE_CRAFTING_SECTIONS[heading]:
+            if item_type in item_types:
+                raise ValueError(f'Two Essence Crafting tables for {item_type}: the second is under {heading!r}')
+            item_types[item_type] = {location: list(values) for location, values in affixes.items()}
+
+    if unknown_sections:
+        # All of them at once: a wiki relabelling touches every section, and
+        # each round trip to see the next one is a full Data Auto Updater run.
+        raise ValueError(f'Essence Crafting tables under unknown headings: {unknown_sections}')
+    missing = sorted(set(ESSENCE_CRAFTING_ITEM_TYPES) - set(item_types.keys()))
+    if missing:
+        headings = [re.sub(r'\s*\[\s*edit\s*\]\s*$', '', heading.get_text(' ', strip=True))
+                    for heading in soup.find_all(['h2', 'h3', 'h4'])]
+        raise ValueError(f'Missing Essence Crafting item type tables: {missing}; the page\'s headings are {headings}')
     apply_essence_crafting_legacy_compatibility_overrides(item_types)
     return item_types
 

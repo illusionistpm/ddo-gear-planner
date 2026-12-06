@@ -159,6 +159,24 @@ def build_data(clearSnapshot, previewDir=None, offline=False):
     return problems
 
 
+def write_failed_preview(previewDir, failure):
+    """A preview for a branch run whose build raised before writing its own.
+
+    A parser that a wiki edit breaks raises before build_data writes the
+    preview, which would leave the run with no artifact - and the changed
+    snapshot page the fix has to be written against exists only on the
+    runner. This publishes the pages downloaded so far, with the failure.
+    """
+    if not previewDir or os.path.exists(os.path.join(previewDir, 'summary.md')):
+        return
+    try:
+        write_preview(previewDir, f"**The build failed** - the data files are as far as it got.\n\n```\n{failure}\n```",
+                      title='Data preview (build failed)')
+    except Exception as e:
+        # Never mask the build's own failure.
+        print(f'Could not write the failed build\'s preview: {type(e).__name__}: {e}', file=sys.stderr)
+
+
 def run(clearSnapshot, discordURL, previewDir=None, offline=False):
     """build_data, posting to Discord only when something is wrong."""
     # A preview is not a published data change.
@@ -168,10 +186,12 @@ def run(clearSnapshot, discordURL, previewDir=None, offline=False):
     try:
         problems = build_data(clearSnapshot, previewDir, offline=offline)
     except BuildFailed as e:
+        write_failed_preview(previewDir, '\n'.join([e.reason, *(f" - {d}" for d in e.details)]))
         if discordURL:
             post_to_discord(discordURL, 'Data build failed', ['\n'.join([e.reason, *(f" - {d}" for d in e.details)])])
         raise
     except Exception as e:
+        write_failed_preview(previewDir, f"{type(e).__name__}: {e}")
         if discordURL:
             post_to_discord(discordURL, 'Data build failed', [f"{type(e).__name__}: {e}"])
         raise

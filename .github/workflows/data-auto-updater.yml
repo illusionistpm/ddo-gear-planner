@@ -82,8 +82,9 @@ jobs:
           fi
 
       # Only a branch run writes a preview. It is published before the site
-      # build and tests, and even when build.py aborted after writing it, so
-      # it is there to inspect when the new data is what broke something.
+      # build and tests, and even when build.py failed - a parser the wiki
+      # broke still uploads the pages it downloaded - so it is there to
+      # inspect when the new data, or a new page, is what broke something.
       - name: Show data preview summary
         if: ${{ !cancelled() && hashFiles('data-preview/summary.md') != '' }}
         run: cat data-preview/summary.md >> "$GITHUB_STEP_SUMMARY"

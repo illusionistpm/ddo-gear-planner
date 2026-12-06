@@ -106,8 +106,10 @@ and PR Checks fails when it isn't. So:
   never commits), and take the page from the run's `data-preview` artifact,
   which carries snapshot pages the committed snapshot lacks or has an older
   copy of. Commit it unchanged, with the parser and its `data/`. A wiki edit
-  that makes a parser raise also needs that route: the nightly can't commit
-  the page that breaks it.
+  that makes a parser raise can't be committed by the nightly either; the
+  failed nightly uploads its `data-preview` (master uploads one only on
+  failure), and its `fix-with-claude` job opens a fix PR from it, when the
+  repo has a Claude secret.
 - **"Universal" is its own stacking channel; an unqualified bonus isn't.**
   `Universal Spell Power` / `Lore` / `Critical Damage` are companions that stack
   with each element's bonus. A bare "+N Spell Power" (or "Spell Critical Damage")

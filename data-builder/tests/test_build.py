@@ -112,14 +112,31 @@ def test_a_crash_posts_the_exception(stubbed_build, posts, monkeypatch):
     assert posts == [('Data build failed', ['ValueError: Unexpected status 503'])]
 
 
-def test_a_preview_never_posts(stubbed_build, posts, monkeypatch, tmp_path):
+def test_a_preview_still_posts_to_a_webhook_it_is_given(stubbed_build, posts, monkeypatch, tmp_path):
+    # Master runs write a preview too; whether to post is the caller's choice.
     monkeypatch.setattr(build, 'check_stats_thresholds', lambda new, old: ['items - items: dropped 50%'])
-    monkeypatch.setattr(build, 'write_preview', lambda *args: None)
+    monkeypatch.setattr(build, 'write_preview', lambda *args, **kwargs: None)
 
     with pytest.raises(SystemExit):
         build.run(False, 'https://discord.example/hook', str(tmp_path / 'preview'), offline=True)
 
-    assert posts == []
+    assert [title for title, sections in posts] == ['Data build failed']
+
+
+def test_a_crash_still_writes_the_preview_with_the_failure(stubbed_build, posts, monkeypatch, tmp_path):
+    def broken():
+        raise ValueError('Missing Essence Crafting item type tables')
+    monkeypatch.setattr(build, 'parse_essence_crafting', broken)
+    written = []
+    monkeypatch.setattr(build, 'write_preview', lambda directory, description, **kwargs: written.append((description, kwargs)))
+
+    with pytest.raises(ValueError):
+        build.run(False, None, str(tmp_path / 'preview'), offline=True)
+
+    assert len(written) == 1
+    description, kwargs = written[0]
+    assert 'ValueError: Missing Essence Crafting item type tables' in description
+    assert kwargs == {'title': 'Data preview (build failed)'}
 
 
 def test_ensure_data_builder_cwd_allows_build_from_repo_root(monkeypatch, tmp_path):

@@ -178,11 +178,12 @@ def write_failed_preview(previewDir, failure):
 
 
 def run(clearSnapshot, discordURL, previewDir=None, offline=False):
-    """build_data, posting to Discord only when something is wrong."""
-    # A preview is not a published data change.
-    if previewDir:
-        discordURL = None
+    """build_data, posting to Discord only when something is wrong.
 
+    The caller decides whether a run posts: the Data Auto Updater passes a
+    webhook only on master, whose runs also write a preview, so that a failed
+    nightly leaves its downloaded pages for the fix.
+    """
     try:
         problems = build_data(clearSnapshot, previewDir, offline=offline)
     except BuildFailed as e:
@@ -208,7 +209,7 @@ if __name__ == "__main__":
     mode.add_argument('--offline', default=False, action='store_true',
                       help='build from the committed wiki-snapshot/ without contacting the wiki')
     parser.add_argument('--discord', help='webhook to post to when the build fails or has problems')
-    parser.add_argument('--preview-dir', help='write the build output, a diff and a summary here; skips Discord')
+    parser.add_argument('--preview-dir', help='write the build output, a diff and a summary here')
     args = parser.parse_args()
 
     # build_data changes into data-builder/, so resolve this first.

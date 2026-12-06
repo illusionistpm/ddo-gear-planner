@@ -294,63 +294,74 @@ def test_essence_crafting_table_rejects_rows_that_normalize_to_one_key():
 
 
 
-SLOT_TABLE_HEADER = '<tr><th>Equipment slot</th><th>Prefix</th><th>Suffix</th><th>Extra</th></tr>'
+SPLIT_PREFIX_HEADER = '<tr><th>Dual Prefixes</th><th>Single Prefixes</th><th>Suffixes</th><th>Extra</th></tr>'
 
 
-def build_slot_table(heading, label, prefix='Strength'):
-    return (f'<h3>{heading} [ edit ]</h3><table>{SLOT_TABLE_HEADER}'
-            f'<tr><td>{label}</td><td><ul><li>{prefix}</li></ul></td><td></td><td></td></tr></table>')
-
-
-OLD_LAYOUT = [(label, label) for label in module.ESSENCE_CRAFTING_ITEM_TYPES]
-# As the wiki has had it since December 2026.
-NEW_LAYOUT = [
-    ('Belts', 'Waist'), ('Boots', 'Feet'), ('Bracers', 'Wrists'), ('Cloaks', 'Cloak'),
-    ('Gloves', 'Hands'), ('Goggles', 'Eyes'), ('Headgear', 'Head'), ('Necklaces', 'Neck'),
-    ('Rings', 'Finger'), ('Trinkets', 'Trinket'), ('Armor', 'Armor'), ('Shields', 'Off Hand'),
-    ('Melee and Ranged', 'Main Hand Off Hand Pet Collar'), ('Rune Arms', 'Off Hand'),
-    ('Orbs', None),  # its own shape: build_split_prefix_table
-]
-
-
-def build_split_prefix_table(heading, caption, dual, single):
-    return (f'<h3>{heading} [ edit ]</h3><table><caption>{caption}</caption>'
-            '<tr><th>Dual Prefixes</th><th>Single Prefixes</th><th>Suffix</th><th>Extra</th></tr>'
+def build_slot_table(heading, single='Strength', dual='Flowing ( Speed + Dodge )'):
+    # As the wiki has had it since 6 December 2026: the heading names the
+    # type, and the line above the table only the slot it is worn in.
+    return (f'<h2>{heading} [ edit ]</h2><p><b>Equipment slot:</b> Off Hand</p><table class="wikitable">{SPLIT_PREFIX_HEADER}'
             f'<tr><td><ul><li>{dual}</li></ul></td><td><ul><li>{single}</li></ul></td>'
-            '<td><ul><li>Wisdom</li></ul></td><td></td></tr></table>')
+            '<td><ul><li>Wisdom</li></ul></td><td><ul><li>Insightful Wisdom</li></ul></td></tr></table>')
 
 
-def build_slots_soup(layout):
+def build_single_prefix_table(heading, prefix):
+    return (f'<h2>{heading} [ edit ]</h2><table class="wikitable">'
+            '<tr><th>Prefixes</th><th>Suffixes</th><th>Extra</th></tr>'
+            f'<tr><td><ul><li>{prefix}</li></ul></td><td><ul><li>Wisdom</li></ul></td><td></td></tr></table>')
+
+
+def build_slots_soup(headings, extra=''):
     return BeautifulSoup(
-        ''.join(
-            build_slot_table(heading, label, prefix=heading) if label is not None
-            else build_split_prefix_table(heading, 'Equipment slot: Off-hand', "Flowing ( Speed + Dodge )", heading)
-            for heading, label in layout),
+        ''.join(build_single_prefix_table(heading, heading) if heading == 'Rune Arms' else build_slot_table(heading, single=heading)
+                for heading in headings) + extra,
         'html.parser')
 
 
-@pytest.mark.parametrize('layout', [OLD_LAYOUT, NEW_LAYOUT], ids=['by item type', 'by slot'])
-def test_slot_tables_are_read_under_either_wiki_layout(layout):
-    item_types = module.get_essence_crafting_item_types_from_wiki(build_slots_soup(layout))
-    assert set(item_types) == set(module.ESSENCE_CRAFTING_ITEM_TYPES.values())
-    if layout is NEW_LAYOUT:
-        assert 'Shields' in item_types['Shield']['Prefix']
-        assert item_types['Orb']['Prefix'][:2] == ['Flowing (Speed + Dodge)', 'Orbs']
-        assert item_types['Orb']['Suffix'] == ['Wisdom']
-        assert 'Rune Arms' in item_types['Rune Arm']['Prefix']
-        assert 'Melee And Ranged' in item_types['Melee']['Prefix']
-        assert 'Melee And Ranged' in item_types['Ranged']['Prefix']
-        assert item_types['Melee']['Prefix'] is not item_types['Ranged']['Prefix']
+def test_slot_tables_are_read_by_their_section_heading():
+    item_types = module.get_essence_crafting_item_types_from_wiki(build_slots_soup(module.ESSENCE_CRAFTING_SECTIONS))
+    assert set(item_types) == set(module.ESSENCE_CRAFTING_ITEM_TYPES)
+    assert 'Shields' in item_types['Shield']['Prefix']
+    assert item_types['Orb']['Prefix'][:2] == ['Flowing (Speed + Dodge)', 'Orbs']
+    # Each list starts with the table's own entries; the legacy overrides
+    # can append to it.
+    assert item_types['Orb']['Suffix'][:1] == ['Wisdom']
+    assert item_types['Orb']['Extra'][:1] == ['Insightful Wisdom']
+    assert item_types['Rune Arm']['Prefix'] == ['Rune Arms']
+    assert 'Weapons' in item_types['Melee']['Prefix']
+    assert 'Weapons' in item_types['Ranged']['Prefix']
+    assert item_types['Melee']['Prefix'] is not item_types['Ranged']['Prefix']
 
 
-def test_unknown_item_types_are_all_reported_together_with_their_headings():
-    soup = BeautifulSoup(build_slot_table('Tails', 'Tail') + build_slot_table('Wings', 'Back'), 'html.parser')
-    with pytest.raises(ValueError, match=r"Tail \(under heading 'Tails'\).*Back \(under heading 'Wings'\)"):
+def test_a_cell_spanning_prefix_and_suffix_columns_is_listed_under_both():
+    # The Trinkets table's shared enchantments, below a heading row of their
+    # own, between the dual prefixes and extras that span every row.
+    table = ('<h2>Trinkets [ edit ]</h2><table class="wikitable">' + SPLIT_PREFIX_HEADER
+             + '<tr><td rowspan="3"><ul><li>Flowing ( Speed + Dodge )</li></ul></td>'
+             '<td><ul><li>Strength</li></ul></td><td><ul><li>Wisdom</li></ul></td><td rowspan="3"><ul><li>Insightful Wisdom</li></ul></td></tr>'
+             '<tr><th colspan="2">Shared Enchantments</th></tr>'
+             '<tr><td colspan="2"><ul><li>Dexterity</li></ul></td></tr></table>')
+    headings = [heading for heading in module.ESSENCE_CRAFTING_SECTIONS if heading != 'Trinkets']
+    trinket = module.get_essence_crafting_item_types_from_wiki(build_slots_soup(headings, table))['Trinket']
+    assert trinket['Prefix'][:3] == ['Flowing (Speed + Dodge)', 'Strength', 'Dexterity']
+    assert trinket['Suffix'][:2] == ['Wisdom', 'Dexterity']
+    assert trinket['Extra'][:1] == ['Insightful Wisdom']
+
+
+def test_tables_under_unknown_headings_are_all_reported_together():
+    soup = build_slots_soup(['Tails', 'Wings'])
+    with pytest.raises(ValueError, match=r"unknown headings: \['Tails', 'Wings'\]"):
+        module.get_essence_crafting_item_types_from_wiki(soup)
+
+
+def test_missing_tables_are_reported_with_the_page_headings():
+    soup = build_slots_soup(['Belts'])
+    with pytest.raises(ValueError, match=r"Missing Essence Crafting item type tables: \['Armor', .*headings are \['Belts'\]"):
         module.get_essence_crafting_item_types_from_wiki(soup)
 
 
 def test_two_tables_for_one_item_type_are_rejected():
-    soup = build_slots_soup(NEW_LAYOUT + [('Orbs', None)])
+    soup = build_slots_soup(list(module.ESSENCE_CRAFTING_SECTIONS) + ['Orbs'])
     with pytest.raises(ValueError, match='Two Essence Crafting tables for Orb'):
         module.get_essence_crafting_item_types_from_wiki(soup)
 
@@ -379,3 +390,19 @@ def test_ability_damage_on_a_critical_hit_is_skipped_however_the_wiki_lists_it(l
 ])
 def test_elemental_resistance_is_expanded_with_or_without_parentheses(listing):
     assert module.expand_essence_crafting_wiki_affix(listing) == module.RESISTANCE_AFFIXES
+
+
+@pytest.mark.parametrize('listing, expected', [
+    ('Elemental Resistance Fire, Cold, Acid, Electric, Sonic, Light, Negative, or\xa0Poison', module.RESISTANCE_AFFIXES),
+    ('Elemental Resistance Acid, Cold, Electric, Fire, Sonic, Light, Negative, or\xa0Poison', module.RESISTANCE_AFFIXES),
+    ('Insightful Elemental Resistance Acid, Cold, Electric, Fire, Sonic, Light, Negative, or\xa0Poison',
+     module.with_insightful_prefix(module.RESISTANCE_AFFIXES)),
+    ('Elemental Absorption Acid, Cold, Electricity, Fire, or\xa0Sonic', module.ABSORPTION_AFFIXES),
+    ('Healing Amplification (competence bonus)', ['Healing Amplification']),
+    ('Negative Amplification (profane bonus)', ['Negative Amplification']),
+    ('Repair Amplification (enhancement bonus)', ['Repair Amplification']),
+    ('Typed Damaging Effect Acid, Cold, Electric, Fire, Sonic, Force, Poison, Negative, Evil, Light, Good, Law, or\xa0Chaos', []),
+    ('Untyped Damaging Effect Bludgeon, Piercing, or\xa0Slashing (not added to damage type for DR breaking purpose)', []),
+])
+def test_entries_as_the_wiki_words_them_since_6_december_2026(listing, expected):
+    assert module.expand_essence_crafting_wiki_affix(listing) == expected

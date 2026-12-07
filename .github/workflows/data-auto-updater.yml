@@ -209,7 +209,12 @@ jobs:
           mkdir -p "$LOG_DIR"
           job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" \
             --jq '.jobs[] | select(.name == "build-data") | .id')
-          gh api "repos/${{ github.repository }}/actions/jobs/$job_id/logs" > "$LOG_DIR/build-data.log"
+          # Not `gh api`: the log is full of ANSI colour codes, and gh refuses
+          # to print a response containing escape sequences (exit 1), which
+          # stopped this job before Claude ever ran.
+          curl -sSfL -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/${{ github.repository }}/actions/jobs/$job_id/logs" \
+            -o "$LOG_DIR/build-data.log"
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -297,6 +302,9 @@ jobs:
           elif [ "$CLAUDE_OUTCOME" = success ]; then
             content="**Claude looked at the failed data build but opened no PR.**
           $summary
+          <$RUN_URL>"
+          elif [ "$CLAUDE_OUTCOME" = skipped ]; then
+            content="**Claude never started on the failed data build:** a setup step before it failed. See the fix-with-claude job's log.
           <$RUN_URL>"
           else
             content="**Claude couldn't run on the failed data build** (no CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret, or the action failed).

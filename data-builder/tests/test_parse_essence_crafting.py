@@ -406,3 +406,25 @@ def test_elemental_resistance_is_expanded_with_or_without_parentheses(listing):
 ])
 def test_entries_as_the_wiki_words_them_since_6_december_2026(listing, expected):
     assert module.expand_essence_crafting_wiki_affix(listing) == expected
+
+
+@pytest.mark.parametrize('listing, expected', [
+    ('Healing Amplification (competence)', ['Healing Amplification']),
+    ('Negative Amplification (Profane)', ['Negative Amplification']),
+    ('Resistance One of Acid, Cold, Electric, Fire, Sonic, Light, Negative, or Poison', module.RESISTANCE_AFFIXES),
+    ('Elemental Resistance One of Acid, Cold, Electric, Fire, Sonic, Light, Negative, or Poison', module.RESISTANCE_AFFIXES),
+    ('Elemental Damaging Effect One of : Acid, Cold, Electric, Fire, Sonic, Force, Negative, Poison, or Light', []),
+    ('Alignment Damaging Effect One of : Evil, Good, Law, or Chaos (types the base damage)', []),
+    ('Physical Damaging Effect One of Bludgeon, Piercing, or Slashing (doesn\'t type the base damage)', []),
+])
+def test_entries_as_the_wiki_words_them_since_7_december_2026(listing, expected):
+    assert module.expand_essence_crafting_wiki_affix(listing) == expected
+
+
+def test_dual_prefix_effects_shown_in_a_tooltip_are_read_as_if_in_parentheses():
+    soup = BeautifulSoup(
+        '<ul><li><span class="popup has_tooltip with-icon basic">Watchful'
+        '<span class="mw-valign-super"><span><img alt="" src="x.png"/></span></span>'
+        '<span class="popup tooltip fill left below"><a href="/page/Heightened_Awareness">Heightened Awareness</a>'
+        ' + <a href="/page/Dodge">Dodge</a></span></span></li></ul>', 'html.parser')
+    assert module.get_essence_crafting_affixes_from_cell(soup) == ['Watchful (Heightened Awareness + Dodge)']

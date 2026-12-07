@@ -193,6 +193,10 @@ WIKI_ONLY_COMBINED_AFFIX_PREFIXES = (
     # The wiki's names for the two 'Damage (...)' entries since 6 December 2026.
     'Typed Damaging Effect',
     'Untyped Damaging Effect',
+    # ... and, since 7 December 2026, by what they type: Elemental, Alignment, Physical.
+    'Elemental Damaging Effect',
+    'Alignment Damaging Effect',
+    'Physical Damaging Effect',
     'Twilight',
 )
 
@@ -399,6 +403,13 @@ def get_direct_text_without_nested_lists(li) -> str:
         return ''
     for nested_list in li_copy.find_all(['ul', 'ol']):
         nested_list.decompose()
+    # Since 7 December 2026 the wiki shows a dual prefix's effects in a tooltip
+    # ('Watchful<icon>[Heightened Awareness + Dodge]') where it printed them in
+    # parentheses. Put the parentheses back; 'One of ...' tooltips have no ' + '.
+    for tooltip in li_copy.select('span.has_tooltip > span.tooltip'):
+        tooltip_text = tooltip.get_text(' ', strip=True)
+        if re.fullmatch(r'[^+()]+ \+ [^+()]+', tooltip_text):
+            tooltip.string = f'({tooltip_text})'
     return li_copy.get_text(' ', strip=True)
 
 
@@ -443,6 +454,9 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     # 'Elemental Absorption' for what it called 'Resistance' and 'Absorption',
     # and names some entries' bonus type: 'Healing Amplification (competence bonus)'.
     affix = re.sub(r'^(Insightful )?Elemental (Resistance|Absorption)\b', r'\1\2', affix)
+    # ('(competence)' without the word 'bonus' since 7 December 2026).
+    affix = re.sub(r'\s*\((Competence|Profane|Enhancement|Insight|Quality|Exceptional|Equipment|Sacred|Luck|Artifact)( bonus)?\)$',
+                   '', affix, flags=re.IGNORECASE)
     affix = re.sub(r'\s*\(\w+ bonus\)$', '', affix, flags=re.IGNORECASE)
     # What the wiki listed as one 'Ability Damaging (...) on a critical hit'
     # until December 2026, one ability at a time (with its 'Dexteriry' typo).
@@ -462,7 +476,7 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
         return SPELL_LORE_AFFIXES
     if affix.startswith('Insightful Resistance'):
         return with_insightful_prefix(RESISTANCE_AFFIXES)
-    if affix.startswith(('Resistance (Fire', 'Resistance (Acid', 'Resistance Fire', 'Resistance Acid')):
+    if affix.startswith(('Resistance (Fire', 'Resistance (Acid', 'Resistance Fire', 'Resistance Acid', 'Resistance One of')):
         return RESISTANCE_AFFIXES
     if affix.startswith('Absorption'):
         return ABSORPTION_AFFIXES

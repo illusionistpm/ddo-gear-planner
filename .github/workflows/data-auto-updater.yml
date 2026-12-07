@@ -238,6 +238,16 @@ jobs:
         working-directory: site
         run: npm ci
 
+      # Here, not left to Claude: the session couldn't approve its own
+      # `git checkout -b` / `git switch -c` (a headless run treats anything
+      # needing approval as refused), so the 7 December fix was written but
+      # never committed or pushed. fix-notes/ holds Claude's commit message
+      # and PR body; git ignores it.
+      - name: Start the fix branch
+        run: |
+          git checkout -b "claude/data-fix-${{ github.run_id }}"
+          echo /fix-notes/ >> .git/info/exclude
+
       - name: Fix the data build
         id: claude
         continue-on-error: true
@@ -268,11 +278,19 @@ jobs:
                A change that renames or revalues a crafting option needs the legacy handling
                CLAUDE.md describes.
 
-            Then commit (no attribution trailers) on a new branch named
-            claude/data-fix-${{ github.run_id }} - never on master - push it, and open a PR
-            against master with `gh pr create`. The body says what the wiki changed, how the
-            parser now reads it, what changes for players, and links the failed run. Do not
-            merge it.
+            Then commit (no attribution trailers) and open a PR against master. You are already
+            on the branch claude/data-fix-${{ github.run_id }}: don't create or switch branches.
+            The body says what the wiki changed, how the parser now reads it, what changes for
+            players, and links the failed run. Do not merge it.
+
+            Nobody can approve a command here, so anything outside the allowed tools is simply
+            refused. Run each git and gh command on its own - no `&&`, `;`, `cd` prefixes,
+            `$(...)` or heredocs - and write messages with the Write tool into fix-notes/ (git ignores it):
+              git add <paths>
+              git commit -F fix-notes/commit-msg.txt
+              git push -u origin claude/data-fix-${{ github.run_id }}
+              gh pr create --base master --title "..." --body-file fix-notes/pr-body.md
+            If a command is refused anyway, say which, word for word, in your summary.
 
             If the failure isn't something a code change can fix (the wiki or network was down,
             a runner problem), open no PR and say why.
@@ -282,8 +300,36 @@ jobs:
           claude_args: |
             --max-turns 200
             --permission-mode acceptEdits
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python:*),Bash(python3:*),Bash(pytest:*),Bash(cp:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(diff:*),Bash(cd:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git checkout -b:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(npm run build),Bash(npm run lint),Bash(npm run admin:build),Bash(npx ng test:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python:*),Bash(python3:*),Bash(pytest:*),Bash(cp:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(diff:*),Bash(cd:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git branch:*),Bash(git rev-parse:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(npm run build),Bash(npm run lint),Bash(npm run admin:build),Bash(npx ng test:*)"
             --json-schema '{"type":"object","properties":{"pr_url":{"type":"string","description":"The PR opened, or empty if none"},"summary":{"type":"string","description":"One or two sentences: what broke and what the PR does, or why there is no PR"}},"required":["pr_url","summary"]}'
+
+      # Whatever Claude changed and didn't push - committed or not - as one
+      # patch against the commit the run started from, so a fix that got
+      # stuck short of a PR isn't lost with the runner.
+      - name: Save unpushed work
+        id: unpushed
+        if: ${{ !cancelled() && steps.claude.outcome != 'skipped' }}
+        env:
+          BRANCH: claude/data-fix-${{ github.run_id }}
+          PATCH: ${{ runner.temp }}/claude-fix/claude-fix.patch
+        run: |
+          git add -A
+          git diff --cached --quiet "$GITHUB_SHA" && exit 0
+          # `git push -u` leaves this ref; the action's token is revoked by now.
+          if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" >/dev/null \
+            && git diff --cached --quiet "refs/remotes/origin/$BRANCH"; then
+            exit 0
+          fi
+          mkdir -p "$(dirname "$PATCH")"
+          git diff --cached --binary "$GITHUB_SHA" > "$PATCH"
+          echo "saved=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload unpushed work
+        if: ${{ steps.unpushed.outputs.saved == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: claude-fix
+          path: ${{ runner.temp }}/claude-fix/claude-fix.patch
 
       - name: Report to Discord
         if: ${{ !cancelled() }}
@@ -292,22 +338,28 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
           RESULT: ${{ steps.claude.outputs.structured_output }}
+          SAVED_PATCH: ${{ steps.unpushed.outputs.saved }}
         run: |
           [ -n "$DISCORD_HOOK" ] || exit 0
           pr_url=$(jq -r '.pr_url // ""' <<< "${RESULT:-{\}}")
           summary=$(jq -r '.summary // ""' <<< "${RESULT:-{\}}")
+          patch_note=""
+          if [ "$SAVED_PATCH" = true ]; then
+            patch_note="
+          Its unpushed changes are in the run's claude-fix artifact: git apply claude-fix.patch on master."
+          fi
           if [ -n "$pr_url" ]; then
             content="**Claude opened a fix for the failed data build** - review before merging: <$pr_url>
           $summary"
           elif [ "$CLAUDE_OUTCOME" = success ]; then
             content="**Claude looked at the failed data build but opened no PR.**
-          $summary
+          $summary$patch_note
           <$RUN_URL>"
           elif [ "$CLAUDE_OUTCOME" = skipped ]; then
             content="**Claude never started on the failed data build:** a setup step before it failed. See the fix-with-claude job's log.
           <$RUN_URL>"
           else
-            content="**Claude couldn't run on the failed data build** (no CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret, or the action failed).
+            content="**Claude couldn't run on the failed data build** (no CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret, or the action failed).$patch_note
           <$RUN_URL>"
           fi
           jq -n --arg content "${content:0:1900}" '{content: $content}' \

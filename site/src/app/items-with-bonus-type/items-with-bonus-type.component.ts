@@ -137,6 +137,10 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
   hiddenMatches: Array<Item> = [];
   showHiddenMatches = false;
   private hiddenMatchKeys = new Set<string>();
+  /** Of hiddenMatches, the items held back by a ban (not by the filters), with the banned affixes. */
+  private bannedMatches = new Map<Item, string[]>();
+  /** Whether bans apply to this list: not when it is about a banned affix, which the player asked to see. */
+  private bansApply = false;
   /** Locked items whose slot is free: only the one-Minor-Artifact limit rules them out. */
   artifactLimited = new Set<Item>();
 
@@ -276,15 +280,27 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     this.lockedMatches = [];
     this.hiddenMatches = [];
     this.hiddenMatchKeys = new Set<string>();
+    this.bannedMatches = new Map<Item, string[]>();
+    this.bansApply = !this.equipped.isBannedAffix(this.affixName);
     this.showHiddenMatches = false;
     this.craftIntoEquippedGear = new Map<string, Map<Item, Array<Craftable>>>();
     this.craftIntoEquippedOptions = new Map<string, CraftableOption>();
     this.preview.close();
     this.maxRenderedItems = ITEM_ROW_LIMIT;
 
-    const matchingGear = this.equipped.getCompatibleGear(
+    const filteredGear = this.equipped.getCompatibleGear(
       this.gearDB.findGearWithAffixAndType(this.affixName, this.bonusType)
     );
+    // An item with a banned affix is held back like one the filters hide, unless this list is about a banned affix.
+    const matchingGear: Item[] = [];
+    for (const item of filteredGear) {
+      const banned = this.bansApply ? this.equipped.bannedAffixesOf(item) : [];
+      if (banned.length) {
+        this.bannedMatches.set(item, banned);
+      } else {
+        matchingGear.push(item);
+      }
+    }
     const unlocked: Item[] = [];
     const locked: Item[] = [];
     const unlockedSlots = this.equipped.getUnlockedSlots();
@@ -304,13 +320,16 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     this.matches = this._sortItems(unlocked);
     this.lockedMatches = this._sortItems(locked);
 
+    let hidden: Item[] = [];
     if (!this.gearDB.itemFiltersHideNothing()) {
-      const shown = new Set(matchingGear.map(hiddenMatchKey));
-      const hidden = this.equipped.getCompatibleGear(
+      const shown = new Set(filteredGear.map(hiddenMatchKey));
+      hidden = this.equipped.getCompatibleGear(
         this.gearDB.findGearWithAffixAndType(this.affixName, this.bonusType, { ignoreFilters: true })
       ).filter(item => !shown.has(hiddenMatchKey(item)));
       this.hiddenMatchKeys = new Set(hidden.map(hiddenMatchKey));
-      this.hiddenMatches = this._sortItems(hidden);
+    }
+    if (hidden.length || this.bannedMatches.size) {
+      this.hiddenMatches = this._sortItems([...hidden, ...this.bannedMatches.keys()]);
     }
 
     // This is a map of, e.g., Diamond of Str 14 -> Boots Of Innocence -> [Blue Augment, Colorless Augment]
@@ -320,10 +339,10 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     this.optionToEligibleGear = new Map<string, Map<Item, Array<{ craftable: Craftable, systemName: string }>>>();
     this.stringToOption = new Map<string, CraftableOption>();
     
-    const matchingAugments = this.gearDB.findAugmentsWithAffixAndType(this.affixName, this.bonusType);
+    const matchingAugments = this.gearDB.findAugmentsWithAffixAndType(this.affixName, this.bonusType,
+      option => this.isBannedOption(option));
     matchingAugments.forEach((matchingAugmentCraftable) => {
       for (const option of matchingAugmentCraftable.options) {
-
         if (!this.optionToEligibleGear.has(option.describe())) {
           this.stringToOption.set(option.describe(), option);
         }
@@ -392,7 +411,7 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
 
         for (const option of craftable.options) {
           if (!option.isWithinMaxLevel(maxLevel) || isOptionHiddenByPacks(option, hiddenPacks)
-            || this.gearDB.isOptionHiddenByRaidFilter(option) || !item.isOptionAllowed(option)) {
+            || this.gearDB.isOptionHiddenByRaidFilter(option) || !item.isOptionAllowed(option) || this.isBannedOption(option)) {
             continue;
           }
           if (option.getMatchingBonusType(this.affixName, this.bonusType, this.affixSvc) == null) {
@@ -601,7 +620,28 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     const maxLevel = this.gearDB.getMaxLevelFilter();
     const hiddenPacks = this.gearDB.getHiddenPacks();
     return option => option.isWithinMaxLevel(maxLevel) && !isOptionHiddenByPacks(option, hiddenPacks)
-      && !this.gearDB.isOptionHiddenByRaidFilter(option);
+      && !this.gearDB.isOptionHiddenByRaidFilter(option) && !this.isBannedOption(option);
+  }
+
+  /** A crafting option with a banned affix: never offered, unless this list is about a banned affix. */
+  private isBannedOption(option: CraftableOption): boolean {
+    return this.bansApply && this.equipped.bannedAffixesIn(option.affixes).length > 0;
+  }
+
+  /** The banned affixes a hidden item carries, by name; [] for one the filters hide. */
+  bannedAffixesOf(item: Item): string[] {
+    return this.bannedMatches.get(item) ?? [];
+  }
+
+  /** What holds the hidden items back, for "hidden by your ...". */
+  get hiddenBy(): string {
+    const byBans = this.bannedMatches.size;
+    const byFilters = this.hiddenMatches.length - byBans;
+    return byFilters && byBans ? 'your filters and bans' : byBans ? 'your bans' : 'your filters';
+  }
+
+  get hiddenByFilters(): boolean {
+    return this.hiddenMatches.length > this.bannedMatches.size;
   }
 
   /**

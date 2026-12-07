@@ -171,6 +171,11 @@ export interface SuggestionScorerInputs {
   tracked: Iterable<string>;
   /** Bonus types the player ignores for an affix. */
   isIgnored(affixName: string, bonusType: string): boolean;
+  /**
+   * Whether these affixes (a crafting option's) carry one the player banned: such an option is
+   * never put in a crafting slot, the build's own or a candidate's. Absent: nothing is banned.
+   */
+  isBanned?: (affixes: ReadonlyArray<Affix>) => boolean;
   maxLevel: number;
   hiddenPacks: ReadonlySet<string>;
   /** False leaves raid-only crafting options out of the crafting fill, as the raid filter hides raid loot (default true). */
@@ -401,13 +406,15 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
   const hideRaidOnly = inputs.showRaidItems === false
     ? (option: CraftableOption) => gearDB.quests.isRaidOnly(option.quests)
     : () => false;
+  const isBanned = inputs.isBanned;
+  const isBannedOption = isBanned ? (option: CraftableOption) => isBanned(option.affixes) : () => false;
   const choiceCache = new Map<string, Choice[]>();
   const choicesFor = (craftable: Craftable): Choice[] => {
     const key = [craftable.name, craftable.craftingSystemOptions.join(','), craftable.options.length,
       craftable.options[1]?.name ?? '', craftable.options[craftable.options.length - 1]?.name ?? ''].join('|');
     let choices = choiceCache.get(key);
     if (!choices) {
-      choices = optionsOf(craftable, inputs.maxLevel, inputs.hiddenPacks, hideRaidOnly)
+      choices = optionsOf(craftable, inputs.maxLevel, inputs.hiddenPacks, option => hideRaidOnly(option) || isBannedOption(option))
         .map(({ option, system }) => ({ contribution: itemContribution(option.affixes), set: option.set, option, system }))
         .filter(choice => choice.contribution.size > 0 || choice.set);
       choiceCache.set(key, choices);
@@ -729,12 +736,12 @@ function merge(a: Contribution, b: Contribution): Contribution {
   return merged;
 }
 
-/** The options a craftable can take, across its crafting systems, within the filters. */
+/** The options a craftable can take, across its crafting systems, within the filters and not otherwise excluded (raid-only, banned). */
 function optionsOf(
-  craftable: Craftable, maxLevel: number, hiddenPacks: ReadonlySet<string>, isHiddenRaidOnly: (option: CraftableOption) => boolean
+  craftable: Craftable, maxLevel: number, hiddenPacks: ReadonlySet<string>, isExcluded: (option: CraftableOption) => boolean
 ): Array<{ option: CraftableOption; system: string }> {
   const usable = (option: CraftableOption) => (option.affixes.length > 0 || !!option.set)
-    && option.isWithinMaxLevel(maxLevel) && !isOptionHiddenByPacks(option, hiddenPacks) && !isHiddenRaidOnly(option);
+    && option.isWithinMaxLevel(maxLevel) && !isOptionHiddenByPacks(option, hiddenPacks) && !isExcluded(option);
   if (!craftable.hasCraftingSystemOptions()) {
     return craftable.options.filter(usable).map(option => ({ option, system: '' }));
   }

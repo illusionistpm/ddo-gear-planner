@@ -12,7 +12,7 @@ export interface RankedArtifact {
 }
 
 /**
- * The build's candidate minor artifacts across every slot, best first. Each slot's scorer takes
+ * The build's candidate minor artifacts across every slot, best first, leaving out any with a banned affix. Each slot's scorer takes
  * out what the slot holds, as its drawer does, so scores compare across slots. Scoring a slot
  * costs up to ~90ms, so slots are scored one per macrotask, keeping the page responsive; a
  * cancelled run (`isCancelled` turning true) resolves with what it has.
@@ -29,7 +29,8 @@ export async function rankArtifacts(
       break;
     }
     const candidates = equipped.getCompatibleGearForSlot(slot, gearDB.getFilteredGearBySlot(slot) ?? [])
-      .filter(item => item.artifact && !seen.has(item.name));
+      // One with a banned affix isn't suggested, as in the suggestion drawer.
+      .filter(item => item.artifact && !seen.has(item.name) && !equipped.bannedAffixesOf(item).length);
     if (!candidates.length) {
       continue;
     }

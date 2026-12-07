@@ -45,6 +45,8 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
   remaining = 0;
   /** How many items matching the search the filters are holding back. */
   hiddenByFilters = 0;
+  /** How many more, within the filters, carry a banned affix: held back as the filtered ones are. */
+  hiddenByBans = 0;
   /** Whether those are listed, below the suggestions: they wait behind a button. */
   showingHidden = false;
   /** The hidden items listed so far, paged like `gear`. */
@@ -59,7 +61,11 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
   private scorer: SuggestionScorer | null = null;
   /** Each shown item with its suggested crafting selected, made once per item. */
   private previews = new Map<Item, Item>();
+  /** Each preview's gear database item. */
+  private originals = new Map<Item, Item>();
   private suggestedGear: Array<Item> = [];
+  /** Items within the filters that carry a banned affix, with the banned affixes' names. */
+  private banned = new Map<Item, string[]>();
   private matches: Array<Item> = [];
   private visibleCount = PAGE_SIZE;
   private userItemsChangedSubscription?: Subscription;
@@ -97,6 +103,21 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
 
   get nextHiddenPageSize(): number {
     return Math.min(PAGE_SIZE, this.hiddenRemaining);
+  }
+
+  /** Everything held back: by the filters, and by bans. */
+  get hiddenCount(): number {
+    return this.hiddenByFilters + this.hiddenByBans;
+  }
+
+  /** What holds the hidden items back, for "hidden by your ...". */
+  get hiddenBy(): string {
+    return this.hiddenByFilters && this.hiddenByBans ? 'your filters and bans' : this.hiddenByBans ? 'your bans' : 'your filters';
+  }
+
+  /** The banned affixes a listed item carries, by name; [] for none. */
+  bannedAffixesOf(item: Item): string[] {
+    return this.banned.get(this.originals.get(item) ?? item) ?? [];
   }
 
   isCurrent(item: Item): boolean {
@@ -153,8 +174,15 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
 
     const shortlist: Array<Item> = [];
     this.filteredGear = this.equipped.getCompatibleGearForSlot(this.slot, this.gearDB.getFilteredGearBySlot(this.slot) || []);
+    this.banned.clear();
     for (const gear of this.filteredGear) {
-      shortlist.push(gear);
+      // An item with a banned affix is held back like one the filters hide: found by search or Show hidden.
+      const bannedAffixes = this.equipped.bannedAffixesOf(gear);
+      if (bannedAffixes.length) {
+        this.banned.set(gear, bannedAffixes);
+      } else {
+        shortlist.push(gear);
+      }
     }
 
     const score = this.equipped.getSuggestionScorer(this.slot);
@@ -226,12 +254,15 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
     this.visibleCount = PAGE_SIZE;
     this.matches = query
       ? this.filteredGear
-        .filter(item => this.itemMatchesSearch(item, query))
+        .filter(item => !this.banned.has(item) && this.itemMatchesSearch(item, query))
         .sort(this.sortSearchResults(query))
       : this.suggestedGear;
-    this.hiddenMatches = this.findHiddenByFilters(query);
+    const byFilters = this.findHiddenByFilters(query);
+    const byBans = [...this.banned.keys()].filter(item => !query || this.itemMatchesSearch(item, query));
+    this.hiddenMatches = [...byFilters, ...byBans];
     this.hiddenSorted = false;
-    this.hiddenByFilters = this.hiddenMatches.length;
+    this.hiddenByFilters = byFilters.length;
+    this.hiddenByBans = byBans.length;
     this.hiddenVisibleCount = PAGE_SIZE;
     this.showMatches();
     if (this.showingHidden) {
@@ -272,6 +303,7 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
     if (!shown) {
       shown = withSuggestedCrafting(item, this.scorer ? this.scorer.suggestedCrafting(item) : []);
       this.previews.set(item, shown);
+      this.originals.set(shown, item);
     }
     return shown;
   }

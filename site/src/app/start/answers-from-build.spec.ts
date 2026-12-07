@@ -25,6 +25,7 @@ function buildOf(answers: NewBuildAnswers, extra: Partial<BuildState> = {}): Bui
   }));
   return {
     tracked: new Set(plan.tracked),
+    banned: new Set(plan.banned),
     levelRange: plan.levelRange,
     showRaid: plan.showRaid,
     showRare: plan.showRare,
@@ -95,5 +96,14 @@ describe('answersFromBuild', () => {
     const build = buildOf(emptyAnswers(), { tracked: new Set(['Constitution', 'Dodge', 'Melee Power']) });
 
     expect(answersFromBuild(build, context).roles).toEqual([]);
+  });
+
+  it('still ticks a role whose package has a goal banned', () => {
+    const build = buildOf(withRoles(emptyAnswers(), ['melee']));
+    const tracked = new Set(build.tracked);
+    tracked.delete('Melee Power');
+
+    expect(answersFromBuild({ ...build, tracked, banned: new Set(['Melee Power']) }, context).roles).toEqual(['melee']);
+    expect(answersFromBuild({ ...build, tracked }, context).roles).toEqual([]);
   });
 });

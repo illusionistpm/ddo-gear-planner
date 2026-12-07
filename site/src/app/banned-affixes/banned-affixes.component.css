@@ -1,0 +1,97 @@
+/* A row at the foot of the goals list, chips in the "not allowed" colors. */
+.banned-affixes {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  gap: var(--space-4) var(--space-8);
+  margin-top: var(--space-12);
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+}
+
+.banned-affixes-label {
+  color: var(--chip-banned-text-color);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.banned-affixes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.banned-affix-chip {
+  align-items: center;
+  background: var(--chip-banned-bg);
+  border: 1px solid var(--chip-banned-border-color);
+  border-radius: 999px;
+  color: var(--chip-banned-text-color);
+  display: inline-flex;
+  gap: var(--space-4);
+  padding: 0 var(--space-2) 0 var(--space-8);
+}
+
+.banned-affix-unban {
+  align-items: center;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  color: inherit;
+  display: inline-flex;
+  /* The x-glyph fills the content box: the padding keeps it the size of the other remove buttons'. */
+  height: 1.3rem;
+  justify-content: center;
+  padding: 0.2rem;
+  width: 1.3rem;
+}
+
+.banned-affix-unban:hover,
+.banned-affix-unban:focus-visible {
+  background: var(--danger-fill-color);
+  color: var(--on-accent-text-color);
+}
+
+@media (pointer: coarse) {
+  .banned-affix-unban {
+    height: 2rem;
+    padding: 0.55rem;
+    width: 2rem;
+  }
+}
+
+/* A quiet text link, as Clear build goals is: banning is occasional. */
+.banned-affixes-add {
+  background: none;
+  border: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: var(--space-2) 0;
+}
+
+.banned-affixes-add:hover {
+  color: var(--chip-banned-text-color);
+  text-decoration: underline;
+}
+
+.banned-affixes-add:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.banned-affixes-search {
+  align-items: center;
+  display: inline-flex;
+  flex: 1 1 14rem;
+  gap: var(--space-4);
+  max-width: 22rem;
+}
+
+.banned-affixes-search app-typeahead {
+  flex: 1 1 auto;
+  min-width: 0;
+}

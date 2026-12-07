@@ -89,6 +89,20 @@ describe('EffectsTableComponent', () => {
     expect(fixture.nativeElement.querySelector('.affix-editor')).toBeNull();
   });
 
+  it('lists bans below every goal group, not in the goals bar', () => {
+    TestBed.inject(EquippedService).setImportantAffixes(['Strength', 'Dodge']);
+    TestBed.inject(EquippedService).banAffix('Incite');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const banned = el.querySelector('app-banned-affixes .banned-affixes')!;
+    expect(banned?.textContent).toContain('Incite');
+    expect(el.querySelector('app-goals-bar .banned-affixes')).toBeNull();
+    const groups = el.querySelectorAll('.tracked-affixes-content .tracked-affix-row');
+    expect(groups.length).toBeGreaterThan(0);
+    expect(groups[groups.length - 1].compareDocumentPosition(banned) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   describe('Clear build goals, at the foot of the list', () => {
     const el = () => fixture.nativeElement as HTMLElement;
     const button = (label: string) => Array.from(el().querySelectorAll<HTMLButtonElement>('.tracked-affixes-clear button'))

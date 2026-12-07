@@ -82,10 +82,12 @@
             } @else {
               No {{slotName}} items to suggest.
             }
-            @if (hiddenByFilters) {
+            @if (hiddenCount) {
               <span class="slot-suggestions-hidden">
-                {{hiddenByFilters}} more {{hiddenByFilters === 1 ? 'is' : 'are'}} hidden by your filters.
-                <button type="button" class="slot-suggestions-filters" (click)="openFilters()">Open filters</button>
+                {{hiddenCount}} more {{hiddenCount === 1 ? 'is' : 'are'}} hidden by {{hiddenBy}}.
+                @if (hiddenByFilters) {
+                  <button type="button" class="slot-suggestions-filters" (click)="openFilters()">Open filters</button>
+                }
               </span>
             }
           </p>
@@ -97,21 +99,28 @@
           </button>
         }
 
-        @if (hiddenByFilters && !showingHidden) {
+        @if (hiddenCount && !showingHidden) {
           <button type="button" class="slot-suggestions-more slot-suggestions-show-hidden" (click)="showHidden()">
-            Show {{hiddenByFilters}} {{hiddenByFilters === 1 ? 'item' : 'items'}} hidden by your filters
+            Show {{hiddenCount}} {{hiddenCount === 1 ? 'item' : 'items'}} hidden by {{hiddenBy}}
           </button>
         }
 
-        @if (hiddenByFilters && showingHidden) {
+        @if (hiddenCount && showingHidden) {
           <div class="slot-suggestions-hidden-section">
             <div class="row">
-              <span>Hidden by your filters:</span>
+              <span>Hidden by {{hiddenBy}}:</span>
             </div>
-            <p class="slot-suggestions-hidden-note">
-              Your item filters leave these out of the suggestions.
-              <button type="button" class="slot-suggestions-filters" (click)="openFilters()">Open filters</button>
-            </p>
+            @if (hiddenByFilters) {
+              <p class="slot-suggestions-hidden-note">
+                Your item filters leave these out of the suggestions.
+                <button type="button" class="slot-suggestions-filters" (click)="openFilters()">Open filters</button>
+              </p>
+            }
+            @if (hiddenByBans) {
+              <p class="slot-suggestions-hidden-note slot-suggestions-banned-note">
+                Items with an affix you banned are left out of the suggestions. Unban it under Build goals to have them suggested again.
+              </p>
+            }
             @for (item of hiddenGear; track item.name) {
               <ng-container *ngTemplateOutlet="suggestion; context: { $implicit: item }"></ng-container>
             }
@@ -128,7 +137,12 @@
 <ng-template #suggestion let-item>
   <div class="container" data-drawer-row>
     <div class="row">
-      <span class="col">{{item.name}}</span>
+      <span class="col">
+        {{item.name}}
+        @for (name of bannedAffixesOf(item); track name) {
+          <span class="banned-badge" [title]="'Not suggested: ' + name + ' is banned'">Banned: {{name}}</span>
+        }
+      </span>
       @if (isCurrent(item)) {
         <button class="equip-button suggestion-equip-button" disabled>Equipped</button>
       } @else {

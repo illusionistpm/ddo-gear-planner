@@ -25,6 +25,12 @@ const PACKS_KEY = 'ddo-gear-planner-new-build-packs';
 interface BuildEdit {
   /** Goals the answers don't account for - added by hand, or a package only partly tracked - kept as they are. */
   extraGoals: string[];
+  /**
+   * Bans the answers don't account for, kept as they are; and the answers' own bans the player
+   * had lifted, which stay lifted. Absent from an edit begun before bans.
+   */
+  extraBans?: string[];
+  liftedBans?: string[];
   /** The planner URL the edit started from, and the build then (as a saved build's blob), for Cancel. */
   returnUrl: string;
   blob: string;
@@ -66,9 +72,13 @@ export class NewBuildService {
   editBuild(): Promise<boolean> {
     const context = this.planContext();
     const answers = answersFromBuild(this.buildState(), context);
-    const owned = this.equipped.expandTrackedAffixes(planFromAnswers(answers, context).tracked);
+    const plan = planFromAnswers(answers, context);
+    const owned = this.equipped.expandTrackedAffixes(plan.tracked);
+    const banned = this.equipped.getBannedAffixes();
     const edit: BuildEdit = {
       extraGoals: Array.from(this.equipped.getImportantAffixes()).filter(affix => !owned.has(affix)),
+      extraBans: Array.from(banned).filter(affix => !plan.banned.includes(affix)),
+      liftedBans: plan.banned.filter(affix => !banned.has(affix)),
       returnUrl: this.router.url,
       blob: this.queryParams.encodeCurrentBuild()
     };
@@ -133,6 +143,7 @@ export class NewBuildService {
     const artifact = Array.from(this.equipped.getSlotsSnapshot().values()).find(item => item?.artifact) ?? null;
     return {
       tracked: this.equipped.getImportantAffixes(),
+      banned: this.equipped.getBannedAffixes(),
       levelRange: [...filters.levelRange] as [number, number],
       showRaid: filters.showRaidItems,
       showRare: filters.showRareItems,
@@ -243,9 +254,13 @@ export class NewBuildService {
       this.filters.setHiddenPacks(new Set(answers.hiddenPacks));
       const plan = planFromAnswers(answers, this.planContext());
       this.filters.setHiddenTypes(plan.hiddenTypes);
-      // Editing a build, the goals the answers don't cover stay - unless the answers now track their opposite.
-      const extraGoals = (this.buildEdit()?.extraGoals ?? []).filter(goal => !plan.tracked.includes(OPPOSITE_GOALS.get(goal) ?? ''));
+      // Editing a build, the goals the answers don't cover stay - unless the answers now track their opposite -
+      // and so do the bans they don't cover; bans lifted stay lifted.
+      const edit = this.buildEdit();
+      const extraGoals = (edit?.extraGoals ?? []).filter(goal => !plan.tracked.includes(OPPOSITE_GOALS.get(goal) ?? ''));
       this.equipped.setImportantAffixes([...plan.tracked, ...extraGoals]);
+      const lifted = edit?.liftedBans ?? [];
+      this.equipped.setBannedAffixes([...plan.banned.filter(affix => !lifted.includes(affix)), ...(edit?.extraBans ?? [])]);
       for (const entry of this.equipped.getExternalAffixesSnapshot()) {
         if (entry.label === TRANCE_LABEL) {
           this.equipped.removeExternalAffix(entry.id);

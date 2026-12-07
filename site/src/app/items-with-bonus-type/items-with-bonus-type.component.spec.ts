@@ -518,6 +518,52 @@ describe('ItemsWithBonusTypeComponent', () => {
     expect(component.hiddenMatches.every(item => component.findMatchingValue(item)[1] !== '')).toBe(true);
   });
 
+  describe('with a banned affix', () => {
+    const CROWNBLADE = 'Legendary Cloak of the Crownblade';
+    const listed = () => [...component.matches, ...component.lockedMatches].map(item => item.name);
+    const open = (affixName: string, bonusType: string) => {
+      fixture.componentRef.setInput('affixName', affixName);
+      fixture.componentRef.setInput('bonusType', bonusType);
+      fixture.detectChanges();
+    };
+
+    it('holds back an item with it when the list is about another affix, marked and still findable', () => {
+      // The Crownblade cloak gives Natural Armor Class along with its Incite.
+      component.equipped.banAffix('Incite');
+      open('Armor Class', 'Natural');
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(listed()).not.toContain(CROWNBLADE);
+      expect(component.hiddenMatches.map(item => item.name)).toContain(CROWNBLADE);
+      const reveal = element.querySelector<HTMLButtonElement>('.show-hidden-by-filters')!;
+      expect(reveal.textContent).toContain('hidden by your bans');
+      reveal.click();
+      fixture.detectChanges();
+
+      const row = Array.from(element.querySelectorAll<HTMLElement>('.item-result-row')).find(r => r.textContent!.includes(CROWNBLADE))!;
+      expect(row.querySelector('.banned-badge')?.textContent?.trim()).toBe('Banned: Incite');
+    });
+
+    it('lists everything when the list is about the banned affix itself', () => {
+      component.equipped.banAffix('Incite');
+      open('Incite', 'Enhancement');
+
+      expect(listed()).toContain(CROWNBLADE);
+      expect(component.hiddenMatches).toEqual([]);
+    });
+
+    it('offers no augment with it', () => {
+      // The Threat Decrease gem gives every Diversion at once.
+      const gem = 'Solar Gem of Threat Decrease (Legendary)';
+      open('Diversion', 'Artifact');
+      expect([...component.stringToOption.values()].some(option => option.name === gem)).toBe(true);
+
+      component.equipped.banAffix('Mystic Diversion');
+      open('Distant Diversion', 'Artifact');
+      expect([...component.stringToOption.values()].some(option => option.name === gem)).toBe(false);
+    });
+  });
+
   it('offers no hidden items when the filters hide nothing', () => {
     fixture.componentRef.setInput('affixName', 'Strength');
     fixture.componentRef.setInput('bonusType', 'Enhancement');

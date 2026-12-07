@@ -81,9 +81,13 @@ export class AffixPackagesService {
     this.spellpowerPackages = this.canonicalizePackageMap(this.spellpowerPackages);
   }
 
-  /** Whether a package is tracked: each of its goals, or the goal it yields to (Melee's Diversion to Tank's Incite). */
-  isSelected(affixes: string[] | undefined, tracked: ReadonlySet<string>): boolean {
-    return isPackageTracked(affixes, tracked);
+  /**
+   * Whether a package is tracked: each of its goals, the goal it yields to (Melee's Diversion to
+   * Tank's Incite), or banned. Bans default to the build's own.
+   */
+  isSelected(affixes: string[] | undefined, tracked: ReadonlySet<string>,
+    banned: ReadonlySet<string> = this.equipped.getBannedAffixes()): boolean {
+    return isPackageTracked(affixes, tracked, banned);
   }
 
   /**
@@ -91,18 +95,19 @@ export class AffixPackagesService {
    * packages and spell powers are on, and how many goals were added beyond
    * those (an attribute, a tactic, a searched affix).
    */
-  summarize(tracked: ReadonlySet<string>): BuildGoalsSummary {
-    const { packages, others } = this.describeGoals(tracked);
+  summarize(tracked: ReadonlySet<string>, banned: ReadonlySet<string> = this.equipped.getBannedAffixes()): BuildGoalsSummary {
+    const { packages, others } = this.describeGoals(tracked, banned);
     return { packages, otherCount: others.length };
   }
 
   /** The selected packages, as summarize() lists them, and by name the tracked goals none of them accounts for. */
-  describeGoals(tracked: ReadonlySet<string>): { packages: string[]; others: string[] } {
+  describeGoals(tracked: ReadonlySet<string>,
+    banned: ReadonlySet<string> = this.equipped.getBannedAffixes()): { packages: string[]; others: string[] } {
     const covered: string[] = [];
     const packages: string[] = [];
     for (const source of [this.packages, this.spellpowerPackages]) {
       for (const [key, affixes] of source) {
-        if (this.isSelected(affixes, tracked)) {
+        if (this.isSelected(affixes, tracked, banned)) {
           packages.push(key);
           covered.push(...affixes);
         }
@@ -123,7 +128,8 @@ export class AffixPackagesService {
    * that no other package covers. So a three-goal package one short is listed as its two goals.
    */
   describeGoalsForSharing(tracked: ReadonlySet<string>): { packages: SharedGoalPackage[]; others: string[] } {
-    const exact = this.describeGoals(tracked);
+    // Exact about what's tracked: a banned goal is named as missing ("Basic without Deathblock").
+    const exact = this.describeGoals(tracked, new Set());
     const coveredNames = new Set<string>();
     for (const source of [this.packages, this.spellpowerPackages]) {
       for (const [key, affixes] of source) {

@@ -198,6 +198,8 @@ export interface PlannedExternal {
 
 export interface NewBuildPlan {
   tracked: string[];
+  /** Affixes banned from the suggestions: the roles' threat defaults (bannedFromAnswers). */
+  banned: string[];
   levelRange: [number, number];
   showRaid: boolean;
   showRare: boolean;
@@ -258,8 +260,10 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
     add(answers.damageBoosts);
   }
 
+  const goals = withoutYieldedGoals(tracked);
   return {
-    tracked: withoutYieldedGoals(tracked),
+    tracked: goals,
+    banned: bannedFromAnswers(answers).filter(affix => !goals.includes(affix)),
     levelRange: levelRangeOf(answers, context.maxLevel),
     showRaid: answers.showRaid,
     showRare: answers.showRare,
@@ -267,6 +271,42 @@ export function planFromAnswers(answers: NewBuildAnswers, context: PlanContext):
     hiddenTypes: hiddenTypesOf(answers),
     externals: tranceExternals(answers, context)
   };
+}
+
+/** The threat affixes of each way of attacking: Incite raises the threat it makes, Diversion lowers it. */
+export const THREAT_AFFIXES = {
+  melee: { incite: 'Incite', diversion: 'Diversion' },
+  ranged: { incite: 'Distant Incite', diversion: 'Distant Diversion' },
+  spell: { incite: 'Mystic Incite', diversion: 'Mystic Diversion' }
+} as const;
+
+/** Every Diversion: the bans that say a build tanks (answersFromBuild reads it back from Diversion). */
+export const TANK_BANS: ReadonlyArray<string> = Object.values(THREAT_AFFIXES).map(threat => threat.diversion);
+
+/**
+ * The affixes a build's roles ban by default. A damage dealer doesn't want threat: Melee bans
+ * Incite, Ranged Distant Incite, a caster or healer Mystic Incite. A tank wants it (its bundle
+ * tracks Incite), and bans Diversion instead - plain Diversion always, with Distant or Mystic
+ * Diversion too for a ranged or casting tank - and no Incite at all, whatever other role is
+ * ticked: a melee tank is a tank, as the threat goals already say (opposite-goals.ts).
+ */
+export function bannedFromAnswers(answers: Pick<NewBuildAnswers, 'roles'>): string[] {
+  const roles = answers.roles;
+  const styles: Array<keyof typeof THREAT_AFFIXES> = [
+    ...(roles.includes('melee') ? ['melee' as const] : []),
+    ...(roles.includes('ranged') ? ['ranged' as const] : []),
+    ...(ticksCasting(roles) ? ['spell' as const] : [])
+  ];
+  if (roles.includes('tank')) {
+    const banned: string[] = [THREAT_AFFIXES.melee.diversion];
+    for (const style of styles) {
+      if (!banned.includes(THREAT_AFFIXES[style].diversion)) {
+        banned.push(THREAT_AFFIXES[style].diversion);
+      }
+    }
+    return banned;
+  }
+  return styles.map(style => THREAT_AFFIXES[style].incite);
 }
 
 /**

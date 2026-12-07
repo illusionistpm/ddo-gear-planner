@@ -1,7 +1,7 @@
 import { DOCENT_TYPE, MELEE_WEAPON_TYPES, OFFHAND_TYPES, RANGED_WEAPON_TYPES } from '../gear/item-type-groups';
 import {
-  ATTRIBUTES, LEVELLING_RANGE, NewBuildAnswers, PlanContext, emptyAnswers, greenSteelChoices, planFromAnswers, tranceDeadlyFor,
-  withRoles
+  ATTRIBUTES, LEVELLING_RANGE, NewBuildAnswers, PlanContext, bannedFromAnswers, emptyAnswers, greenSteelChoices, planFromAnswers,
+  tranceDeadlyFor, withRoles
 } from './new-build-plan';
 
 const context: PlanContext = {
@@ -278,3 +278,51 @@ describe('new build choices', () => {
     expect(withRoles(orb, ['caster']).offhandTypes).toEqual(['Orbs']);
   });
 });
+
+describe('bannedFromAnswers: the threat bans each role starts with', () => {
+  const bans = (overrides: Partial<NewBuildAnswers>) => bannedFromAnswers(answers(overrides));
+
+  it('bans the threat each damage role makes: Incite, Distant Incite, Mystic Incite', () => {
+    expect(bans({ roles: ['melee'] })).toEqual(['Incite']);
+    expect(bans({ roles: ['ranged'] })).toEqual(['Distant Incite']);
+    expect(bans({ roles: ['caster'] })).toEqual(['Mystic Incite']);
+    expect(bans({ roles: ['healer'] })).toEqual(['Mystic Incite']);
+    expect(bans({ roles: ['melee', 'ranged', 'caster', 'healer'] })).toEqual(['Incite', 'Distant Incite', 'Mystic Incite']);
+  });
+
+  it('bans nothing with no role ticked: the player\'s own mix', () => {
+    expect(bans({})).toEqual([]);
+    expect(bans({ trapping: true })).toEqual([]);
+  });
+
+  it('bans Diversion for a tank, and no Incite', () => {
+    expect(bans({ roles: ['tank'] })).toEqual(['Diversion']);
+  });
+
+  it('lets the tank rule win for a melee tank: Diversion banned, Incite not', () => {
+    const melee = bans({ roles: ['melee', 'tank'] });
+
+    expect(melee).toEqual(['Diversion']);
+    expect(melee).not.toContain('Incite');
+  });
+
+  it('does the same for a ranged or casting tank, banning their own Diversion and never their Incite', () => {
+    expect(bans({ roles: ['ranged', 'tank'] })).toEqual(['Diversion', 'Distant Diversion']);
+    expect(bans({ roles: ['caster', 'tank'] })).toEqual(['Diversion', 'Mystic Diversion']);
+    const hybrid = bans({ roles: ['melee', 'ranged', 'caster', 'tank'] });
+    expect(hybrid).toEqual(['Diversion', 'Distant Diversion', 'Mystic Diversion']);
+    expect(hybrid.some(affix => affix.endsWith('Incite'))).toBe(false);
+  });
+
+  it('puts the bans in the plan, never banning a goal the plan tracks', () => {
+    expect(planFromAnswers(answers({ roles: ['melee'] }), context).banned).toEqual(['Incite']);
+    // Melee tracks Diversion; a melee tank tracks the Tank bundle's Incite in its place, and bans Diversion.
+    const meleeTank = planFromAnswers(answers({ roles: ['melee', 'tank'] }), context);
+    expect(meleeTank.banned).toEqual(['Diversion']);
+    expect(meleeTank.tracked).not.toContain('Diversion');
+    // Tracking wins: an ability called Incite isn't real, but a plan's goal is never banned with it.
+    const tracking = { ...context, packages: new Map([...context.packages, ['Melee', ['Melee Power', 'Incite']]]) };
+    expect(planFromAnswers(answers({ roles: ['melee'] }), tracking).banned).toEqual([]);
+  });
+});
+

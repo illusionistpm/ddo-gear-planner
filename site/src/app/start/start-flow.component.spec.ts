@@ -476,6 +476,31 @@ describe('StartFlowComponent', () => {
     expect(decodedUrl()['tracked']).toEqual(expect.arrayContaining(['Disable Device', 'Ranged Power']));
   });
 
+  it('bans the threat a melee build makes', async () => {
+    await click('.start-guided');
+    await click('.start-role-melee');
+
+    await click('.start-progress-step', 'Summary');
+    await click('.start-plan');
+    expect(decodedUrl()['banned']).toEqual(['Incite']);
+    expect(decodedUrl()['tracked']).not.toContain('Incite');
+  });
+
+  it('lets the tank rule win for a melee tank: Diversion banned, Incite allowed', async () => {
+    await click('.start-guided');
+    await click('.start-role-melee');
+    await click('.start-role-tank');
+    expect(el().querySelector('.start-role-tank')?.getAttribute('aria-checked')).toBe('true');
+
+    await click('.start-progress-step', 'Summary');
+    expect(el().querySelector('.start-summary')?.textContent).toContain('Melee + Tank');
+    await click('.start-plan');
+    expect(decodedUrl()['banned']).toEqual(['Diversion']);
+    expect(decodedUrl()['tracked']).toContain('Incite');
+    const equipped = TestBed.inject(EquippedService);
+    expect(equipped.isBannedAffix('Incite')).toBe(false);
+  });
+
   describe('editing a build', () => {
     async function openMeleeBuildInSetup(): Promise<string> {
       await harness.navigateByUrl('/');
@@ -514,6 +539,24 @@ describe('StartFlowComponent', () => {
       expect(tracked).toEqual(expect.arrayContaining(['Ranged Power', 'Evocation Focus']));
       expect(tracked).not.toContain('Melee Power');
       expect(bootsWorn()).toBe(boots);
+    });
+
+    it('keeps a ban added by hand, and leaves a role\'s ban lifted if the player lifted it', async () => {
+      await harness.navigateByUrl('/');
+      TestBed.inject(QueryParamsService).applyDecodedBuildParams({});
+      const equipped = TestBed.inject(EquippedService);
+      TestBed.inject(AffixPackagesService).addPackage('Basic');
+      TestBed.inject(AffixPackagesService).addPackage('Melee');
+      // As the setup would have, then the player's own changes: Incite lifted, Mystic Diversion added.
+      equipped.banAffix('Mystic Diversion');
+      await TestBed.inject(NewBuildService).editBuild();
+      await settle();
+
+      await click('.start-role-ranged');
+      await click('.start-progress-step', 'Summary');
+      await click('.start-plan');
+
+      expect(decodedUrl()['banned']).toEqual(['Distant Incite', 'Mystic Diversion']);
     });
 
     it('puts the build back as it was on Cancel', async () => {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { combineLatest, Subscription } from 'rxjs';
 
 import { EquippedService } from '../planner/equipped.service';
 import { GearDbService } from '../gear/gear-db.service';
@@ -21,7 +21,8 @@ const SEARCH_STATUS_MS = 4000;
  * The Build Goals bar, one row at the top of the Goals panel: what's tracked,
  * the guided setup on this build as it stands (role, stats, trance and the
  * rest), and a search for any single affix beyond those. Removing a goal is
- * done where it's listed, below. On a phone the search folds behind an icon,
+ * done where it's listed, below; so is banning (BannedAffixesComponent), which this search
+ * leaves alone: a pick here always tracks. On a phone the search folds behind an icon,
  * so the row stays one line until it's wanted (see the CSS).
  *
  * Above it, on a fresh build, sits the intro's "What is this build for?" step.
@@ -74,9 +75,11 @@ export class GoalsBarComponent implements OnInit, OnDestroy {
   ngOnInit() {
     // Search results describe themselves; fetched now so they can by the time anyone types.
     void this.affixDescriptions.load();
-    this.subscriptions.add(this.equipped.getImportantAffixesObservable().subscribe(affixes => {
+    this.subscriptions.add(combineLatest([
+      this.equipped.getImportantAffixesObservable(), this.equipped.getBannedAffixesObservable()
+    ]).subscribe(([affixes, banned]) => {
       this.needsStart = this.affixPackages.needsStart(affixes);
-      this.summary = this.affixPackages.summarize(affixes);
+      this.summary = this.affixPackages.summarize(affixes, banned);
       this.cdr.markForCheck();
     }));
     this.onboardingActive = this.onboarding.shouldShowOnboarding();
@@ -149,8 +152,12 @@ export class GoalsBarComponent implements OnInit, OnDestroy {
   }
 
   /** What a search result does, under its name, so a search tells apart affixes the player hasn't met. */
-  readonly describeResult = (result: TypeaheadResult) =>
-    this.affixDescriptions.describe({ name: 'original' in result ? result.original : result.name });
+  readonly describeResult = (result: TypeaheadResult) => {
+    const name = 'original' in result ? result.original : result.name;
+    const description = this.affixDescriptions.describe({ name });
+    // Picking a banned affix tracks it, lifting the ban: said before the pick, not after.
+    return this.equipped.isBannedAffix(name) ? (description ? `Banned. ${description}` : 'Banned') : description;
+  };
 
   onChange() {
     return (affix: TypeaheadResult) => {

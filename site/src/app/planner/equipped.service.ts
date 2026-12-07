@@ -18,8 +18,9 @@ import {
   storeTrackedAffixGroupMode
 } from './planner-view-state-storage';
 import {
-  craftKey, FILIGREE_KEY, itemBonusKey, mlKey, NONGEAR_KEY, TRACKED_KEY
+  BANNED_KEY, craftKey, FILIGREE_KEY, itemBonusKey, mlKey, NONGEAR_KEY, TRACKED_KEY
 } from '../build/build-param-keys';
+import { bannedAffixNamesIn } from '../affixes/banned-affixes';
 import { AffixService } from '../affixes/affix.service';
 import { AffixAvailabilityService } from '../affixes/affix-availability.service';
 import { EssenceCraftingService } from '../gear/essence-crafting.service';
@@ -124,6 +125,9 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
   // null means the slot is empty.
   private slots: Map<string, BehaviorSubject<Item | null>>;
   private importantAffixes: Set<string>;
+  /** Affixes the player has banned (BANNED_KEY): never tracked at the same time. */
+  private bannedAffixes = new Set<string>();
+  private bannedAffixesSubject = new BehaviorSubject<ReadonlySet<string>>(new Set<string>());
   private externalAffixes: ExternalAffixEntry[] = [];
   private externalAffixesSubject = new BehaviorSubject<ExternalAffixEntry[]>([]);
   private nextExternalAffixId = 1;
@@ -236,6 +240,7 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
 
       try {
         this.setImportantAffixes(params.getAll(TRACKED_KEY));
+        this.setBannedAffixes(params.getAll(BANNED_KEY));
         this._restoreExternalAffixesFromParam(params.get(NONGEAR_KEY));
         this.filigree.restore(params.get(FILIGREE_KEY));
         this.refreshDerivedStateAfterSlotChange();
@@ -342,6 +347,7 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
     }
 
     params[TRACKED_KEY] = Array.from(this.importantAffixes);
+    params[BANNED_KEY] = Array.from(this.bannedAffixes);
 
     if (this.externalAffixes.length) {
       params[NONGEAR_KEY] = JSON.stringify(this.externalAffixes);
@@ -800,6 +806,7 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
       // artifacts, and a one-slot artifact falls far behind a five-slot one at cap.
       tracked: this.isFiligreeTrackingActive() ? new Set([...this.importantAffixes, MAX_FILIGREE_SLOTS_AFFIX]) : this.importantAffixes,
       isIgnored: (affixName, bonusType) => this.isAffixTypeIgnored(affixName, bonusType),
+      isBanned: this.bannedAffixes.size ? affixes => this.bannedAffixesIn(affixes).length > 0 : undefined,
       maxLevel: this.gearList.getMaxLevelFilter(),
       hiddenPacks: this.gearList.getHiddenPacks(),
       showRaidItems: options.showRaidItems ?? this.gearList.getShowRaidItems(),
@@ -1075,7 +1082,87 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
 
   setImportantAffixes(affixes: Array<string>) {
     this.importantAffixes = this.expandTrackedAffixes(affixes);
+    // Tracking a banned affix unbans it.
+    this.unbanQuietly(this.importantAffixes);
     this.emitImportantAffixesChanged();
+  }
+
+  getBannedAffixes(): ReadonlySet<string> {
+    return this.bannedAffixes;
+  }
+
+  getBannedAffixesObservable(): Observable<ReadonlySet<string>> {
+    return this.bannedAffixesSubject.asObservable();
+  }
+
+  isBannedAffix(affix: string): boolean {
+    return this.bannedAffixes.has(affix);
+  }
+
+  /** The banned affixes among these (an item's, or a crafting option's), by name. */
+  bannedAffixesIn(affixes: ReadonlyArray<Affix>): string[] {
+    return bannedAffixNamesIn(affixes, this.bannedAffixes, this.affixSvc);
+  }
+
+  /** The banned affixes an item carries, by name: its own and its chosen crafting's. */
+  bannedAffixesOf(item: Item): string[] {
+    return this.bannedAffixes.size ? this.bannedAffixesIn(item.getActiveAffixes()) : [];
+  }
+
+  /**
+   * Replaces the bans, as a build's URL or the guided setup states them. A tracked affix
+   * can't be banned too: tracking wins, so a link from before bans can never lose a goal.
+   */
+  setBannedAffixes(affixes: Iterable<string>) {
+    const next = new Set(Array.from(affixes, affix => this.affixSvc.getCanonicalName(affix))
+      .filter(affix => !!affix && !this.importantAffixes.has(affix)));
+    if (next.size === this.bannedAffixes.size && [...next].every(affix => this.bannedAffixes.has(affix))) {
+      return;
+    }
+    this.bannedAffixes = next;
+    this.bannedAffixesSubject.next(new Set(this.bannedAffixes));
+    if (!this.batchingDerivedStateUpdates) {
+      this._updateRouterState();
+    }
+  }
+
+  /**
+   * Bans an affix: items and crafting options carrying it leave the suggestions. A tracked
+   * affix stops being tracked. Returns whether anything changed.
+   */
+  banAffix(affix: string): boolean {
+    const name = this.affixSvc.getCanonicalName(affix);
+    if (!name || this.bannedAffixes.has(name)) {
+      return false;
+    }
+    this.bannedAffixes.add(name);
+    this.bannedAffixesSubject.next(new Set(this.bannedAffixes));
+    // Untracking updates the URL, bans and all; otherwise it's done here.
+    if (!this.removeImportantAffixes([name]).length) {
+      this._updateRouterState();
+    }
+    return true;
+  }
+
+  unbanAffix(affix: string): boolean {
+    if (!this.bannedAffixes.delete(affix)) {
+      return false;
+    }
+    this.bannedAffixesSubject.next(new Set(this.bannedAffixes));
+    this._updateRouterState();
+    return true;
+  }
+
+  /** Takes these off the bans without a URL update of its own: for a tracking change, which makes one. */
+  private unbanQuietly(affixes: Iterable<string>): boolean {
+    let changed = false;
+    for (const affix of affixes) {
+      changed = this.bannedAffixes.delete(affix) || changed;
+    }
+    if (changed) {
+      this.bannedAffixesSubject.next(new Set(this.bannedAffixes));
+    }
+    return changed;
   }
 
   private _restoreExternalAffixesFromParam(raw: string | null) {
@@ -1097,9 +1184,13 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
    */
   addImportantAffixes(affixes: Iterable<string>) {
     const requested = Array.from(this.expandTrackedAffixes(affixes));
+    const unbanned = this.unbanQuietly(requested);
     const addedAffixes = requested
       .filter((trackedAffix, i) => !requested.slice(i + 1).includes(OPPOSITE_GOALS.get(trackedAffix) ?? ''))
       .filter(trackedAffix => !this.importantAffixes.has(trackedAffix));
+    if (!addedAffixes.length && unbanned) {
+      this._updateRouterState();
+    }
     if (addedAffixes.length) {
       for (const trackedAffix of addedAffixes) {
         this.importantAffixes.delete(OPPOSITE_GOALS.get(trackedAffix) ?? '');

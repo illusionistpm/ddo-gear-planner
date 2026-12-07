@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { combineLatest, Subscription } from 'rxjs';
 
 import { AffixPackagesService, DEFAULT_PACKAGE } from '../affixes/affix-packages.service';
 import { GoalsBarService } from '../planner/goals-bar.service';
@@ -33,8 +33,10 @@ export class AffixStartPromptComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit() {
-    this.subscription = this.equipped.getImportantAffixesObservable().subscribe(tracked => {
-      this.defaultSelected = this.affixPackages.isSelected(this.affixPackages.packages.get(DEFAULT_PACKAGE), tracked);
+    this.subscription = combineLatest([
+      this.equipped.getImportantAffixesObservable(), this.equipped.getBannedAffixesObservable()
+    ]).subscribe(([tracked, banned]) => {
+      this.defaultSelected = this.affixPackages.isSelected(this.affixPackages.packages.get(DEFAULT_PACKAGE), tracked, banned);
     });
   }
 

@@ -46,6 +46,24 @@ describe('AffixPackagesService', () => {
       expect(summary.otherCount).toBe(equipped.getImportantAffixes().size);
     });
 
+    it('still names a package with a goal banned: left out on purpose, not given up', () => {
+      service.addPackage('Basic');
+      service.addPackage('Melee');
+      equipped.banAffix('Deathblock');
+
+      const summary = service.summarize(equipped.getImportantAffixes());
+      expect(summary.packages).toEqual(['Basic', 'Melee']);
+      expect(summary.otherCount).toBe(0);
+      // Sharing stays exact about what is tracked.
+      expect(service.describeGoalsForSharing(equipped.getImportantAffixes()).packages)
+        .toContainEqual({ name: 'Basic', without: ['Deathblock'] });
+    });
+
+    it('does not name a package whose goals are all banned', () => {
+      equipped.setBannedAffixes(service.packages.get('Trapping')!);
+      expect(service.summarize(equipped.getImportantAffixes()).packages).toEqual([]);
+    });
+
     it('is empty with nothing tracked', () => {
       expect(service.summarize(new Set())).toEqual({ packages: [], otherCount: 0 });
     });

@@ -166,6 +166,27 @@ describe('GoalsBarComponent', () => {
     expect(status()).toBe('');
   });
 
+  describe('bans', () => {
+    const equipped = () => TestBed.inject(EquippedService);
+    const banned = () => Array.from(equipped().getBannedAffixes());
+
+    it('offers no way to ban: a pick always tracks', () => {
+      expect(root().textContent).not.toMatch(/\bBan\b/);
+      expect(root().querySelector('.banned-affixes')).toBeNull();
+    });
+
+    it('tracks a banned affix picked from the search, which unbans it', () => {
+      equipped().banAffix('Incite');
+      refreshView();
+      expect(component.describeResult({ name: 'Incite' })).toMatch(/^Banned/);
+
+      component.onChange()({ name: 'Incite' } as TypeaheadResult);
+      refreshView();
+      expect(equipped().isImportantAffix('Incite')).toBe(true);
+      expect(banned()).toEqual([]);
+    });
+  });
+
   it('adds tracked companion affixes along with a pick', () => {
     component.onChange()({ name: 'Armor Class' } as TypeaheadResult);
 

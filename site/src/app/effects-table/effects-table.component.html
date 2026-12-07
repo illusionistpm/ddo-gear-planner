@@ -180,6 +180,8 @@
         </div>
     </div>
     </ng-container>
+    <!-- Bans, after every goal: what the suggestions leave out, the way to lift each, and to add one. -->
+    <app-banned-affixes [offerBan]="hasGoals() && !onboardingActive"></app-banned-affixes>
     <!-- Rarely wanted and destructive: at the foot of the list, small, and it asks first.
          Not during the intro, where it would only undo the step being taught. -->
     @if (hasGoals() && !onboardingActive) {

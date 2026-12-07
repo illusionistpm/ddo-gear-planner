@@ -26,6 +26,7 @@ import { MainComponent } from './main/main.component';
 import { PlannerToolbarComponent } from './planner-toolbar/planner-toolbar.component';
 import { ItemSuggestionsComponent } from './item-suggestions/item-suggestions.component';
 import { GoalsBarComponent } from './goals-bar/goals-bar.component';
+import { BannedAffixesComponent } from './banned-affixes/banned-affixes.component';
 import { ItemsInSetComponent } from './items-in-set/items-in-set.component';
 import { ItemPreviewComponent } from './item-preview/item-preview.component';
 import { BuildShareMenuComponent } from './build-share-menu/build-share-menu.component';
@@ -92,6 +93,7 @@ import { ShoppingProgressStore } from './planner/shopping-list/shopping-progress
         PlannerToolbarComponent,
         ItemSuggestionsComponent,
         GoalsBarComponent,
+        BannedAffixesComponent,
         ItemsInSetComponent,
         ItemPreviewComponent,
         BuildShareMenuComponent,

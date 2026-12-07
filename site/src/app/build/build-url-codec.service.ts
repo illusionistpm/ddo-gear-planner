@@ -6,7 +6,7 @@ import { QueryParamRecord, QueryParamValue } from './query-param-types';
 import { isExternalAffixEntry } from '../affixes/external-affix';
 import { filigreeParamOf, FiligreeSlotParam, FiligreeUnlockedParam, readFiligreeParam, withUnlocked } from '../planner/filigree-params';
 import {
-  craftKey, FILIGREE_KEY, FILTER_PARAM_KEYS, getMlSlotFromKey, HIDDEN_PACKS_KEY, HIDDEN_TYPES_KEY, isCraftKey, isMlKey,
+  BANNED_KEY, craftKey, FILIGREE_KEY, FILTER_PARAM_KEYS, getMlSlotFromKey, HIDDEN_PACKS_KEY, HIDDEN_TYPES_KEY, isCraftKey, isMlKey,
   itemBonusKey, LEVEL_RANGE_KEY, mlKey, NONGEAR_KEY, parseCraftKey, parseItemBonusKey, RAIDS_KEY, RARE_KEY, TRACKED_KEY
 } from './build-param-keys';
 import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
@@ -37,6 +37,8 @@ export interface CompactPayloadV1 {
   rp?: Record<string, string>;
   cu?: Record<string, string>;
   t?: string[];
+  /** The banned affixes (BANNED_KEY), by name. Absent from links made before bans, which decode with none. */
+  bn?: string[];
   /**
    * Non-gear affix entries (EquippedService.ExternalAffixEntry), positionally
    * encoded as [affixName, bonusType, kind ('v'|'i'), value, label]. The
@@ -276,6 +278,8 @@ export class BuildUrlCodecService {
         minLevelPayload[SLOT_TO_CODE[slot] || slot] = values[0];
       } else if (key === TRACKED_KEY) {
         payload.t = values;
+      } else if (key === BANNED_KEY) {
+        payload.bn = values;
       } else if (key === NONGEAR_KEY) {
         const encoded = this.encodeExternalAffixes(values[0]);
         if (encoded.length) {
@@ -372,6 +376,10 @@ export class BuildUrlCodecService {
 
     if (payload.t?.length) {
       params.tracked = payload.t;
+    }
+
+    if (payload.bn?.length) {
+      params[BANNED_KEY] = payload.bn;
     }
 
     if (payload.e?.length) {
@@ -582,6 +590,7 @@ export class BuildUrlCodecService {
       minLevels: payload.ml ? Object.keys(payload.ml).length : 0,
       crafting: payload.c ? payload.c.length : 0,
       tracked: payload.t ? payload.t.length : 0,
+      banned: payload.bn ? payload.bn.length : 0,
       external: payload.e ? payload.e.length : 0,
       filigree: payload.fg ? (payload.fg.w?.length ?? 0) + (payload.fg.a?.length ?? 0) : 0,
       unknown: payload.x ? Object.keys(payload.x).length : 0

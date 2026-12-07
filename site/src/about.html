@@ -40,10 +40,11 @@ set bonuses for every equipment slot - then turns the finished plan into a shopp
 <h2>Planning a build</h2>
 
 <h3>Guided setup</h3>
-<p class="feature">A new build starts at <a href="/start">/start</a> with a short guided setup: pick your role (or several,
-for a hybrid), your level and what matters to you, and the planner picks the bonuses to track, filters out gear
+<p class="feature">A new build starts at <a href="/start">/start</a> with a short guided setup: pick your role (melee, ranged, tank, caster
+or healer, or several for a hybrid), your level and what matters to you, and the planner picks the bonuses to track, filters out gear
 that doesn't fit (weapon and armor types, raid and rare loot, packs you don't own) and ranks minor artifacts for you to
-choose from. You can reopen the setup later to change your goals without losing the gear you've chosen.</p>
+choose from. It also bans the threat affixes your role doesn't want (Incite for a damage dealer, Diversion for a
+tank). You can reopen the setup later to change your goals without losing the gear you've chosen.</p>
 
 <figure>
   <a href="/screenshots/start.webp"><img src="/screenshots/start.webp" alt="The start page: guided setup for a new build, beside the signed-in player's saved builds" width="1600" height="640" loading="lazy"></a>
@@ -56,6 +57,10 @@ or one at a time from the full list of affixes. For each slot the planner ranks 
 still missing, color-codes which bonuses each item provides, and shows which bonus types are already covered by
 something else you're wearing so you don't double up. Clicking an affix's name shows what it does, from the wiki's
 descriptions.</p>
+
+<p class="feature">You can also <strong>ban</strong> an affix you never want, such as threat on a damage dealer: items
+that carry a banned affix are left out of the suggestions (still there to find by name), and crafting options with it
+are never filled in for you. Bans are made and listed below the goals, where each can be lifted, and saved with the build.</p>
 
 <figure>
   <a href="/screenshots/suggestions.webp"><img src="/screenshots/suggestions.webp" alt="Suggested items for a gear slot, ranked against the build's goals" width="1600" height="1000" loading="lazy"></a>

@@ -1,0 +1,37 @@
+@if (banned.length || offerBan) {
+  <!-- Why items are missing from the suggestions, the way to lift each ban, and to add one. -->
+  <div class="banned-affixes" role="group" aria-label="Banned affixes">
+    @if (banned.length) {
+      <span class="banned-affixes-label" title="Items and augments with these affixes are left out of the suggestions">
+        <span class="fas fa-ban" aria-hidden="true"></span> Banned
+      </span>
+      <ul class="banned-affixes-list">
+        @for (name of banned; track name) {
+          <li class="banned-affix-chip">
+            <span class="banned-affix-name">{{name}}</span>
+            <button type="button" class="banned-affix-unban" [attr.aria-label]="'Unban ' + name"
+              [title]="'Unban ' + name + ': items with it can be suggested again'" (click)="unban(name)">
+              <span class="x-glyph" aria-hidden="true"></span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (searching) {
+      <span class="banned-affixes-search" (keydown)="onSearchKeydown($event)">
+        <app-typeahead type="text" placeholder="Affix to ban…" ariaLabel="Ban an affix: keep items with it out of the suggestions"
+          [source]="affixSource" searchType="affix" [onChange]="onPick" [resultDetail]="describeResult" [autofocus]="true">
+        </app-typeahead>
+        <button type="button" class="banned-affix-unban banned-affixes-search-close" aria-label="Close the ban search" (click)="closeSearch()">
+          <span class="x-glyph" aria-hidden="true"></span>
+        </button>
+      </span>
+    } @else {
+      <button type="button" class="banned-affixes-add"
+        title="Keep items and augments with an affix out of the suggestions" (click)="openSearch()">
+        <span class="fas fa-ban" aria-hidden="true"></span> Ban an affix
+      </button>
+    }
+    <span class="visually-hidden" aria-live="polite">{{announcement}}</span>
+  </div>
+}

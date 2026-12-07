@@ -195,6 +195,7 @@ describe('BuildUrlCodecService', () => {
   it('gives every known build-data key an explicit encode/decode case, not just generic passthrough', () => {
     const sampleValueByKey: Record<string, string | boolean | string[]> = {
       tracked: ['Strength'],
+      banned: ['Incite'],
       levelrange: '1,20',
       raids: true,
       rare: true,
@@ -288,6 +289,27 @@ describe('BuildUrlCodecService', () => {
 
     expect(decoded).toEqual({ Weapon: 'Some Item', tracked: ['Strength'] });
     expect(Object.keys(decoded ?? {})).not.toContain('filigree');
+  });
+
+  it('round-trips banned affixes in their own field, kept apart from the tracked ones', () => {
+    const params = { Weapon: 'Some Item', tracked: ['Strength', 'Doublestrike'], banned: ['Incite', 'Mystic Incite'] };
+    const encoded = service.encode(params);
+
+    expect(service.inspect(encoded).compactPayload?.bn).toEqual(['Incite', 'Mystic Incite']);
+    expect(service.inspect(encoded).compactPayload?.x).toBeUndefined();
+    expect(service.decode(encoded)).toEqual(params);
+    // One ban stays a list, as one tracked affix does.
+    expect(service.decode(service.encode({ banned: ['Diversion'] }))).toEqual({ banned: ['Diversion'] });
+  });
+
+  it('writes a build with no bans exactly as before bans, and reads such a link with no banned key', () => {
+    // Every saved build and shared link from before bans is one of these: its ?b= must not change.
+    const before = { Weapon: 'Some Item', tracked: ['Strength'], levelrange: '28,34' };
+    const encoded = service.encode(before);
+
+    expect(service.encode({ ...before, banned: [] })).toBe(encoded);
+    expect(service.inspect(encoded).compactPayload).not.toHaveProperty('bn');
+    expect(service.decode(encoded)).toEqual(before);
   });
 
   it('stores non-gear affix entries as positional tuples, regenerating ids on decode', () => {

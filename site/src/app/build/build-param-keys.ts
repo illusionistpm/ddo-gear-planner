@@ -14,6 +14,8 @@ import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
 // data or item count. Producers and the codec use these constants rather
 // than repeating the literals.
 export const TRACKED_KEY = 'tracked';
+/** Affixes the player has banned: an item or crafting option carrying one is never suggested. Repeated, like `tracked`. */
+export const BANNED_KEY = 'banned';
 export const NONGEAR_KEY = 'nongear';
 /** The slotted filigrees, as JSON (planner/filigree-params.ts). */
 export const FILIGREE_KEY = 'filigree';
@@ -34,6 +36,7 @@ export const FILTER_PARAM_KEYS = [
 
 export const FIXED_BUILD_PARAM_KEYS = [
   TRACKED_KEY,
+  BANNED_KEY,
   NONGEAR_KEY,
   FILIGREE_KEY,
   ...FILTER_PARAM_KEYS

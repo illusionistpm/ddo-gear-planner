@@ -13,16 +13,26 @@ export const OPPOSITE_GOALS: ReadonlyMap<string, string> = new Map([
  */
 export const YIELDS_TO: ReadonlyMap<string, string> = new Map([['Diversion', 'Incite']]);
 
-/** Whether a goal is tracked, or stood in for by the goal it yields to. */
-export function isGoalCovered(goal: string, tracked: ReadonlySet<string>): boolean {
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * Whether a goal is tracked, stood in for by the goal it yields to, or banned: a player who
+ * bans one of a package's goals has left it out on purpose, not given up the package.
+ */
+export function isGoalCovered(goal: string, tracked: ReadonlySet<string>, banned: ReadonlySet<string> = NONE): boolean {
   const winner = YIELDS_TO.get(goal);
-  return tracked.has(goal) || (!!winner && tracked.has(winner));
+  return tracked.has(goal) || (!!winner && tracked.has(winner)) || banned.has(goal);
 }
 
-/** Whether every goal of a package is covered: tracked, or yielded to its opposite. */
-export function isPackageTracked(goals: Iterable<string> | undefined, tracked: ReadonlySet<string>): boolean {
+/**
+ * Whether a package is on: every goal covered (tracked, yielded to its opposite, or banned),
+ * and at least one actually tracked. The goals bar, the start card and the setup's roles all
+ * decide it here, so they never disagree.
+ */
+export function isPackageTracked(goals: Iterable<string> | undefined, tracked: ReadonlySet<string>,
+  banned: ReadonlySet<string> = NONE): boolean {
   const list = Array.from(goals ?? []);
-  return list.length > 0 && list.every(goal => isGoalCovered(goal, tracked));
+  return list.some(goal => tracked.has(goal)) && list.every(goal => isGoalCovered(goal, tracked, banned));
 }
 
 /** `goals` without any that yield to another of them: Diversion goes when Incite is there. */

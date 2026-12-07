@@ -133,6 +133,10 @@ function generate(random: () => number, bonusRandom?: () => number): Params {
       params['filigree'] = JSON.stringify(filigree);
   }
 
+  // Drawn after filigree, for the same reason: the earlier cases keep their draws.
+  if (chance(0.3))
+    params['banned'] = AFFIX_NAMES.filter(() => chance(0.2));
+
   if (bonusRandom) {
     addItemBonuses(params, bonusRandom);
   }

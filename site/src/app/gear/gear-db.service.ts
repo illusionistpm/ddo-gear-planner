@@ -1334,7 +1334,12 @@ export class GearDbService {
     return byType;
   }
 
-  findAugmentsWithAffixAndType(affixName: string, bonusType: string): Array<Craftable> {
+  /**
+   * `isExcluded` leaves options out before they are cut down to this affix, so it sees every affix an
+   * option has (a ban on one of the others).
+   */
+  findAugmentsWithAffixAndType(affixName: string, bonusType: string,
+                               isExcluded: (option: CraftableOption) => boolean = () => false): Array<Craftable> {
     let results: Craftable[] = [];
     const maxLevel = this.currentItemFilters.levelRange[1];
     const hiddenPacks = this.currentItemFilters.hiddenPacks;
@@ -1351,6 +1356,7 @@ export class GearDbService {
         aug.isWithinMaxLevel(maxLevel) &&
         !isOptionHiddenByPacks(aug, hiddenPacks) &&
         !this.isOptionHiddenByRaidFilter(aug) &&
+        !isExcluded(aug) &&
         aug.affixes.some(aff => this.affixSvc.resolvesToAffix(aff.name, affixName) && aff.type === bonusType)
       ) as CraftableOption[];
 

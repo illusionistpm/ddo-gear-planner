@@ -12,6 +12,8 @@ import {
 export interface BuildState {
   /** The tracked goals, as EquippedService holds them (families expanded). */
   tracked: ReadonlySet<string>;
+  /** The banned affixes. */
+  banned: ReadonlySet<string>;
   levelRange: [number, number];
   showRaid: boolean;
   showRare: boolean;
@@ -31,7 +33,7 @@ const ALL_STEPS = ['role', 'sources', 'weapons', 'armor', 'stats', 'trance', 'ex
  * only partly tracked) is left to extraGoals, which an edit keeps.
  */
 export function answersFromBuild(build: BuildState, context: PlanContext): NewBuildAnswers {
-  const has = (affixes: Iterable<string> | undefined) => isPackageTracked(affixes, build.tracked);
+  const has = (affixes: Iterable<string> | undefined) => isPackageTracked(affixes, build.tracked, build.banned);
   // Each package fully tracked is a role ticked; a caster tracking Healing spell power is a
   // healer (and a caster too, with other spell power). No package fits: no role ticked, the
   // player's own mix, where every question is open.

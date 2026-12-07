@@ -6,6 +6,7 @@ import { GearDbService } from '../gear/gear-db.service';
 import { ItemSuggestionsComponent } from './item-suggestions.component';
 import { EquippedService } from '../planner/equipped.service';
 import { UndoService } from '../undo/undo.service';
+import { AffixPackagesService } from '../affixes/affix-packages.service';
 
 describe('ItemSuggestionsComponent', () => {
   let component: ItemSuggestionsComponent;
@@ -153,6 +154,67 @@ describe('ItemSuggestionsComponent', () => {
       let equipped: string | undefined;
       TestBed.inject(EquippedService).getSlot('Weapon')!.subscribe(item => equipped = item?.name);
       expect(equipped).toBe(names[0]);
+    });
+
+    describe('with a banned affix', () => {
+      const CROWNBLADE = 'Legendary Cloak of the Crownblade';
+      const suggestedNames = () => component.gear.map(item => item.name);
+
+      function openCloaks() {
+        component.slot = 'Cloak';
+        component.ngOnInit();
+        fixture.detectChanges();
+      }
+
+      beforeEach(() => {
+        // The forum's case: a Basic and Melee build at 28-34, where this Incite cloak ranked third.
+        const packages = TestBed.inject(AffixPackagesService);
+        TestBed.inject(EquippedService).setImportantAffixes([]);
+        packages.addPackage('Basic');
+        packages.addPackage('Melee');
+        TestBed.inject(FiltersService).setLevelRange(28, 34);
+      });
+
+      it('leaves an item with it out of the suggestions, which it otherwise tops', () => {
+        openCloaks();
+        expect(suggestedNames().slice(0, 5)).toContain(CROWNBLADE);
+
+        TestBed.inject(EquippedService).banAffix('Incite');
+        openCloaks();
+        expect(suggestedNames()).not.toContain(CROWNBLADE);
+        expect(component.hiddenByBans).toBeGreaterThan(0);
+      });
+
+      it('shows it as hidden by bans, findable by search, marked with the ban, and still equippable', () => {
+        TestBed.inject(EquippedService).banAffix('Incite');
+        openCloaks();
+        search('Crownblade');
+        expect(suggestedNames()).not.toContain(CROWNBLADE);
+
+        const reveal = element().querySelector<HTMLButtonElement>('.slot-suggestions-show-hidden')!;
+        // The level range hides the heroic Crownblade cloak; the ban, the legendary one.
+        expect(reveal.textContent).toMatch(/hidden by your filters and bans/);
+        reveal.click();
+        fixture.detectChanges();
+
+        const section = element().querySelector<HTMLElement>('.slot-suggestions-hidden-section')!;
+        expect(section.textContent).toContain('Hidden by your filters and bans');
+        const row = Array.from(section.querySelectorAll<HTMLElement>('[data-drawer-row]'))
+          .find(candidate => candidate.querySelector('.col')!.textContent!.includes(CROWNBLADE))!;
+        expect(row.querySelector('.banned-badge')?.textContent?.trim()).toBe('Banned: Incite');
+
+        row.querySelector<HTMLButtonElement>('.suggestion-equip-button')!.click();
+        let worn: string | undefined;
+        TestBed.inject(EquippedService).getSlot('Cloak')!.subscribe(item => worn = item?.name);
+        expect(worn).toBe(CROWNBLADE);
+      });
+
+      it('never crafts a banned affix onto a suggestion', () => {
+        TestBed.inject(EquippedService).banAffix('Incite');
+        openCloaks();
+        const crafted = component.gear.flatMap(item => (item.crafting ?? []).flatMap(craftable => craftable.selected?.affixes ?? []));
+        expect(crafted.some(affix => affix.name === 'Incite')).toBe(false);
+      });
     });
 
     it('offers no hidden items when the filters hide nothing', () => {

@@ -72,6 +72,10 @@
   --rare-loot-text-color: #5b21b6;
   --owned-badge-text-color: #166534;
   --owned-badge-bg: #dcfce7;
+  /* A banned affix: its chip under Build goals, and the badge on an item that carries one. */
+  --chip-banned-text-color: #991b1b;
+  --chip-banned-bg: #fef2f2;
+  --chip-banned-border-color: #fca5a5;
   /* The shopping list's pack colours: a stripe per card, alike for one pack.
      Ordered so neighbours differ. */
   --pack-accent-0: #7c3aed;
@@ -322,6 +326,9 @@
   --rare-loot-text-color: #c4b5fd;
   --owned-badge-text-color: #86efac;
   --owned-badge-bg: rgba(34, 197, 94, 0.16);
+  --chip-banned-text-color: #fca5a5;
+  --chip-banned-bg: rgba(239, 68, 68, 0.14);
+  --chip-banned-border-color: rgba(248, 113, 113, 0.5);
   --pack-accent-0: #a78bfa;
   --pack-accent-1: #fbbf24;
   --pack-accent-2: #22d3ee;
@@ -1814,4 +1821,18 @@ code {
 .affix-details-popover.bs-popover-bottom-start > .popover-arrow::after,
 .affix-details-popover[data-popper-placement^="bottom"] > .popover-arrow::after {
   border-bottom-color: var(--secondary-fill-color);
+}
+
+/* On an item in a drawer's hidden list (suggestions, items with a bonus): which ban holds it back. */
+.banned-badge {
+  background: var(--chip-banned-bg);
+  border: 1px solid var(--chip-banned-border-color);
+  border-radius: 999px;
+  color: var(--chip-banned-text-color);
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-left: var(--space-4);
+  padding: 0 var(--space-8);
+  white-space: nowrap;
 }

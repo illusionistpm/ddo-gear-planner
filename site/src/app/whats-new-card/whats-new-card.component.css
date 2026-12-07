@@ -11,8 +11,10 @@
   bottom: calc(var(--space-16) + env(safe-area-inset-bottom, 0px));
   box-shadow: var(--shadow-lg);
   color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
   max-height: calc(100vh - 6rem);
-  overflow-y: auto;
+  max-height: calc(100dvh - 6rem);
   padding: var(--space-12) var(--space-16);
   position: fixed;
   right: var(--space-16);
@@ -50,6 +52,22 @@
   line-height: 1;
   min-height: 2rem;
   min-width: 2rem;
+}
+
+/*
+ * The head and the actions keep their height; the notes between them scroll,
+ * so the buttons are on screen however long the list is.
+ */
+.whats-new-card-head,
+.whats-new-card-actions {
+  flex: none;
+}
+
+.whats-new-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .whats-new-card-list {

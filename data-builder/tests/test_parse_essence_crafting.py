@@ -421,6 +421,26 @@ def test_entries_as_the_wiki_words_them_since_7_december_2026(listing, expected)
     assert module.expand_essence_crafting_wiki_affix(listing) == expected
 
 
+@pytest.mark.parametrize('listing, expected', [
+    ('(Alignment) Effect One of Chaos , Evil , Good , or Law', []),
+    ('(Element) Absorption One of : Acid, Cold, Electricity, Fire, or Sonic', module.ABSORPTION_AFFIXES),
+    ('(School) Focus One of : Divination • Enchantment • Conjuration • Evocation • Illusion • Necromancy • Transmutation • Abjuration • Innate Attack',
+     module.SPELL_FOCUS_AFFIXES),
+    ('Insightful (School) Focus One of : Divination • Enchantment • Conjuration • Evocation • Illusion • Necromancy • Transmutation • Abjuration • Innate Attack',
+     module.with_insightful_prefix(module.SPELL_FOCUS_AFFIXES)),
+    ('(Spell Power) One of : Combustion , Corrosion , Devotion , Glaciation , Impulse , Magnetism , Nullification , Radiance , Reconstruction , or Resonance',
+     module.SPELL_POWER_AFFIXES),
+    ('Insightful (Spell Power) One of : Combustion , Corrosion , Devotion , Glaciation , Impulse , Magnetism , Nullification , Radiance , Reconstruction , or Resonance',
+     module.INSIGHTFUL_SPELL_POWER_AFFIXES),
+    ('(Element) Resistance One of : Fire , Cold , Acid , Electric , Sonic , Light , Negative , or Poison', module.RESISTANCE_AFFIXES),
+    ('Insightful (Element) Resistance One of : Fire , Cold , Acid , Electric , Sonic , Light , Negative , or Poison',
+     module.with_insightful_prefix(module.RESISTANCE_AFFIXES)),
+    ('(Element) Lore One of : Acid, Fire, Ice, Lightning, Healing, Kinetic, Light, Repair, Sonic, or Void', module.SPELL_LORE_AFFIXES),
+])
+def test_entries_as_the_wiki_words_them_since_8_december_2026(listing, expected):
+    assert module.expand_essence_crafting_wiki_affix(listing) == expected
+
+
 def test_dual_prefix_effects_shown_in_a_tooltip_are_read_as_if_in_parentheses():
     soup = BeautifulSoup(
         '<ul><li><span class="popup has_tooltip with-icon basic">Watchful'

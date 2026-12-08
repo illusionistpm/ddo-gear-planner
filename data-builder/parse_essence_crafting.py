@@ -182,6 +182,7 @@ WIKI_ONLY_COMBINED_AFFIX_PREFIXES = (
     'Ability Damaging',
     'Aligned',
     'Alignment damage',
+    '(Alignment) Effect',
     'Bane',
     'Keen / Impact',
     # Since the wiki merged the Melee and Ranged tables it lists them apart,
@@ -454,6 +455,13 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     # 'Elemental Absorption' for what it called 'Resistance' and 'Absorption',
     # and names some entries' bonus type: 'Healing Amplification (competence bonus)'.
     affix = re.sub(r'^(Insightful )?Elemental (Resistance|Absorption)\b', r'\1\2', affix)
+    # Since 8 December 2026 the "one of" entries name their kind in parentheses:
+    # '(School) Focus One of : ...', '(Spell Power) One of : ...',
+    # '(Element) Resistance|Absorption|Lore One of : ...'.
+    affix = re.sub(r'^(Insightful )?\(School\) Focus\b', r'\1Spell Focus', affix)
+    affix = re.sub(r'^(Insightful )?\(Spell Power\)', r'\1Spell Power', affix)
+    affix = re.sub(r'^(Insightful )?\(Element\) Lore\b', r'\1Spell Lore', affix)
+    affix = re.sub(r'^(Insightful )?\(Element\) (Resistance|Absorption)\b', r'\1\2', affix)
     # ('(competence)' without the word 'bonus' since 7 December 2026).
     affix = re.sub(r'\s*\((Competence|Profane|Enhancement|Insight|Quality|Exceptional|Equipment|Sacred|Luck|Artifact)( bonus)?\)$',
                    '', affix, flags=re.IGNORECASE)

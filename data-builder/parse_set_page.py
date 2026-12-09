@@ -18,6 +18,12 @@ SETS_PAGE = 'Raw data_Sets v2.html'
 # is applied to each element separately, so it no longer stacks with a same-type
 # element bonus. Item affixes (Exceptional, Implement, ...) keep the stacking Universal
 # behaviour, so only set bonuses are rewritten to the per-element groups.
+# Profane set bonuses are the exception: in game, Legendary Forbidden Knowledge's
+# 5-piece "+25 Profane Universal Spell Power" shows as Universal Spell Power and
+# stacks as one, so the Profane sets (Forbidden Knowledge, The Dread Isle's Curse,
+# Adherent of the Mists) keep their Universal names.
+SET_UNIVERSAL_KEPT_TYPES = {'Profane'}
+
 SET_UNIVERSAL_TO_PER_ELEMENT = {
     'Universal Spell Power': 'Potency',
     'Universal Spell Lore': 'Spell Lore',
@@ -28,6 +34,8 @@ def normalize_set_universal_affixes(sets):
     for tiers in sets.values():
         for tier in tiers:
             for affix in tier['affixes']:
+                if affix.get('type') in SET_UNIVERSAL_KEPT_TYPES:
+                    continue
                 affix['name'] = SET_UNIVERSAL_TO_PER_ELEMENT.get(affix['name'], affix['name'])
     return sets
 

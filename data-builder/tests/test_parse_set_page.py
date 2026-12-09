@@ -54,6 +54,16 @@ def test_normalize_set_universal_affixes_leaves_other_affixes_alone():
     assert sets['Example Set'][0]['affixes'] == affixes
 
 
+def test_normalize_set_universal_affixes_keeps_profane_universal():
+    # Legendary Forbidden Knowledge's 5-piece bonus grants Universal Spell Power in game.
+    affixes = [{'name': 'Universal Spell Power', 'type': 'Profane', 'value': '25'}]
+    sets = {'Legendary Forbidden Knowledge': [{'threshold': 5, 'affixes': [dict(a) for a in affixes]}]}
+
+    module.normalize_set_universal_affixes(sets)
+
+    assert sets['Legendary Forbidden Knowledge'][0]['affixes'] == affixes
+
+
 def test_parsed_set_page_universal_spell_power_becomes_potency():
     soup = BeautifulSoup(
         '''

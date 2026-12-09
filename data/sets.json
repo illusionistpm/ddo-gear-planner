@@ -33,7 +33,7 @@
                     "value": "5"
                 },
                 {
-                    "name": "Potency",
+                    "name": "Universal Spell Power",
                     "type": "Profane",
                     "value": "10"
                 }
@@ -75,7 +75,7 @@
                     "value": "15"
                 },
                 {
-                    "name": "Potency",
+                    "name": "Universal Spell Power",
                     "type": "Profane",
                     "value": "15"
                 }
@@ -2600,7 +2600,7 @@
                     "value": "5"
                 },
                 {
-                    "name": "Potency",
+                    "name": "Universal Spell Power",
                     "type": "Profane",
                     "value": "10"
                 },
@@ -3676,7 +3676,7 @@
                     "value": "15"
                 },
                 {
-                    "name": "Potency",
+                    "name": "Universal Spell Power",
                     "type": "Profane",
                     "value": "25"
                 },
@@ -6712,7 +6712,7 @@
                     "value": "5"
                 },
                 {
-                    "name": "Potency",
+                    "name": "Universal Spell Power",
                     "type": "Profane",
                     "value": "10"
                 },
@@ -7011,7 +7011,7 @@
                     "value": "15"
                 },
                 {
-                    "name": "Potency",
+                    "name": "Universal Spell Power",
                     "type": "Profane",
                     "value": "25"
                 },

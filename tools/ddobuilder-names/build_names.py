@@ -93,6 +93,8 @@ def load_augments(data_dir):
                 'choose': el.find('ChooseLevel') is not None,
                 'levels': nums('Levels'),
                 'values': nums('LevelValue'),
+                # a second value per level ("DualValues"): Topaz of Swiftness's attack speed
+                'values2': nums('LevelValue2'),
             })
     return augments
 
@@ -197,7 +199,10 @@ def level_for(augment, value, ml):
     """The ML to write for an augment chosen by level, or NO_LEVEL when the option's value isn't one of its levels'."""
     if not augment['choose'] or not augment['levels'] or not augment['values'] or value is None:
         return ml
-    matches = [i for i, v in enumerate(augment['values']) if v == value and i < len(augment['levels'])]
+    # either value list; a reduction DDOBuilder stores as negative (Spell Agility's -5) is the planner's +5
+    value_lists = [augment['values'], augment.get('values2') or []]
+    matches = sorted({i for values in value_lists for i, v in enumerate(values)
+                      if (v == value or v == -value) and i < len(augment['levels'])})
     if not matches:
         return NO_LEVEL
     at_or_below = [i for i in matches if ml and augment['levels'][i] <= ml]

@@ -15,7 +15,12 @@
     "^Sapphire of Negative Amplification$": "Sapphire of Negative Healing Amplification",
     "^Solar Gem of Damage (\\(.*\\))$": "Solar Gem of Weapon Damage \\1",
     "^Solar Gem of MRR Cap (\\(.*\\))$": "Solar Gem of Magical Resistance Rating Cap \\1",
-    "^Topaz of Feather Falling$": "Topaz of Feather Fall"
+    "^Topaz of Feather Falling$": "Topaz of Feather Fall",
+    "^Ruby of Adamantine Arms$": "Ruby of Adamantine DR Bypass",
+    "^Ruby of Iron Blows$": "Ruby of Cold Iron DR Bypass",
+    "^Ruby of Silvered Strikes$": "Ruby of Silver DR Bypass",
+    "^Ruby of the Gatekeepers$": "Ruby of Byeshk DR Bypass",
+    "Essence of the Nullscale Armor": "Essence of Nullscale Armor"
   },
   "filigrees": {
     "Bravery Throughout: Threat Increase": "Bravery Throughout: +50% Melee Threat",
@@ -29,6 +34,7 @@
     "The Abiding Path/Elemental Avatar: Wisdom": "Abiding Path/Elemental Avatar +2 Wisdom",
     "The City's Beacon/The Enlightened Step: Strength": "City's Beacon/Enlightened Step +2 Strength",
     "Technomage: Runearm DC": "Technomage: +1 Rune Arm DC",
-    "The Long Shadow: Stealth": "The Long Shadow: +2 to Hide and Move Silently"
+    "The Long Shadow: Stealth": "The Long Shadow: +2 to Hide and Move Silently",
+    "Electrocution: Air Elemental Knockdown": "Electrocution: Air Elemental Protection"
   }
 }

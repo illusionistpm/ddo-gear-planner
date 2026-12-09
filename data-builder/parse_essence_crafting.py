@@ -3,7 +3,12 @@ import re
 from bs4 import BeautifulSoup
 from get_most_common_bonus_type import get_most_common_bonus_type
 from write_json import write_json
-from parse_affixes_from_cell import BOOL_VARIANT_NAMES, canonicalize_affix_name
+from parse_affixes_from_cell import (
+    BOOL_VARIANT_NAMES,
+    SPELL_LORE_CANONICAL_NAMES,
+    SPELL_POWER_CANONICAL_NAMES,
+    canonicalize_affix_name,
+)
 from get_snapshot_path import get_snapshot_path
 from get_inverted_synonym_map import get_inverted_synonym_map
 
@@ -180,14 +185,8 @@ NON_SCALING_AFFIXES = {
 
 WIKI_ONLY_COMBINED_AFFIX_PREFIXES = (
     'Ability Damaging',
-    # The same entries, named by kind since 9 December 2026.
-    '(Ability) Damaging',
-    '(Creature) Bane',
-    '(Elemental) Effect',
-    '(Physical) Effect',
     'Aligned',
     'Alignment damage',
-    '(Alignment) Effect',
     'Bane',
     'Keen / Impact',
     # Since the wiki merged the Melee and Ranged tables it lists them apart,
@@ -449,22 +448,81 @@ def normalize_wiki_parentheses(text: str) -> str:
     return re.sub(r'\s+\)', ')', re.sub(r'\(\s+', '(', text))
 
 
-def split_insightful(affix: str) -> tuple[bool, str]:
-    return (True, affix.removeprefix('Insightful ')) if affix.startswith('Insightful ') else (False, affix)
+# Since 8 December 2026 the wiki writes each choice of enchantment as
+#   [Insightful ](Kind) Noun [to ]One of[ only] : a, b, or c
+# '(Energy) Resistance One of : Fire , Cold , ...'. Its editors have relabelled
+# the kind ('Element' became 'Energy') and respaced it ('( Spell Power )') from
+# one night to the next, so the kind is ignored: the options are read as what
+# they are, each option with the noun ('Fire' + 'Resistance').
+WIKI_ONE_OF = re.compile(
+    r'^(?P<insightful>Insightful )?\((?P<kind>[^()]+)\)\s*(?P<noun>.*?)\s*(?:\bto\s+)?\bone of\b(?:\s+only)?\s*:?\s*(?P<options>.*)$',
+    re.IGNORECASE)
 
+# Choices by noun the planner doesn't offer: weapons' on-hit damage
+# ('(Elemental) Effect', '(Alignment) Effect', '(Creature) Bane', '(Ability) Damaging').
+WIKI_ONE_OF_SKIPPED_NOUNS = {'effect', 'bane', 'damaging'}
 
-# 'One of' entries the wiki lists once, under a kind, where it listed each
-# option: the options are the affixes the site already has.
-WIKI_ONE_OF_AFFIXES = [
-    (r'\(Hazard\) Ward', ['Poison Ward', 'Disease Ward']),
-    (r'\(School\) Resistance', ['Enchantment Resistance', 'Illusion Resistance']),
-    (r'\(Saving Throw\)', ['Fortitude', 'Reflex', 'Will']),
-    (r'\(Healing Energy\) Amplification', ['Healing Amplification', 'Negative Amplification', 'Repair Amplification']),
+# An option, or option + noun, as the wiki names it -> as the planner does.
+WIKI_ONE_OF_NAMES = {
+    **SPELL_POWER_CANONICAL_NAMES,
+    **SPELL_LORE_CANONICAL_NAMES,
+    'Light Lore': 'Radiance Lore',
+    'Positive Amplification': 'Healing Amplification',
+}
+
+# Options no item or crafting carries, so the planner has nothing to plan.
+WIKI_ONE_OF_NOT_OFFERED = {'Divination Focus', 'Innate Attack Focus'}
+
+# What a choice expands to, when its options all belong to one of these: the
+# whole list, in this order, which is the order data/ and build URLs have.
+WIKI_ONE_OF_FAMILIES = [
+    SPELL_POWER_AFFIXES,
+    SPELL_LORE_AFFIXES,
+    RESISTANCE_AFFIXES,
+    ABSORPTION_AFFIXES,
+    SPELL_FOCUS_AFFIXES,
+    ['Poison Ward', 'Disease Ward'],
+    ['Enchantment Resistance', 'Illusion Resistance'],
+    ['Fortitude', 'Reflex', 'Will'],
+    ['Healing Amplification', 'Negative Amplification', 'Repair Amplification'],
 ]
+
+
+def get_wiki_one_of_options(options: str) -> list[str]:
+    options = re.sub(r'\([^()]*\)', ' ', options.replace('|', ' '))
+    return [option.strip().title() for option in re.split(r',|•|\bor\b', options, flags=re.IGNORECASE)
+            if option.strip()]
+
+
+def expand_wiki_one_of(affix: str) -> list[str] | None:
+    """A '(Kind) Noun One of : ...' choice as the planner's affixes, or None
+    for any other entry."""
+    match = WIKI_ONE_OF.match(affix)
+    if match is None:
+        return None
+    noun = match.group('noun').strip().title()
+    if noun.lower() in WIKI_ONE_OF_SKIPPED_NOUNS:
+        return []
+    affixes = []
+    for option in get_wiki_one_of_options(match.group('options')):
+        name = f'{option} {noun}' if noun else option
+        name = WIKI_ONE_OF_NAMES.get(name, WIKI_ONE_OF_NAMES.get(option, name))
+        if name not in WIKI_ONE_OF_NOT_OFFERED and name not in affixes:
+            affixes.append(name)
+    family = next((family for family in WIKI_ONE_OF_FAMILIES if affixes and set(affixes) <= set(family)), None)
+    if family is not None:
+        affixes = list(family)
+    # Anything else is a new choice: its names go through as they are, and an
+    # unknown one fails the build naming itself, in 'Unable to find progressions'.
+    if match.group('insightful'):
+        return INSIGHTFUL_SPELL_POWER_AFFIXES if family is SPELL_POWER_AFFIXES else with_insightful_prefix(affixes)
+    return affixes
+
 
 # '(Ability) :' and '(Skill) :' head a nested list of them (the wiki used to
 # write 'Abilities:' and 'Skills:'); 'Insightful' in front applies to each.
-WIKI_GROUP_HEADING = re.compile(r'^(Insightful )?\((?:Abilit(?:y|ies)|Skills?)\)\s*:\s*(.*)$')
+# Any kind in parentheses will do, for the same reason as WIKI_ONE_OF.
+WIKI_GROUP_HEADING = re.compile(r'^(Insightful )?\([^()]+\)\s*:\s*(.*)$')
 
 
 def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
@@ -480,24 +538,13 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     affix = normalize_wiki_parentheses(affix)
     if any(affix.startswith(prefix) for prefix in WIKI_ONLY_COMBINED_AFFIX_PREFIXES):
         return []
-    # Since 9 December 2026 the wiki names the group heading and the kind of
-    # each 'one of' entry in italics: '(Hazard) Ward', '(School) Resistance',
-    # '(Saving Throw)', '(Healing Energy) Amplification', '(Energy) Resistance'.
-    insightful, kind = split_insightful(affix)
-    for pattern, expanded in WIKI_ONE_OF_AFFIXES:
-        if re.match(pattern, kind):
-            return with_insightful_prefix(expanded) if insightful else list(expanded)
+    one_of = expand_wiki_one_of(affix)
+    if one_of is not None:
+        return one_of
     # Since 6 December 2026 the wiki says 'Elemental Resistance' and
     # 'Elemental Absorption' for what it called 'Resistance' and 'Absorption',
     # and names some entries' bonus type: 'Healing Amplification (competence bonus)'.
     affix = re.sub(r'^(Insightful )?Elemental (Resistance|Absorption)\b', r'\1\2', affix)
-    # Since 8 December 2026 the "one of" entries name their kind in parentheses:
-    # '(School) Focus One of : ...', '(Spell Power) One of : ...',
-    # '(Element) Resistance|Absorption|Lore One of : ...'.
-    affix = re.sub(r'^(Insightful )?\(School\) Focus\b', r'\1Spell Focus', affix)
-    affix = re.sub(r'^(Insightful )?\(Spell Power\)', r'\1Spell Power', affix)
-    affix = re.sub(r'^(Insightful )?\((Element|Energy)\) Lore\b', r'\1Spell Lore', affix)
-    affix = re.sub(r'^(Insightful )?\((Element|Energy)\) (Resistance|Absorption)\b', r'\1\3', affix)
     # ('(competence)' without the word 'bonus' since 7 December 2026).
     affix = re.sub(r'\s*\((Competence|Profane|Enhancement|Insight|Quality|Exceptional|Equipment|Sacred|Luck|Artifact)( bonus)?\)$',
                    '', affix, flags=re.IGNORECASE)
@@ -548,9 +595,8 @@ def get_essence_crafting_affixes_from_list_item(li) -> list[str]:
         return nested_affixes
     heading = WIKI_GROUP_HEADING.match(normalize_wiki_parentheses(text))
     if heading:
-        if heading.group(1):
-            nested_affixes = with_insightful_prefix(nested_affixes)
-        return expand_essence_crafting_wiki_affix(heading.group(2)) + nested_affixes
+        affixes = expand_essence_crafting_wiki_affix(heading.group(2)) + nested_affixes
+        return with_insightful_prefix(affixes) if heading.group(1) else affixes
     return expand_essence_crafting_wiki_affix(text) + nested_affixes
 
 

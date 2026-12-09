@@ -14,10 +14,17 @@ import { SlotUndoService } from '../undo/slot-undo.service';
 import { FilterSheetService } from '../planner/filter-sheet.service';
 import { DataReportService } from '../data-report/data-report.service';
 import { SuggestionScorer, withSuggestedCrafting } from '../planner/suggestion-scorer';
+import { groupSuggestions, SuggestionGroup, variantDifference } from '../planner/suggestion-groups';
 import { hasFinePointer } from '../shared/fine-pointer';
 
-/** How many items the list shows at first, and adds with each "Show more". */
+/** How many rows the list shows at first, and adds with each "Show more": a group of similar items is one. */
 const PAGE_SIZE = 20;
+
+/** How many of what a group's variants differ in its button names, before "and N more". */
+const SIMILAR_SUMMARY_SIZE = 6;
+
+/** What a collapsed group's button says its other items differ by: "with <goals>, <others> and <more> more". */
+interface SimilarSummary { lead: string; goals: string[]; others: string[]; more: number }
 
 /** How many minor artifacts the drawer suggests at first, apart from the rest. */
 const ARTIFACT_SUGGESTIONS = 3;
@@ -41,7 +48,7 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
   readonly focusSearchOnOpen = hasFinePointer();
   /** What's in the slot now, shown above the list with a way to clear it. */
   currentItem: Item | null = null;
-  /** Items the list could still show: `gear` is the first of `matches`. */
+  /** Rows the list could still show: `gear` is the first of `matches`. */
   remaining = 0;
   /** How many items matching the search the filters are holding back. */
   hiddenByFilters = 0;
@@ -53,6 +60,8 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
   hiddenGear: Array<Item> = [];
   hiddenRemaining = 0;
   private hiddenMatches: Array<Item> = [];
+  /** `hiddenMatches` once sorted and grouped. */
+  private hiddenRows: Array<SuggestionGroup> = [];
   private hiddenSorted = false;
   private hiddenVisibleCount = PAGE_SIZE;
   /** The minor artifacts shown, apart from the rest: a build wears one, in whichever slot suits it. */
@@ -63,10 +72,17 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
   private previews = new Map<Item, Item>();
   /** Each preview's gear database item. */
   private originals = new Map<Item, Item>();
-  private suggestedGear: Array<Item> = [];
   /** Items within the filters that carry a banned affix, with the banned affixes' names. */
   private banned = new Map<Item, string[]>();
-  private matches: Array<Item> = [];
+  private suggestedGear: Array<SuggestionGroup> = [];
+  private matches: Array<SuggestionGroup> = [];
+  /**
+   * The items folded behind each shown row's item (groupSuggestions), by the shown copy, and the rows
+   * the player has opened.
+   */
+  private similar = new Map<Item, Item[]>();
+  private summaries = new Map<Item, SimilarSummary>();
+  private expanded = new Set<Item>();
   private visibleCount = PAGE_SIZE;
   private userItemsChangedSubscription?: Subscription;
   private currentItemSubscription?: Subscription;
@@ -137,6 +153,73 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
     this.artifacts = this.rankedArtifacts.map(item => this.preview(item));
   }
 
+  /** How many items are folded behind this shown item. */
+  similarCount(item: Item): number {
+    return this.similar.get(item)?.length ?? 0;
+  }
+
+  /** How many of the items folded behind this one the player owns (a Trove import). */
+  similarOwnedCount(item: Item): number {
+    return (this.similar.get(item) ?? []).filter(other => this.userOwnsItem(other)).length;
+  }
+
+  /**
+   * What the items folded behind `item` have that it doesn't - an affix each, or a weapon type - for
+   * its button: tracked goals first, then the rest in the order they ranked, the first
+   * SIMILAR_SUMMARY_SIZE of them.
+   */
+  similarSummary(item: Item): SimilarSummary {
+    let summary = this.summaries.get(item);
+    if (!summary) {
+      const goals: string[] = [];
+      const others: string[] = [];
+      const differences = (this.similar.get(item) ?? []).map(other => variantDifference(item, other));
+      // An item's level versions read best as levels, highest first: "at level 32, 28, 24".
+      const levels = differences.length > 0 && differences.every(difference => difference.level);
+      if (levels) {
+        differences.sort((a, b) => Number(b.label) - Number(a.label) || a.label.localeCompare(b.label));
+      }
+      for (const { label, affix } of differences) {
+        const list = affix && this.equipped.isImportantAffix(affix) ? goals : others;
+        if (!goals.includes(label) && !others.includes(label)) {
+          list.push(label);
+        }
+      }
+      const shownGoals = goals.slice(0, SIMILAR_SUMMARY_SIZE);
+      const shownOthers = others.slice(0, SIMILAR_SUMMARY_SIZE - shownGoals.length);
+      summary = {
+        lead: levels ? 'at level' : 'with', goals: shownGoals, others: shownOthers,
+        more: goals.length + others.length - shownGoals.length - shownOthers.length,
+      };
+      this.summaries.set(item, summary);
+    }
+    return summary;
+  }
+
+  similarNames(item: Item): string {
+    return (this.similar.get(item) ?? []).map(other => other.name).join(', ');
+  }
+
+  isExpanded(item: Item): boolean {
+    return this.expanded.has(item);
+  }
+
+  /** The items folded behind `item`, as shown once its row is opened. */
+  similarShown(item: Item): Item[] {
+    return this.expanded.has(item) ? (this.similar.get(item) ?? []).map(other => this.preview(other)) : [];
+  }
+
+  toggleSimilar(item: Item) {
+    if (this.expanded.delete(item)) {
+      return;
+    }
+    this.expanded.add(item);
+    this.analytics.track('planner_suggestion_group_expand', {
+      slot: this.slot,
+      group_size: this.similarCount(item) + 1
+    });
+  }
+
   showMore() {
     this.visibleCount += PAGE_SIZE;
     this.showMatches();
@@ -175,6 +258,8 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
     const shortlist: Array<Item> = [];
     this.filteredGear = this.equipped.getCompatibleGearForSlot(this.slot, this.gearDB.getFilteredGearBySlot(this.slot) || []);
     this.banned.clear();
+    // Groups and what their buttons say follow the build's goals: work them out afresh.
+    this.summaries.clear();
     for (const gear of this.filteredGear) {
       // An item with a banned affix is held back like one the filters hide: found by search or Show hidden.
       const bannedAffixes = this.equipped.bannedAffixesOf(gear);
@@ -201,7 +286,8 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
 
     this.rankedArtifacts = shortlist.filter(item => item.artifact);
     this.artifacts = this.rankedArtifacts.slice(0, ARTIFACT_SUGGESTIONS).map(item => this.preview(item));
-    this.suggestedGear = shortlist.filter(item => !item.artifact);
+    this.suggestedGear = perfMeasure('ItemSuggestionsComponent.groupItems', () =>
+      groupSuggestions(shortlist.filter(item => !item.artifact), this.keepApart));
     this.updateDisplayedGear();
 
     this.essenceCrafting = this.filteredGear.filter(item => item.isGeneratedEssenceCraftingBlank());
@@ -226,8 +312,8 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
     this.suggestionDrawer.close();
   }
 
-  equipItem(item: Item) {
-    this.drawerEquip.equip(item, 'slot_suggestions');
+  equipItem(item: Item, fromGroup = false) {
+    this.drawerEquip.equip(item, 'slot_suggestions', { fromGroup });
   }
 
   onChange(slot: string) {
@@ -252,10 +338,12 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
   private updateDisplayedGear() {
     const query = this.searchQuery.trim().toLowerCase();
     this.visibleCount = PAGE_SIZE;
+    // A search is for an item by name: nothing is folded away.
     this.matches = query
       ? this.filteredGear
         .filter(item => !this.banned.has(item) && this.itemMatchesSearch(item, query))
         .sort(this.sortSearchResults(query))
+        .map(item => ({ item, similar: [] }))
       : this.suggestedGear;
     const byFilters = this.findHiddenByFilters(query);
     const byBans = [...this.banned.keys()].filter(item => !query || this.itemMatchesSearch(item, query));
@@ -275,22 +363,43 @@ export class ItemSuggestionsComponent implements OnInit, OnDestroy {
     if (!this.hiddenSorted) {
       const query = this.searchQuery.trim().toLowerCase();
       if (query) {
-        this.hiddenMatches.sort(this.sortSearchResults(query));
+        this.hiddenRows = this.hiddenMatches.sort(this.sortSearchResults(query)).map(item => ({ item, similar: [] }));
       } else {
         const scorer = this.scorer ?? this.equipped.getSuggestionScorer(this.slot);
         const scores = new Map(this.hiddenMatches.map(item => [item, scorer(item)]));
         this.hiddenMatches.sort((a, b) => (scores.get(b) || 0) - (scores.get(a) || 0));
+        this.hiddenRows = groupSuggestions(this.hiddenMatches, this.keepApart);
       }
       this.hiddenSorted = true;
     }
-    this.hiddenGear = this.hiddenMatches.slice(0, this.hiddenVisibleCount).map(item => this.preview(item));
-    this.hiddenRemaining = this.hiddenMatches.length - this.hiddenGear.length;
+    this.hiddenGear = this.showRows(this.hiddenRows.slice(0, this.hiddenVisibleCount));
+    this.hiddenRemaining = this.hiddenRows.length - this.hiddenGear.length;
   }
 
   private showMatches() {
-    this.gear = this.matches.slice(0, this.visibleCount).map(item => this.preview(item));
+    this.gear = this.showRows(this.matches.slice(0, this.visibleCount));
     this.remaining = this.matches.length - this.gear.length;
   }
+
+  /** The rows' items as shown, noting what each folds behind it. */
+  private showRows(rows: ReadonlyArray<SuggestionGroup>): Item[] {
+    return rows.map(row => {
+      const shown = this.preview(row.item);
+      if (row.similar.length) {
+        this.similar.set(shown, row.similar);
+      } else {
+        this.similar.delete(shown);
+      }
+      return shown;
+    });
+  }
+
+  /**
+   * What the slot holds keeps a row of its own rather than fold behind a similar one, so it's marked
+   * Equipped where it ranks. Owned items fold like any other - a player may own many of a group -
+   * and the "+N similar" button says how many are theirs.
+   */
+  private readonly keepApart = (item: Item): boolean => this.isCurrent(item);
 
   /**
    * A copy of the item with the crafting the scorer would give it already selected, so the drawer

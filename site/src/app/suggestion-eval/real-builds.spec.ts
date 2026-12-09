@@ -34,6 +34,7 @@ import { EquippedService } from '../planner/equipped.service';
 import { FiltersService } from '../planner/filters.service';
 import { BuildState, NeedIndex } from './build-model';
 import { Ctx, liveScorer, SCORERS } from './policies';
+import { groupSuggestions } from '../planner/suggestion-groups';
 
 const BUILDS_FILE = process.env['SUGGESTION_EVAL_BUILDS'];
 const REPORT_FILE = process.env['SUGGESTION_EVAL_REPORT'];
@@ -215,9 +216,11 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
     const sunSlotUse = new Counter<string>();
     const itemsBySlot = new Map<string, Counter<string>>();
     const sets = new Counter<string>();
-    type Loo = { msSum: Record<string, number>; msMax: Record<string, number>; rankSum: Record<string, number>; rr: Record<string, number>; hit1: Record<string, number>; hit5: Record<string, number>; hit20: Record<string, number>; n: number; missing: number };
+    type Loo = { msSum: Record<string, number>; msMax: Record<string, number>; rankSum: Record<string, number>; rr: Record<string, number>; hit1: Record<string, number>; hit5: Record<string, number>; hit20: Record<string, number>; n: number; missing: number;
+      /** For app v2: the rank of the drawer row the player's item is in, similar items folded (groupSuggestions). */
+      rowRankSum: number; rowHit20: number };
     const looBySlot = new Map<string, Loo>();
-    const looAll: Loo = { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0 };
+    const looAll: Loo = { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0, rowRankSum: 0, rowHit20: 0 };
     let looBuilds = 0;
 
     const scorers = SCORERS.filter(([name]) => !ONLY_SCORERS || ONLY_SCORERS.some(o => o.startsWith('=') ? name === o.slice(1) : name.includes(o)));
@@ -372,7 +375,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
           .filter(item => item === actual || item.name === actual.name || !item.quests.length
             || !item.quests.every(source => EXCLUDE_SOURCES.has(source)));
         const looKey = RAID_SPLIT ? `${slot} (${raid ? 'raid' : 'not raid'})` : slot;
-        const loo = looBySlot.get(looKey) ?? { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0 };
+        const loo = looBySlot.get(looKey) ?? { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0, rowRankSum: 0, rowHit20: 0 };
         looBySlot.set(looKey, loo);
         if (!pool.some(item => item.name === actual.name)) {
           loo.missing++;
@@ -393,6 +396,16 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
           const above = scores.filter(entry => entry.s > mine + 1e-9).length;
           const ties = scores.filter(entry => Math.abs(entry.s - mine) <= 1e-9).length - 1;
           const rank = 1 + above + ties / 2;
+          if (name === 'app v2') {
+            // The drawer's rows: sorted by score, variants folded behind the best of them.
+            const liveScores = new Map(pool.map((item, i) => [item, scores[i].s]));
+            const rows = groupSuggestions(pool.slice().sort((a, b) => liveScores.get(b)! - liveScores.get(a)!));
+            const rowRank = 1 + rows.findIndex(row => [row.item, ...row.similar].some(item => item.name === actual.name));
+            for (const target of [loo, looAll]) {
+              target.rowRankSum += rowRank;
+              target.rowHit20 += rowRank <= 20 ? 1 : 0;
+            }
+          }
           if (DETAIL) {
             const top = [...scores].sort((a, b) => b.s - a.s).slice(0, 3).map(entry => entry.name);
             detail.push(`${name}: rank ${rank} (top: ${top.join('; ')})`);
@@ -434,6 +447,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
     }
 
     const summariseLoo = (loo: Loo) => Object.fromEntries(scorers.map(([name]) => [name, loo.n ? {
+      ...(name === 'app v2' ? { meanRowRank: +(loo.rowRankSum / loo.n).toFixed(1), rowHit20: +(loo.rowHit20 / loo.n).toFixed(3) } : {}),
       meanRank: +(loo.rankSum[name] / loo.n).toFixed(1),
       mrr: +(loo.rr[name] / loo.n).toFixed(3),
       hit1: +(loo.hit1[name] / loo.n).toFixed(3),

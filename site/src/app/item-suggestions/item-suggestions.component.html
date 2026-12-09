@@ -134,7 +134,51 @@
       </div>
       </div>
 
-<ng-template #suggestion let-item>
+<!--
+  The items a row folds away: variants of the row's item (groupSuggestions). Inside
+  the row, above its divider, so the button reads as the row's; listed under it, indented, once opened.
+  The count says how many the player owns, who may own many: owned items fold like the rest.
+-->
+<ng-template #similarItems let-item>
+  @if (similarCount(item); as count) {
+    <button type="button" class="slot-suggestions-similar" [attr.aria-expanded]="isExpanded(item)"
+      [title]="'Variants of ' + item.name + ': ' + similarNames(item)" (click)="toggleSimilar(item)">
+      @if (isExpanded(item)) {
+        <i class="fas fa-chevron-up" aria-hidden="true"></i> Hide {{count}} similar
+      } @else {
+        <i class="fas fa-chevron-down" aria-hidden="true"></i> +{{count}} similar
+      }
+      @if (similarOwnedCount(item); as owned) {
+        <span class="slot-suggestions-similar-owned">({{owned}} owned)</span>
+      }
+      <!-- What they have instead, so a favourite can be found without opening the group: goals first. -->
+      @if (!isExpanded(item)) {
+        @let summary = similarSummary(item);
+        <span class="slot-suggestions-similar-summary">
+          {{summary.lead}}
+          @for (goal of summary.goals; track goal; let last = $last) {
+            <strong class="slot-suggestions-similar-goal">{{goal}}</strong>{{last && !summary.others.length && !summary.more ? '' : ','}}
+          }
+          @for (other of summary.others; track other; let last = $last) {
+            {{other}}{{last && !summary.more ? '' : ','}}
+          }
+          @if (summary.more) {
+            and {{summary.more}} more
+          }
+        </span>
+      }
+    </button>
+    @if (isExpanded(item)) {
+      <div class="slot-suggestions-similar-list">
+        @for (other of similarShown(item); track other.name) {
+          <ng-container *ngTemplateOutlet="suggestion; context: { $implicit: other, fromGroup: true }"></ng-container>
+        }
+      </div>
+    }
+  }
+</ng-template>
+
+<ng-template #suggestion let-item let-fromGroup="fromGroup">
   <div class="container" data-drawer-row>
     <div class="row">
       <span class="col">
@@ -146,13 +190,16 @@
       @if (isCurrent(item)) {
         <button class="equip-button suggestion-equip-button" disabled>Equipped</button>
       } @else {
-        <button class="equip-button suggestion-equip-button" data-drawer-nav (click)="equipItem(item)">Equip</button>
+        <button class="equip-button suggestion-equip-button" data-drawer-nav (click)="equipItem(item, !!fromGroup)">Equip</button>
       }
     </div>
     <div class="row">
       <!-- Editable but not equipped on change: the player can try other crafting options, then Equip. -->
       <app-gear-description class="col" [item]=item [readonly]=false [equipOnChange]=false></app-gear-description>
     </div>
+    @if (!fromGroup) {
+      <ng-container *ngTemplateOutlet="similarItems; context: { $implicit: item }"></ng-container>
+    }
     <hr>
   </div>
 </ng-template>

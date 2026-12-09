@@ -1,12 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { AppModule } from '../app.module';
 import { FiltersService } from '../planner/filters.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { ItemSuggestionsComponent } from './item-suggestions.component';
 import { EquippedService } from '../planner/equipped.service';
 import { UndoService } from '../undo/undo.service';
-import { AffixPackagesService } from '../affixes/affix-packages.service';
+import { AnalyticsService } from '../shared/analytics.service';
+import { UserGearService } from '../planner/user-gear.service';
 
 describe('ItemSuggestionsComponent', () => {
   let component: ItemSuggestionsComponent;
@@ -231,6 +233,103 @@ describe('ItemSuggestionsComponent', () => {
       fixture.detectChanges();
 
       expect(equipButtons().length).toBe(40);
+    });
+
+    describe('similar items', () => {
+      /** A melee build's Helm drawer: the Downcast, Gravekeeper and Lamordian helms add only their crafting, alike. */
+      function openHelms() {
+        TestBed.inject(FiltersService).setLevelRange(28, 34);
+        const packages = TestBed.inject(AffixPackagesService).packages;
+        TestBed.inject(EquippedService).setImportantAffixes([...packages.get('Basic')!, ...packages.get('Melee')!]);
+        component.slot = 'Helm';
+        component.ngOnInit();
+        fixture.detectChanges();
+      }
+      const rowNames = (within: Element) => Array.from(within.querySelectorAll<HTMLElement>('[data-drawer-row]'))
+        .map(row => row.querySelector('.col')!.textContent!.trim());
+      const toggles = () => Array.from(element().querySelectorAll<HTMLButtonElement>('.suggested-items .slot-suggestions-similar'));
+      /** The Downcast, Gravekeeper and Lamordian helms' toggle. */
+      const familyToggle = () => toggles().find(button =>
+        /Legendary (Downcast|Gravekeeper's|Lamordian) /.test(button.closest('[data-drawer-row]')!.querySelector('.col')!.textContent!))!;
+      const familyList = () => familyToggle().closest('[data-drawer-row]')!.querySelector('.slot-suggestions-similar-list')!;
+
+      it('folds items with the same crafting behind the best of them, and lists them on request', () => {
+        openHelms();
+        const shown = rowNames(element().querySelector('.suggested-items')!);
+        expect(shown.length).toBe(20);
+        const toggle = familyToggle();
+        expect(toggle.textContent).toMatch(/\+\d+ similar/);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        const count = Number(/\+(\d+)/.exec(toggle.textContent!)![1]);
+        expect(count).toBeGreaterThanOrEqual(5);
+
+        const track = vi.spyOn(TestBed.inject(AnalyticsService), 'track');
+        toggle.click();
+        fixture.detectChanges();
+
+        const list = toggle.closest('[data-drawer-row]')!.querySelector('.slot-suggestions-similar-list')!;
+        const similar = rowNames(list);
+        expect(similar.length).toBe(count);
+        expect(similar.every(name => /Legendary (Downcast|Gravekeeper's|Lamordian) /.test(name))).toBe(true);
+        expect(similar.some(name => shown.includes(name))).toBe(false);
+        expect(toggle.textContent).toContain(`Hide ${count} similar`);
+        expect(track).toHaveBeenCalledWith('planner_suggestion_group_expand', { slot: 'Helm', group_size: count + 1 });
+
+        // Opening a group leaves the page's row count alone.
+        expect(rowNames(element().querySelector('.suggested-items')!).length).toBe(20 + count);
+
+        list.querySelector<HTMLButtonElement>('.suggestion-equip-button')!.click();
+        expect(track).toHaveBeenCalledWith('planner_equip_item', expect.objectContaining({ slot: 'Helm', from_group: true }));
+        let equipped: string | undefined;
+        TestBed.inject(EquippedService).getSlot('Helm')!.subscribe(item => equipped = item?.name);
+        expect(equipped).toBe(similar[0]);
+      });
+
+      it('puts the button in the row it belongs to, above the row\'s divider', () => {
+        openHelms();
+        const toggle = toggles()[0];
+        const row = toggle.closest('[data-drawer-row]')!;
+        expect(row.querySelector('.col')!.textContent!.trim()).toBe(component.gear.find(item => component.similarCount(item))!.name);
+        expect(row.lastElementChild!.tagName).toBe('HR');
+        expect(toggle.compareDocumentPosition(row.lastElementChild!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+
+      it('folds helms the player owns like the rest, and says how many', () => {
+        openHelms();
+        familyToggle().click();
+        fixture.detectChanges();
+        const folded = rowNames(familyList());
+        const owned = new Set(folded.slice(0, 2));
+
+        vi.spyOn(TestBed.inject(UserGearService), 'hasItem').mockImplementation(name => owned.has(name));
+        openHelms();
+
+        expect(component.gear.some(item => owned.has(item.name))).toBe(false);
+        expect(familyToggle().textContent).toContain(`${folded.length} similar`);
+        expect(familyToggle().textContent).toContain('(2 owned)');
+      });
+
+      it('gives the equipped helm a row of its own, marked Equipped', () => {
+        openHelms();
+        familyToggle().click();
+        fixture.detectChanges();
+        const folded = rowNames(familyList());
+        const equipped = TestBed.inject(EquippedService);
+        equipped.set(TestBed.inject(GearDbService).findGearBySlot('Helm', folded[0])!);
+        openHelms();
+
+        const shown = component.gear.find(item => item.name === folded[0]);
+        expect(shown).toBeTruthy();
+        expect(component.similarCount(shown!)).toBe(0);
+        expect(familyToggle().textContent).toContain(`${folded.length - 1} similar`);
+      });
+
+      it('folds nothing in a search', () => {
+        openHelms();
+        search('Legendary Lamordian');
+        expect(toggles()).toEqual([]);
+        expect(component.gear.length).toBeGreaterThanOrEqual(5);
+      });
     });
 
     it('marks the equipped item, and clears the slot with an Undo on offer', () => {

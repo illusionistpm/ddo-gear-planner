@@ -127,6 +127,57 @@
   }
 }
 
+/* "+N similar": the items a row folds away, and their list once opened (groupSuggestions). */
+.slot-suggestions-similar {
+  background: none;
+  border: 0;
+  color: var(--link-color);
+  display: block;
+  font-weight: 600;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) 0;
+  text-align: left;
+}
+
+.slot-suggestions-similar-summary {
+  color: var(--text-secondary);
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.slot-suggestions-similar-goal {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.slot-suggestions-similar-owned {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.slot-suggestions-similar:hover,
+.slot-suggestions-similar:focus-visible {
+  text-decoration: underline;
+}
+
+.slot-suggestions-similar-list {
+  border-left: 2px solid var(--border-color);
+  margin: var(--space-8) 0 0 var(--space-12);
+  padding-left: var(--space-8);
+}
+
+/* The row's own divider follows the list: its last item needs none of its own. */
+.slot-suggestions-similar-list > .container:last-child > hr {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .slot-suggestions-similar {
+    min-height: 2.75rem;
+  }
+}
+
 .slot-suggestions-filters {
   background: none;
   border: 0;

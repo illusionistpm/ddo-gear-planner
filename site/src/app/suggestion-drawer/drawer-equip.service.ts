@@ -32,15 +32,19 @@ export class DrawerEquipService {
     private slotUndo: SlotUndoService
   ) { }
 
-  /** `keepOpen` leaves the drawer up for a view that equips several things in a row (a set's augment slots). */
-  equip(item: Item, equipSource: DrawerEquipSource, { keepOpen = false } = {}) {
+  /**
+   * `keepOpen` leaves the drawer up for a view that equips several things in a row (a set's augment
+   * slots). `fromGroup` says the item was one of the similar items a suggestion row folds away.
+   */
+  equip(item: Item, equipSource: DrawerEquipSource, { keepOpen = false, fromGroup = false } = {}) {
     const before = this.slotUndo.before();
     this.equipped.set(item);
     this.slotUndo.offerUndo(before);
     this.analytics.track('planner_equip_item', {
       equip_source: equipSource,
       slot: item.slot,
-      crafted: !!item.isEssenceCrafted()
+      crafted: !!item.isEssenceCrafted(),
+      ...(fromGroup ? { from_group: true } : {})
     });
     if (!keepOpen) {
       this.suggestionDrawer.close();

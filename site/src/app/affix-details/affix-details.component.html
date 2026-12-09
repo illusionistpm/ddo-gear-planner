@@ -1,6 +1,35 @@
+<!-- The heart and the ban, for the affix the details are about or one of its parts. -->
+<ng-template #affixActions let-affix let-part="part">
+  <span class="affix-details-actions" role="group" [attr.aria-label]="affix">
+    <button type="button" class="affix-details-action affix-details-track fa-heart"
+        [class.fas]="isTracked(affix)" [class.far]="!isTracked(affix)" [attr.aria-pressed]="isTracked(affix)"
+        [attr.aria-label]="(isTracked(affix) ? 'Stop tracking ' : 'Track ') + affix"
+        [title]="(isTracked(affix) ? 'Stop tracking ' : 'Track ') + affix + ' as a build goal'"
+        (click)="toggleTracked(affix, part)"></button>
+    <button type="button" class="affix-details-action affix-details-ban fas fa-ban"
+        [class.active]="isBanned(affix)" [attr.aria-pressed]="isBanned(affix)"
+        [attr.aria-label]="(isBanned(affix) ? 'Unban ' : 'Ban ') + affix"
+        [title]="isBanned(affix) ? 'Unban ' + affix + ': items with it can be suggested again' : 'Ban ' + affix + ': keep items with it out of the suggestions'"
+        (click)="toggleBanned(affix, part)"></button>
+  </span>
+</ng-template>
+
 <div class="affix-details" [class.affix-details-framed]="heading">
   @if (heading) {
-    <div class="affix-details-heading">{{details.name}}</div>
+    <div class="affix-details-heading">
+      <span>{{details.name}}</span>
+      @if (actions && details.affix) {
+        <ng-container *ngTemplateOutlet="affixActions; context: { $implicit: details.affix, part: false }" />
+      }
+    </div>
+  } @else if (actions && details.affix) {
+    <!-- Under the row that names it: the actions at the right - named when parts follow, which have their own. -->
+    <div class="affix-details-unheaded-actions">
+      @if (details.sections.length) {
+        <span class="affix-details-unheaded-name">All of {{details.name}}</span>
+      }
+      <ng-container *ngTemplateOutlet="affixActions; context: { $implicit: details.affix, part: false }" />
+    </div>
   }
   <div class="affix-details-body">
     @if (details.description) {
@@ -10,7 +39,14 @@
       <div class="affix-details-label">{{section.label}}</div>
       <ul class="affix-details-parts">
         @for (part of section.parts; track $index) {
-          <li><span>{{part.name}}</span><span class="affix-details-part-value">{{part.value}}</span></li>
+          <li [ngClass]="part.className ?? ''" [class.affix-details-part-ranked]="!!part.className"
+              [class.affix-details-part-banned]="isBanned(part.affix)">
+            <span class="affix-details-part-name">{{part.name}}</span>
+            <span class="affix-details-part-value">{{part.value}}</span>
+            @if (actions && part.affix) {
+              <ng-container *ngTemplateOutlet="affixActions; context: { $implicit: part.affix, part: true }" />
+            }
+          </li>
         }
       </ul>
     }

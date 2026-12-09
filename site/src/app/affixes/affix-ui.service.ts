@@ -48,6 +48,10 @@ export interface AffixChange {
 export interface AffixDetailsPart {
   name: string;
   value: string;
+  /** The affix the row is, to track or ban; absent for a family row ("All abilities"), which is many. */
+  affix?: string;
+  /** Its rank class, colored as a gear card's row is; set by withPartRanks where a card ranks it. */
+  className?: string;
 }
 
 /**
@@ -78,6 +82,8 @@ export interface AffixDetails {
   wikiName: string;
   /** A compound affix's parts, a crafting option's affixes or a set augment's bonuses. */
   sections: AffixDetailsSection[];
+  /** The one affix the details are about, to track or ban; absent for an option granting several, or none. */
+  affix?: string;
 }
 
 /** CSS class for a set bonus whose piece threshold isn't met yet. Styled in each view's stylesheet. */
@@ -418,20 +424,20 @@ export class AffixUiService {
   /**
    * What an affix's underlined name opens: what it does, in DDO Wiki's words, and - for a
    * compound affix - the planner affixes it counts toward, which only the planner can say.
-   * Null when there's neither, and the name is plain text. `ml`, the item's, fills in the numbers
-   * that scale with it (a proc's dice).
+   * Never null for an affix, even with neither: the details are also where it's tracked and banned.
+   * `ml`, the item's, fills in the numbers that scale with it (a proc's dice).
    */
   getAffixDetails(affix: Affix, ml?: number): AffixDetails | null {
     perfCount('AffixUiService.getAffixDetails');
     if (!affix) return null;
     const description = this.descriptions.describe(affix, ml);
     const parts = this.affixSvc.isAffixGroup(affix) ? this.detailsParts(this.affixSvc.ungroupAffix(affix)) : [];
-    if (!description && !parts.length) return null;
     return {
       name: affix.name,
       description,
       wikiName: description ? affix.name : '',
       sections: parts.length ? [{ label: 'Counts toward', parts }] : [],
+      affix: affix.name,
     };
   }
 
@@ -469,12 +475,44 @@ export class AffixUiService {
     // A plain "+3 Fire Spell Power" is its one affix already: listing it would only say it again.
     const saysItAll = !option.name && !option.set && granted.length === 1;
     const sections = saysItAll ? [] : [{ label: 'Grants', parts: this.detailsParts(granted) }];
-    if (!description && !sections.length) return null;
-    return { name, description, wikiName: description && only ? only.name : '', sections };
+    // One affix granted: the details track and ban it, so there are always details to open.
+    if (!description && !sections.length && !only) return null;
+    return { name, description, wikiName: description && only ? only.name : '', sections, ...(only ? { affix: only.name } : {}) };
+  }
+
+  /**
+   * `details` with each part colored by its own rank, as the row it opens from is by the whole's:
+   * Kinetic Lore's Force Lore in the tracked color, its other parts plain. `affixes` are what the
+   * row ranks (the affix, or an option's), with the same `option` and `candidate` it was ranked with.
+   */
+  withPartRanks(details: AffixDetails | null, affixes: ReadonlyArray<Affix>, option?: CraftableOption,
+    candidate?: RankCandidate): AffixDetails | null {
+    if (!details?.sections.length) {
+      return details;
+    }
+    const classes = new Map<string, string>();
+    for (const affix of affixes) {
+      const ranked = this.getAffixRankDetails(affix, option, candidate);
+      for (const leaf of ranked.parts ?? [ranked]) {
+        if (!classes.has(leaf.sourceAffix.name)) {
+          classes.set(leaf.sourceAffix.name, rankClassName(leaf.rank, false));
+        }
+      }
+    }
+    return {
+      ...details,
+      sections: details.sections.map(section => ({
+        ...section,
+        parts: section.parts.map(part => {
+          const className = part.affix ? classes.get(part.affix) : undefined;
+          return className ? { ...part, className } : part;
+        }),
+      })),
+    };
   }
 
   private detailsPart(affix: Affix): AffixDetailsPart {
-    return { name: affix.name, value: this.getAffixValueText(affix) };
+    return { name: affix.name, value: this.getAffixValueText(affix), affix: affix.name };
   }
 
   /**

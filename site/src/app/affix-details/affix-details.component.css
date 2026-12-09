@@ -14,7 +14,11 @@
    in the gear cards' own header colors, so the name stands apart from what
    follows, as a card's slot does from its rows. */
 .affix-details-heading {
+    align-items: center;
     background: var(--secondary-fill-color);
+    display: flex;
+    gap: var(--space-12);
+    justify-content: space-between;
     border-top-left-radius: var(--bs-popover-inner-border-radius);
     border-top-right-radius: var(--bs-popover-inner-border-radius);
     color: var(--slot-label-color);
@@ -50,11 +54,94 @@
 }
 
 .affix-details-parts li {
+    align-items: center;
     border-radius: 4px;
     display: flex;
     gap: var(--space-12);
-    justify-content: space-between;
     padding: 1px var(--space-4);
+}
+
+.affix-details-part-name {
+    flex: 1 1 auto;
+}
+
+/* A part in its own rank color, as the gear card's rows are (styles.css): what the build gets from it.
+   A banned part in the banned color, whatever its rank. */
+.affix-details-parts li.affix-details-part-banned {
+    color: var(--chip-banned-text-color);
+}
+
+/* A ranked part's value takes its color too, as a card row's does; unranked, it stays quieter. */
+.affix-details-parts li.affix-details-part-ranked .affix-details-part-value {
+    color: inherit;
+}
+
+/* Track and Ban: small icon buttons, quiet until they're on. */
+.affix-details-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: var(--space-2);
+}
+
+.affix-details-action {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    line-height: 1;
+    padding: var(--space-4);
+}
+
+.affix-details-action:hover {
+    background: var(--surface-muted-color);
+}
+
+.affix-details-action:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+}
+
+.affix-details-track.fas {
+    color: var(--important-heart-color);
+}
+
+.affix-details-ban.active {
+    color: var(--chip-banned-text-color);
+}
+
+.affix-details-heading .affix-details-action {
+    color: inherit;
+    font-size: 0.875rem;
+}
+
+.affix-details-heading .affix-details-track.fas {
+    color: var(--important-heart-color);
+}
+
+.affix-details-heading .affix-details-ban.active {
+    color: var(--chip-banned-text-color);
+}
+
+.affix-details-unheaded-actions {
+    align-items: center;
+    display: flex;
+    gap: var(--space-12);
+    justify-content: flex-end;
+}
+
+.affix-details-unheaded-name {
+    color: var(--text-secondary);
+    flex: 1 1 auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+@media (pointer: coarse) {
+    .affix-details-action {
+        min-height: 2rem;
+        min-width: 2rem;
+    }
 }
 
 /* Striped, as a gear card's rows are, so a compound's many parts read as rows.

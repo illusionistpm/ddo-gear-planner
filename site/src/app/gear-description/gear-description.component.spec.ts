@@ -133,7 +133,7 @@ describe('GearDescriptionComponent', () => {
     fixture.componentRef.setInput('equipOnChange', false);
     fixture.detectChanges();
     const rows = () => Array.from(fixture.nativeElement.querySelectorAll('.row') as NodeListOf<HTMLElement>);
-    const affixRow = (name: string) => rows().find(element => element.querySelector('.col.ps-1')?.firstChild?.textContent?.trim() === name);
+    const affixRow = (name: string) => rows().find(element => element.querySelector('.col.row-lead')?.firstChild?.textContent?.trim() === name);
     const slotRows = () => rows().filter(element => element.textContent?.includes('Augment Slot')).length;
 
     expect(affixRow('Seeker')!.textContent).toContain('9');
@@ -159,7 +159,7 @@ describe('GearDescriptionComponent', () => {
     fixture.componentRef.setInput('equipOnChange', false);
     fixture.detectChanges();
     const affixRow = (name: string) => Array.from(fixture.nativeElement.querySelectorAll('.row') as NodeListOf<HTMLElement>)
-      .find(element => element.querySelector('.col.ps-1')?.firstChild?.textContent?.trim() === name);
+      .find(element => element.querySelector('.col.row-lead')?.firstChild?.textContent?.trim() === name);
 
     expect(fixture.nativeElement.querySelector('.masterworks-affix-icon, .masterworks-raised-icon')).toBeNull();
     expect(affixRow('Seeker')!.textContent).toContain('9');
@@ -327,14 +327,15 @@ describe('GearDescriptionComponent', () => {
         .find(row => row.textContent?.trim().startsWith(name))!;
     }
 
-    it('underlines the name of an affix the wiki describes, and opens what it does under the row', () => {
+    it('underlines every affix name, and opens what it does under the row', () => {
       TestBed.inject(AffixDescriptionService).use({ Deadly: { '*': '+{v} {type} bonus to weapon damage.' } });
       showAffixes([
         new Affix({ name: 'Deadly', type: 'Competence', value: 7 }),
         new Affix({ name: 'Strength', type: 'Enhancement', value: 7 }),
       ]);
 
-      expect(affixRow('Strength').querySelector('.affix-name-trigger')).toBeNull();
+      // Nothing to say about Strength, but it opens all the same: that's where it's tracked or banned.
+      expect(affixRow('Strength').querySelector('.affix-name-trigger')).not.toBeNull();
       const trigger = affixRow('Deadly').querySelector<HTMLButtonElement>('.affix-name-trigger')!;
       expect(trigger.textContent).toBe('Deadly');
       // Not the row's rank tooltip over the details.
@@ -347,6 +348,23 @@ describe('GearDescriptionComponent', () => {
       expect(bubble.querySelector<HTMLAnchorElement>('.affix-details-source')!.href)
         .toBe('https://ddowiki.com/index.php?search=Deadly');
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('tracks and bans from the details, with no heart on the row', () => {
+      const equipped = TestBed.inject(EquippedService);
+      equipped.setImportantAffixes([]);
+      showAffixes([new Affix({ name: 'Strength', type: 'Enhancement', value: 7 })]);
+      expect(affixRow('Strength').querySelector('.fa-heart')).toBeNull();
+
+      affixRow('Strength').querySelector<HTMLButtonElement>('.affix-name-trigger')!.click();
+      fixture.detectChanges();
+      affixRow('Strength').querySelector<HTMLButtonElement>('button[aria-label="Track Strength"]')!.click();
+      expect(equipped.isImportantAffix('Strength')).toBe(true);
+
+      fixture.detectChanges();
+      affixRow('Strength').querySelector<HTMLButtonElement>('button[aria-label="Ban Strength"]')!.click();
+      expect(equipped.isBannedAffix('Strength')).toBe(true);
+      expect(equipped.isImportantAffix('Strength')).toBe(false);
     });
 
     it('opens a compound affix on the parts it counts toward, with no eye beside it', () => {

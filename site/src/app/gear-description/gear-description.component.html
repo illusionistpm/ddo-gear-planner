@@ -43,8 +43,7 @@
       }
     } @else {
       <div class="row">
-        <span class="show-never fas fa-heart heart col-1"></span>
-        <div class="col ps-1 pe-0"><b>ML:</b></div>
+        <div class="col pe-0 row-lead"><b>ML:</b></div>
         <div class="col-8">
           <select class="form-control SmallFont border border-secondary fw-bold" [(ngModel)]="essenceCraftingML" (change)="updateML()" [value]="curItem.ml">
             @for (ml of essenceCrafting.levels; track ml) {
@@ -56,20 +55,10 @@
     }
     <!-- Main Affixes -->
     @for (row of affixRows; track row.affix.name + '|' + row.affix.type + '|' + row.affix.value) {
-      <div class="row table-condensed small hover-helper" [ngClass]="row.className"
+      <div class="row table-condensed small" [ngClass]="row.className"
           [class.highlighted-affix-row]="isHighlightedAffix(row.affix)"
           [title]="row.tooltip">
-        @if (row.important) {
-          <button type="button" [attr.aria-label]="'Stop tracking ' + row.affix.name" [title]="'Stop tracking ' + row.affix.name + ' as a build goal'"
-          class="show-on-hover fas fa-heart heart col-1"
-          (click)="equipped.toggleImportantAffix(row.affix.name)"></button>
-        }
-        @if (!row.important) {
-          <button type="button" [attr.aria-label]="'Track ' + row.affix.name" [title]="'Track ' + row.affix.name + ' as a build goal'"
-          class="show-on-hover far fa-heart heart col-1"
-          (click)="equipped.toggleImportantAffix(row.affix.name)"></button>
-        }
-        <div class="col ps-1"><app-affix-name [name]="row.affix.name" [details]="row.details" [panel]="detailsTip" /></div>
+        <div class="col row-lead"><app-affix-name [name]="row.affix.name" [details]="row.details" [panel]="detailsTip" /></div>
         <!-- The value, with what changed it beside it: an upgrade tier, or a Masterworks curse -->
         @if (row.valueText || row.upgradeNote || row.masterworksNote) {
           <!-- Marks of what changed the value hang just before it, in the gutter, so the value keeps its width. -->
@@ -92,21 +81,8 @@
       }
     <!-- Crafting -->
     @for (row of craftingRows; track row.craft.name) {
-      <div class="row table-striped table-condensed small hover-helper"
+      <div class="row table-striped table-condensed small"
           [class.highlighted-affix-row]="isHighlightedCraftingRow(row)">
-        @if (!row.craft.selected.affixes.length) {
-          <span class="show-never fas fa-heart heart col-1"></span>
-        }
-        @if (row.craft.selected.affixes.length && row.important) {
-          <button type="button" [attr.aria-label]="'Stop tracking ' + row.craft.selected.affixes[0].name" [title]="'Stop tracking ' + row.craft.selected.affixes[0].name + ' as a build goal'"
-          class="show-on-hover fas fa-heart heart col-1"
-          (click)="equipped.toggleImportantAffix(row.craft.selected.affixes[0].name)"></button>
-        }
-        @if (row.craft.selected.affixes.length && !row.important) {
-          <button type="button" [attr.aria-label]="'Track ' + row.craft.selected.affixes[0].name" [title]="'Track ' + row.craft.selected.affixes[0].name + ' as a build goal'"
-          class="show-on-hover far fa-heart heart col-1"
-          (click)="equipped.toggleImportantAffix(row.craft.selected.affixes[0].name)"></button>
-        }
         <app-crafting-slot-control [item]="curItem" [craft]="row.craft" [readonly]="readonly"
           [itemIsEquipped]="equipOnChange" (changed)="updateItem()"></app-crafting-slot-control>
         @if (row.masterworksNote) {
@@ -119,16 +95,8 @@
     }
     <!-- Mythic Boost, Reaper bonus, Curse: laid out, ranked and picked like crafting rows -->
     @for (row of bonusRows; track row.kind) {
-      <div class="row table-striped table-condensed small hover-helper item-bonus-row">
-        @if (!row.selected.affixes.length) {
-          <span class="show-never fas fa-heart heart col-1"></span>
-        } @else {
-          <button type="button" class="show-on-hover fa-heart heart col-1" [class.fas]="row.important" [class.far]="!row.important"
-            [attr.aria-label]="(row.important ? 'Stop tracking ' : 'Track ') + row.selected.affixes[0].name"
-            [title]="(row.important ? 'Stop tracking ' : 'Track ') + row.selected.affixes[0].name + ' as a build goal'"
-            (click)="equipped.toggleImportantAffix(row.selected.affixes[0].name)"></button>
-        }
-        <div class="col ps-1 pe-0" [ngClass]="row.className" [title]="row.tooltip">{{row.label}}</div>
+      <div class="row table-striped table-condensed small item-bonus-row">
+        <div class="col pe-0 row-lead" [ngClass]="row.className" [title]="row.tooltip">{{row.label}}</div>
         @if (row.visibleOptions.length) {
           <div class="col-8 d-flex align-items-center">
             <app-crafting-option-picker class="crafting-option-picker"

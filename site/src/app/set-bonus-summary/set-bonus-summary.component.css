@@ -13,7 +13,7 @@
     column-gap: var(--space-8);
     display: grid;
     font-size: 0.82rem;
-    grid-template-columns: 1.4rem 2.8rem minmax(0, 1fr) auto;
+    grid-template-columns: 2.8rem minmax(0, 1fr) auto;
     padding: var(--space-4) var(--space-8);
 }
 
@@ -33,26 +33,6 @@
 
 .set-bonus-summary-row.disabled-set-tier .set-bonus-summary-threshold {
     font-weight: 400;
-}
-
-.set-bonus-summary-heart {
-    background: transparent;
-    border: 0;
-    color: var(--text-secondary);
-    font-size: 0.8rem;
-    line-height: 1;
-    opacity: 0;
-    padding: 0;
-}
-
-.set-bonus-summary-row:hover .set-bonus-summary-heart,
-.set-bonus-summary-heart.fas,
-.set-bonus-summary-heart:focus {
-    opacity: 1;
-}
-
-.set-bonus-summary-heart.fas {
-    color: var(--danger-color);
 }
 
 .set-bonus-summary-threshold {

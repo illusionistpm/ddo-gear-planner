@@ -28,7 +28,6 @@ interface AffixDisplayRow {
   affix: Affix;
   className: string;
   tooltip: string;
-  important: boolean;
   /** What the affix does and, for a compound, what it counts toward; null leaves the name plain. */
   details: AffixDetails | null;
   valueText: string;
@@ -43,7 +42,6 @@ interface AffixDisplayRow {
 /** A crafting slot's row; its controls are a CraftingSlotControlComponent's. */
 interface CraftingDisplayRow {
   craft: Craftable;
-  important: boolean;
   /** Set when the item's Masterworks curse raises the chosen option's values: what they become. */
   masterworksNote: string;
 }
@@ -59,7 +57,6 @@ interface ItemBonusDisplayRow {
   visibleOptions: CraftableOption[];
   className: string;
   tooltip: string;
-  important: boolean;
   /** What the chosen bonus grants, for its underlined text when read-only; see the picker otherwise. */
   selectedDetails: AffixDetails | null;
 }
@@ -196,8 +193,7 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
         affix,
         className: this.affixUi.getClassForAffix(affix, undefined, candidate),
         tooltip: this.affixUi.getAffixTooltip(affix, undefined, this.curItem?.slot, candidate),
-        important: this.equipped.isImportantAffix(affix.name),
-        details: this.affixUi.getAffixDetails(affix, this.curItem?.ml),
+        details: this.affixUi.withPartRanks(this.affixUi.getAffixDetails(affix, this.curItem?.ml), [affix], undefined, candidate),
         valueText,
         upgradeNote: replaced && by ? this.upgradeNote(replaced, by) : '',
         // A Bool effect has no power to raise; an upgrade's value is the tier's own.
@@ -283,10 +279,8 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
 
     const item = this.curItem;
     const rows = item.crafting.filter(craft => isCraftingSlotAvailable(item, craft)).map(craft => {
-      const selectedAffix = craft.selected?.affixes?.[0];
       return {
         craft,
-        important: selectedAffix ? this.equipped.isImportantAffix(selectedAffix.name) : false,
         masterworksNote: this.masterworksCraftingNote(item, craft)
       };
     });
@@ -315,7 +309,6 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
       }
       const selected = carried ?? this.itemBonuses.none;
       const context: CraftingOptionContext = { item, bonusKind: kind };
-      const selectedAffix = selected.affixes[0];
       rows.push({
         kind,
         label: ITEM_BONUS_KIND_LABELS[kind],
@@ -324,8 +317,8 @@ export class GearDescriptionComponent implements OnInit, OnDestroy, OnChanges {
         visibleOptions,
         className: this.affixUi.getClassForCraftingOption(selected, candidate),
         tooltip: this.affixUi.getCraftingOptionRankTooltip(selected, item.slot, candidate),
-        important: selectedAffix ? this.equipped.isImportantAffix(selectedAffix.name) : false,
-        selectedDetails: this.affixUi.getCraftingOptionDetails(selected, item.ml),
+        selectedDetails: this.affixUi.withPartRanks(this.affixUi.getCraftingOptionDetails(selected, item.ml),
+          selected.affixes ?? [], selected, candidate),
       });
     }
     return rows;

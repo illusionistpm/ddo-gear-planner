@@ -823,6 +823,16 @@ select.form-control {
   color: var(--text-primary);
 }
 
+/* A typeahead's results on a touch screen: no taller than the room between the
+   field and the on-screen keyboard (TypeaheadComponent sets --typeahead-room
+   while the field has focus), scrolling for the rest. Here, not in the
+   component's CSS: the popup isn't part of the component's template. */
+.typeahead-popup-fit {
+  max-height: var(--typeahead-room, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /*
  * Rank colours: the classes AffixUiService.getClassFor* return. Scoped to the views that
  * show them in full (the gear cards, and the crafting slots view's controls) - items-in-set and items-with-bonus-type apply the same class names with

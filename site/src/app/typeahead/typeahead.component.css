@@ -80,3 +80,8 @@ input.form-control {
   overflow: hidden;
   white-space: normal;
 }
+
+/* A little air above the field when it's scrolled up clear of the keyboard (TypeaheadComponent.fitAboveKeyboard). */
+input.form-control {
+  scroll-margin-top: var(--space-8);
+}

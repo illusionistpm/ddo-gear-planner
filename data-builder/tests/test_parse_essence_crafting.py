@@ -462,6 +462,39 @@ def test_entries_as_the_wiki_words_them_since_9_december_2026(listing, expected)
     assert module.expand_essence_crafting_wiki_affix(listing) == expected
 
 
+@pytest.mark.parametrize('listing, expected', [
+    # Any label, spacing or capitals for the kind: it isn't read.
+    ('(Elemental Type) Resistance One of : Fire , Cold , Acid', module.RESISTANCE_AFFIXES),
+    ('(  energy  ) absorption one of: acid, cold, electricity, fire, or sonic', module.ABSORPTION_AFFIXES),
+    ('Insightful (Magic School) Focus One of : Enchantment • Illusion', module.with_insightful_prefix(module.SPELL_FOCUS_AFFIXES)),
+    ('Insightful (Element) Spell Power One of : Combustion , Glaciation', module.INSIGHTFUL_SPELL_POWER_AFFIXES),
+    ('(Save) One of only : Fortitude or Will', ['Fortitude', 'Reflex', 'Will']),
+    # Bonus types and footnote marks around an option.
+    ('(Amp) Amplification One of : (competence) Positive , (profane) Negative , or (enhancement) Repair|',
+     ['Healing Amplification', 'Negative Amplification', 'Repair Amplification']),
+    # Any on-hit damage choice, whatever it is a choice of.
+    ('(Energy) Effect One of : Acid, Cold', []),
+    ('(Outsider) Bane One of : Chaotic Outsider, Evil Outsider', []),
+    # A choice of affixes no family holds: each option with the noun, as it is.
+    ('(Sheltering) Sheltering One of : Physical or Magical', ['Physical Sheltering', 'Magical Sheltering']),
+    ('Insightful (Alacrity) Alacrity One of : Melee or Ranged', ['Insightful Melee Alacrity', 'Insightful Ranged Alacrity']),
+])
+def test_any_choice_written_kind_noun_one_of_is_read_by_its_options(listing, expected):
+    assert module.expand_essence_crafting_wiki_affix(listing) == expected
+
+
+def test_a_choice_of_something_unknown_reaches_the_progression_check_by_name():
+    # It isn't dropped: build_essence_crafting_data fails naming 'Mythic Ward'.
+    assert module.expand_essence_crafting_wiki_affix('(Hazard) Ward One of : Mythic') == ['Mythic Ward']
+
+
+def test_any_kind_in_parentheses_heads_a_group():
+    soup = BeautifulSoup(
+        '<ul><li>( Attribute ) :<ul><li>Strength</li></ul></li>'
+        '<li>Insightful (Skills) : Heal</li></ul>', 'html.parser')
+    assert module.get_essence_crafting_affixes_from_cell(soup) == ['Strength', 'Insightful Heal']
+
+
 def test_group_headings_in_parentheses_head_their_nested_items_and_insightful_applies_to_each():
     soup = BeautifulSoup(
         '<ul><li><i>(<a href="/page/Ability">Ability</a>) <i><b>:</b></i></i><ul><li>Constitution</li></ul></li>'

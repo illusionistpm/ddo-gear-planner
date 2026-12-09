@@ -127,7 +127,8 @@ export class CraftingSlotControlComponent implements OnChanges, OnDestroy {
     this.visibleOptions = this.computeVisibleOptions(craft);
     this.className = this.affixUi.getClassForCraftable(craft, candidate, this.itemIsEquipped);
     this.tooltip = this.affixUi.getChosenOptionRankTooltip(craft.selected, item.slot, candidate, this.itemIsEquipped);
-    this.selectedDetails = this.affixUi.getCraftingOptionDetails(craft.selected, item.ml);
+    this.selectedDetails = this.affixUi.withPartRanks(this.affixUi.getCraftingOptionDetails(craft.selected, item.ml),
+      craft.selected?.affixes ?? [], craft.selected, candidate);
     this.changeDetector.markForCheck();
     done();
   }

@@ -18,18 +18,20 @@ describe('AffixUiService', () => {
       name: 'Paired Riposte',
       description: 'When Missed by an attack: Deals damage to your attacker.',
       wikiName: 'Paired Riposte',
-      sections: [{ label: 'Counts toward', parts: [{ name: 'Armor Class', value: '+2 Insight' }] }],
+      sections: [{ label: 'Counts toward', parts: [{ name: 'Armor Class', value: '+2 Insight', affix: 'Armor Class' }] }],
+      affix: 'Paired Riposte',
     });
   });
 
-  it('gives an ordinary affix its wiki text alone, and no details to an affix without any', () => {
+  it('gives an ordinary affix its wiki text alone, and bare details to an affix without any, to track or ban it', () => {
     const descriptions = new AffixDescriptionService();
     descriptions.use({ Deadly: { '*': '+{v} {type} bonus to weapon damage.' } });
     const service = new AffixUiService({} as any, new AffixService(), {} as any, descriptions);
 
     expect(service.getAffixDetails(new Affix({ name: 'Deadly', type: 'Competence', value: 6 })))
-      .toEqual({ name: 'Deadly', description: '+6 Competence bonus to weapon damage.', wikiName: 'Deadly', sections: [] });
-    expect(service.getAffixDetails(new Affix({ name: 'Strength', type: 'Enhancement', value: 6 }))).toBeNull();
+      .toEqual({ name: 'Deadly', description: '+6 Competence bonus to weapon damage.', wikiName: 'Deadly', sections: [], affix: 'Deadly' });
+    expect(service.getAffixDetails(new Affix({ name: 'Strength', type: 'Enhancement', value: 6 })))
+      .toEqual({ name: 'Strength', description: '', wikiName: '', sections: [], affix: 'Strength' });
   });
 
   it('details what a crafting option grants, and what its one affix does', () => {
@@ -40,12 +42,25 @@ describe('AffixUiService', () => {
     expect(service.getCraftingOptionDetails(new CraftableOption({ name: 'Flamehorn', affixes: [{ name: 'Legendary Ash', type: 'Bool', value: 1 }] })))
       .toEqual({
         name: 'Flamehorn', description: 'Your fire spells leave ash.', wikiName: 'Legendary Ash',
-        sections: [{ label: 'Grants', parts: [{ name: 'Legendary Ash', value: '' }] }],
+        sections: [{ label: 'Grants', parts: [{ name: 'Legendary Ash', value: '', affix: 'Legendary Ash' }] }],
+        affix: 'Legendary Ash',
       });
-    // Its label is its one affix: nothing to add.
+    // Its label is its one affix: nothing to add, but that affix to track or ban.
     expect(service.getCraftingOptionDetails(new CraftableOption({ affixes: [{ name: 'Fire Spell Power', type: 'Equipment', value: 3 }] })))
-      .toBeNull();
+      .toMatchObject({ description: '', wikiName: '', sections: [], affix: 'Fire Spell Power' });
     expect(service.getCraftingOptionDetails(new CraftableOption({ name: 'Empty' }))).toBeNull();
+  });
+
+  it('colors a compound\'s parts by their own ranks', () => {
+    const affixSvc = new AffixService();
+    affixSvc.affixGroups.set('Kinetic Lore', ['Force Lore', 'Physical Lore']);
+    const ranks: Record<string, AffixRank> = { 'Force Lore': AffixRank.Best, 'Physical Lore': AffixRank.Irrelevant };
+    const equipped = { getAffixRanking: (affix: Affix) => ranks[affix.name] ?? AffixRank.Irrelevant };
+    const service = new AffixUiService(equipped as any, affixSvc, {} as any, new AffixDescriptionService());
+    const affix = new Affix({ name: 'Kinetic Lore', type: 'Equipment', value: 22 });
+
+    const parts = service.withPartRanks(service.getAffixDetails(affix), [affix])!.sections[0].parts;
+    expect(parts.map(part => [part.name, part.className])).toEqual([['Force Lore', 'Best'], ['Physical Lore', 'Irrelevant']]);
   });
 
   it('names a whole family of parts at one value as one row', () => {
@@ -96,7 +111,7 @@ describe('AffixUiService', () => {
     const service = new AffixUiService({} as any, affixSvc, {} as any, new AffixDescriptionService());
 
     expect(service.getAffixDetails(new Affix({ name: 'Songblade', type: 'Bool', value: 1 }))?.sections[0].parts)
-      .toEqual([{ name: 'Perform', value: '+2 Enhancement' }]);
+      .toEqual([{ name: 'Perform', value: '+2 Enhancement', affix: 'Perform' }]);
   });
 
   it('describes fixed affix group components with inherited values', () => {
@@ -110,8 +125,8 @@ describe('AffixUiService', () => {
     const service = new AffixUiService({} as any, affixSvc, {} as any, new AffixDescriptionService());
 
     expect(service.getAffixDetails(new Affix({ name: 'Lifesealed', type: 'Enhancement', value: 28 }))?.sections[0].parts).toEqual([
-      { name: 'Negative Energy Absorption', value: '+28 Enhancement' },
-      { name: 'Deathblock', value: '' },
+      { name: 'Negative Energy Absorption', value: '+28 Enhancement', affix: 'Negative Energy Absorption' },
+      { name: 'Deathblock', value: '', affix: 'Deathblock' },
     ]);
   });
 
@@ -122,8 +137,8 @@ describe('AffixUiService', () => {
     const service = new AffixUiService({} as any, affixSvc, {} as any, new AffixDescriptionService());
 
     expect(service.getAffixDetails(new Affix({ name: 'Purifying Flame Lore', type: 'Enhancement', value: 21 }))?.sections[0].parts).toEqual([
-      { name: 'Fire Lore', value: '+21 Enhancement' },
-      { name: 'Radiance Lore', value: '+21 Enhancement' },
+      { name: 'Fire Lore', value: '+21 Enhancement', affix: 'Fire Lore' },
+      { name: 'Radiance Lore', value: '+21 Enhancement', affix: 'Radiance Lore' },
     ]);
   });
 
@@ -133,7 +148,7 @@ describe('AffixUiService', () => {
 
     expect(service.getAffixValueText(filigree)).toBe('3 slots');
     expect(service.getCraftingOptionDetails(new CraftableOption({ name: 'Artifact', affixes: [{ name: 'Max Filigree Slots', type: 'Untyped', value: 3 }] }))?.sections)
-      .toEqual([{ label: 'Grants', parts: [{ name: 'Max Filigree Slots', value: '3 slots' }] }]);
+      .toEqual([{ label: 'Grants', parts: [{ name: 'Max Filigree Slots', value: '3 slots', affix: 'Max Filigree Slots' }] }]);
     expect(service.getAffixValueText(new Affix({ name: 'Dexterity', type: 'Enhancement', value: 14 })))
       .toBe('+14 Enhancement');
     // An on/off effect is just its name.
@@ -147,8 +162,8 @@ describe('AffixUiService', () => {
     const option = new CraftableOption({ name: 'Skill Gem', affixes: [{ name: 'Keen Senses', type: 'Competence', value: 5 }] });
 
     expect(service.getCraftingOptionDetails(option)?.sections[0].parts).toEqual([
-      { name: 'Spot', value: '+5 Competence' },
-      { name: 'Search', value: '+5 Competence' },
+      { name: 'Spot', value: '+5 Competence', affix: 'Spot' },
+      { name: 'Search', value: '+5 Competence', affix: 'Search' },
     ]);
   });
 
@@ -378,7 +393,7 @@ describe('AffixUiService', () => {
     it('detail their set bonus and the pieces it takes', () => {
       expect(makeService({}).getCraftingOptionDetails(setAugment)?.sections).toEqual([{
         label: 'Set bonus at 3 pieces',
-        parts: [{ name: 'Doublestrike', value: '+15 Artifact' }, { name: 'Doubleshot', value: '+15 Artifact' }],
+        parts: [{ name: 'Doublestrike', value: '+15 Artifact', affix: 'Doublestrike' }, { name: 'Doubleshot', value: '+15 Artifact', affix: 'Doubleshot' }],
       }]);
     });
   });

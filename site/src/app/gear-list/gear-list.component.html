@@ -142,23 +142,13 @@
           <div class="set-bonus-affixes">
             @for (tier of setBonus.tiers; track tier.threshold) {
               @for (affix of tier.affixes; track $index) {
-                <div class="row table-condensed small hover-helper set-bonus-affix-row"
+                <div class="row table-condensed small set-bonus-affix-row"
                   [class.disabled-set-tier]="!tier.eligible"
                   [ngClass]="affixUi.getClassForSetAffix(affix, tier.eligible)"
                   [title]="getSetBonusTooltip(tier.eligible, tier.threshold, setBonus.pieces, affix)">
-                  @if (equipped.isImportantAffix(affix.name)) {
-                    <button type="button" class="show-on-hover fas fa-heart heart col-1"
-                    [attr.aria-label]="'Stop tracking ' + affix.name" [title]="'Stop tracking ' + affix.name + ' as a build goal'"
-                    (click)="equipped.toggleImportantAffix(affix.name)"></button>
-                  }
-                  @if (!equipped.isImportantAffix(affix.name)) {
-                    <button type="button" class="show-on-hover far fa-heart heart col-1"
-                    [attr.aria-label]="'Track ' + affix.name" [title]="'Track ' + affix.name + ' as a build goal'"
-                    (click)="equipped.toggleImportantAffix(affix.name)"></button>
-                  }
-                  <div class="col-auto ps-1 pe-0 set-threshold">{{tier.threshold}} pc</div>
+                  <div class="col-auto pe-0 set-threshold row-lead">{{tier.threshold}} pc</div>
                   <div class="col"><app-affix-name [name]="affix.name" [details]="affixUi.detailsFor(affix.name, affix.type, affix.value)" [panel]="setBonusTip" /></div>
-                  <div class="col-4 ps-1 pe-2">{{affix.hasRealType() ? affixUi.getAffixValue(affix) + ' ' + affix.type : ''}}</div>
+                  <div class="col-4 ps-1 pe-2 set-bonus-value">{{affix.hasRealType() ? affixUi.getAffixValue(affix) + ' ' + affix.type : ''}}</div>
                   <app-tap-tooltip-panel #setBonusTip />
                 </div>
               }

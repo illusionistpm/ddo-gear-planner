@@ -10,7 +10,7 @@
 
 <ng-template #detailsContent let-heading="heading">
   @if (details; as details) {
-    <app-affix-details [details]="details" [heading]="heading"
+    <app-affix-details [details]="details" [heading]="heading" [actions]="true"
         (mouseenter)="hover.keepOpen()" (mouseleave)="onPointerLeave()" />
   }
 </ng-template>

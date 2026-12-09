@@ -13,6 +13,15 @@
     padding-right: calc(var(--bs-gutter-x) * .5);
 }
 
+.col.crafting-name-cell {
+    padding-left: var(--space-4);
+}
+
+/* On a gear card, inset as the card's affix names are (app-gear-description's .row-lead). */
+:host-context(app-gear-description) .col.crafting-name-cell {
+    padding-left: calc(var(--space-4) + var(--space-8));
+}
+
 .SmallFont {
     font-size: 0.8125rem;
 }

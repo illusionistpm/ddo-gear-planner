@@ -12,7 +12,7 @@ import { EquippedService } from '../planner/equipped.service';
   selector: 'app-set-bonus-summary',
   templateUrl: './set-bonus-summary.component.html',
   styleUrls: ['./set-bonus-summary.component.css'],
-  // Hearts and ranks follow the tracked affixes and the equipped build, which no input reflects.
+  // Ranks follow the tracked affixes and the equipped build, which no input reflects.
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })

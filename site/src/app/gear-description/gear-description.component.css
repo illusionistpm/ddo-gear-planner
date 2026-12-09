@@ -29,52 +29,6 @@ select.form-control.SmallFont {
     min-width: 0;
 }
 
-.hover-helper .show-on-hover {
-    visibility: hidden;
-}
-
-.hover-helper:hover .show-on-hover,
-.hover-helper:focus-within .show-on-hover {
-    visibility: visible;
-}
-
-/* No hover to reveal on touch - stay dimly visible at rest instead. */
-@media (hover: none) {
-    .hover-helper .show-on-hover {
-        opacity: 0.5;
-        visibility: visible;
-    }
-}
-
-.show-never {
-    visibility: hidden;
-}
-
-/*
- * Fixed narrow width rather than the col-1 fraction, so the affix names sit further left.
- * The name column's own left padding (ps-1) adds space on the icon's right, so the same
- * amount is added on its left to keep the icon centered between the card edge and the name.
- */
-.heart {
-    background: transparent;
-    color: var(--important-heart-color);
-    border: none;
-    flex: 0 0 1.1rem;
-    padding-left: var(--space-4);
-    padding-right: 0;
-    text-align: center;
-    width: 1.1rem;
-}
-
-.heart:hover,
-.heart:focus {
-    background: transparent;
-}
-
-.show-on-hover {
-    visibility: visible;
-}
-
 .row.highlighted-affix-row {
     box-shadow: inset 0.25rem 0 0 var(--primary-color);
     outline: 1px solid var(--highlight-outline-color);
@@ -171,10 +125,22 @@ a {
  */
 .affix-value {
   position: relative;
+  /* The heart's old width (1.1rem), less the extra margin .row-lead puts before the name - so the
+     name keeps the room for its text it had beside the heart, and the value gets the rest. */
+  width: calc(41.66666667% + 1.1rem - var(--space-8));
 }
 
 .affix-value-marks {
   position: absolute;
   right: calc(100% - var(--bs-gutter-x, 1.5rem) * 0.5 + 0.2rem);
   white-space: nowrap;
+}
+
+/*
+ * Where each row's heart sat (1.1rem): some of it is a margin before the name, so names don't
+ * crowd the card's edge, and the rest widens the value column (.affix-value). The value is a
+ * fixed fraction of the row, so without that all of it would go to the names, while values wrapped.
+ */
+.row-lead {
+    padding-left: calc(var(--space-4) + var(--space-8));
 }

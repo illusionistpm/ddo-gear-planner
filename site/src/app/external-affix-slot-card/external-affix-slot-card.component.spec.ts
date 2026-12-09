@@ -191,13 +191,14 @@ describe('ExternalAffixSlotCardComponent', () => {
       expect(rowTitles()).toEqual(['']);
     });
 
-    it('underlines an affix-group entry\'s name, which opens what it counts toward', () => {
+    it('underlines every entry\'s name; an affix group\'s opens what it counts toward', () => {
       equipped.addExternalAffixValue('Combat Mastery', 'Insight', 5, 'Trance');
       equipped.addExternalAffixValue('Strength', 'Insight', 3, 'Spell');
       fixture.detectChanges();
 
       const [group, plain] = Array.from(el().querySelectorAll<HTMLElement>('.external-affix-row'));
-      expect(plain.querySelector('.affix-name-trigger')).toBeNull();
+      // Nothing to say about Strength, but it opens all the same: that's where it's tracked or banned.
+      expect(plain.querySelector('.affix-name-trigger')).not.toBeNull();
       expect(plain.querySelector('.col')!.textContent!.trim()).toBe('Strength (Spell)');
       expect(group.querySelector('.col')!.textContent!.trim()).toBe('Combat Mastery (Trance)');
 
@@ -219,7 +220,7 @@ describe('ExternalAffixSlotCardComponent', () => {
       trigger.click();
       fixture.detectChanges();
       const bubble = row.querySelector<HTMLElement>('.tap-tooltip-bubble')!;
-      expect(bubble.textContent).toMatch(/^\s*Counts toward/);
+      expect(bubble.textContent).toMatch(/^\s*All of Combat Mastery\s*Counts toward/);
       expect(row.querySelector('.col .tap-tooltip-bubble')).toBeNull();
       // The panel host is display: contents, so this makes the bubble a flex item of the row.
       expect(bubble.parentElement!.parentElement).toBe(row);

@@ -1,5 +1,5 @@
 @if (showsNameCell) {
-<div class="col ps-1 pe-0" [ngClass]="className" [title]="tooltip">
+<div class="col pe-0 crafting-name-cell" [ngClass]="className" [title]="tooltip">
   @if (craft.hasCraftingSystemOptions()) {
     <select class="form-control SmallFont border border-secondary" [(ngModel)]="craft.selectedCraftingSystemName" (change)="updateCraftingSystem()"
       [attr.aria-label]="craft.name">

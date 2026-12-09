@@ -61,6 +61,14 @@ describe('CraftableOption', () => {
     expect(option.matchesParamDescription(legacy)).toBe(true);
   });
 
+  it('still matches the old name of the dual prefix the wiki renamed Acid Resistant', () => {
+    const option = new CraftableOption({ name: 'Acid Resistant', affixes: [] });
+
+    expect(option.matchesParamDescription('Acid Resistant')).toBe(true);
+    expect(option.matchesParamDescription('Acid Resistance')).toBe(true);
+    expect(new CraftableOption({ name: 'Frozen', affixes: [] }).matchesParamDescription('Acid Resistance')).toBe(false);
+  });
+
   it('carries the quests it comes from, sharing the data array', () => {
     const quests = ['One Dame Thing After Another'];
     const option = new CraftableOption({ name: 'Crystallized Unicorn Tear', quests });

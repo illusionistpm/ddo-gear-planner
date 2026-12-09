@@ -441,6 +441,44 @@ def test_entries_as_the_wiki_words_them_since_8_december_2026(listing, expected)
     assert module.expand_essence_crafting_wiki_affix(listing) == expected
 
 
+@pytest.mark.parametrize('listing, expected', [
+    ('(Hazard) Ward One Of : Disease Or Poison', ['Poison Ward', 'Disease Ward']),
+    ('Insightful (Hazard) Ward One Of : Disease Or Poison', ['Insightful Poison Ward', 'Insightful Disease Ward']),
+    ('(School) Resistance One Of Only : Enchantment Or Illusion', ['Enchantment Resistance', 'Illusion Resistance']),
+    ('( Saving Throw ) To One Of : Fortitude , Reflex , Or Will (Bonus)', ['Fortitude', 'Reflex', 'Will']),
+    ('(Healing Energy) Amplification One Of : Positive| , Negative , Or Repair|',
+     ['Healing Amplification', 'Negative Amplification', 'Repair Amplification']),
+    ('(Energy) Resistance One of : Fire , Cold , Acid , Electric , Sonic , Light , Negative , or Poison', module.RESISTANCE_AFFIXES),
+    ('Insightful (Energy) Resistance One of : Fire , Cold', module.with_insightful_prefix(module.RESISTANCE_AFFIXES)),
+    ('(Energy) Lore One of : Acid, Fire, Ice, Lightning, Healing, Kinetic, Light, Repair, Sonic, or Void', module.SPELL_LORE_AFFIXES),
+    ('( Spell Power ) One of : Combustion , Corrosion', module.SPELL_POWER_AFFIXES),
+    ('Spell Lore (all NRG)', ['Spell Lore']),
+    ('(Elemental) Effect One Of : Acid, Cold', []),
+    ('(Creature) Bane One Of : Aberration, Animal', []),
+    ('(Physical) Effect One Of : Bludgeon, Piercing, Or Slashing', []),
+    ('(Ability) Damaging One Of : Strength , Dexteriry', []),
+])
+def test_entries_as_the_wiki_words_them_since_9_december_2026(listing, expected):
+    assert module.expand_essence_crafting_wiki_affix(listing) == expected
+
+
+def test_group_headings_in_parentheses_head_their_nested_items_and_insightful_applies_to_each():
+    soup = BeautifulSoup(
+        '<ul><li><i>(<a href="/page/Ability">Ability</a>) <i><b>:</b></i></i><ul><li>Constitution</li></ul></li>'
+        '<li><i>(<a href="/page/Skill">Skill</a>) <i><b>:</b></i></i> Perform</li>'
+        '<li><b>Insightful</b> <i>(<a href="/page/Skill">Skill</a>) <i><b>:</b></i></i>'
+        '<ul><li>Diplomacy</li><li>Heal</li></ul></li></ul>', 'html.parser')
+    assert module.get_essence_crafting_affixes_from_cell(soup) == [
+        'Constitution', 'Perform', 'Insightful Diplomacy', 'Insightful Heal']
+
+
+def test_items_wrapped_in_stray_italics_still_belong_to_their_list():
+    soup = BeautifulSoup(
+        '<ul><li>Spell Lore <i><span>(all NRG)</span><i></i></i></li><i><i>\n<li>Tendon Slice</li></i></i></ul>',
+        'html.parser')
+    assert module.get_essence_crafting_affixes_from_cell(soup) == ['Spell Lore', 'Tendon Slice']
+
+
 def test_dual_prefix_effects_shown_in_a_tooltip_are_read_as_if_in_parentheses():
     soup = BeautifulSoup(
         '<ul><li><span class="popup has_tooltip with-icon basic">Watchful'

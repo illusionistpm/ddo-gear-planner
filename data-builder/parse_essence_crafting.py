@@ -180,6 +180,11 @@ NON_SCALING_AFFIXES = {
 
 WIKI_ONLY_COMBINED_AFFIX_PREFIXES = (
     'Ability Damaging',
+    # The same entries, named by kind since 9 December 2026.
+    '(Ability) Damaging',
+    '(Creature) Bane',
+    '(Elemental) Effect',
+    '(Physical) Effect',
     'Aligned',
     'Alignment damage',
     '(Alignment) Effect',
@@ -439,6 +444,29 @@ def with_insightful_prefix(affixes: list[str]) -> list[str]:
     return [f'Insightful {affix}' for affix in affixes]
 
 
+def normalize_wiki_parentheses(text: str) -> str:
+    """get_text(' ') pads what a link or italic sits in: '( Ability ) :'."""
+    return re.sub(r'\s+\)', ')', re.sub(r'\(\s+', '(', text))
+
+
+def split_insightful(affix: str) -> tuple[bool, str]:
+    return (True, affix.removeprefix('Insightful ')) if affix.startswith('Insightful ') else (False, affix)
+
+
+# 'One of' entries the wiki lists once, under a kind, where it listed each
+# option: the options are the affixes the site already has.
+WIKI_ONE_OF_AFFIXES = [
+    (r'\(Hazard\) Ward', ['Poison Ward', 'Disease Ward']),
+    (r'\(School\) Resistance', ['Enchantment Resistance', 'Illusion Resistance']),
+    (r'\(Saving Throw\)', ['Fortitude', 'Reflex', 'Will']),
+    (r'\(Healing Energy\) Amplification', ['Healing Amplification', 'Negative Amplification', 'Repair Amplification']),
+]
+
+# '(Ability) :' and '(Skill) :' head a nested list of them (the wiki used to
+# write 'Abilities:' and 'Skills:'); 'Insightful' in front applies to each.
+WIKI_GROUP_HEADING = re.compile(r'^(Insightful )?\((?:Abilit(?:y|ies)|Skills?)\)\s*:\s*(.*)$')
+
+
 def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     affix = affix.replace('\xa0', ' ').strip()
     if not affix or affix in ['(none)', 'Abilities:', 'Skills:']:
@@ -449,8 +477,16 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     if affix.startswith('Skills:'):
         affix = affix.removeprefix('Skills:').strip()
         return [] if affix in ['', '(none)'] else expand_essence_crafting_wiki_affix(affix)
+    affix = normalize_wiki_parentheses(affix)
     if any(affix.startswith(prefix) for prefix in WIKI_ONLY_COMBINED_AFFIX_PREFIXES):
         return []
+    # Since 9 December 2026 the wiki names the group heading and the kind of
+    # each 'one of' entry in italics: '(Hazard) Ward', '(School) Resistance',
+    # '(Saving Throw)', '(Healing Energy) Amplification', '(Energy) Resistance'.
+    insightful, kind = split_insightful(affix)
+    for pattern, expanded in WIKI_ONE_OF_AFFIXES:
+        if re.match(pattern, kind):
+            return with_insightful_prefix(expanded) if insightful else list(expanded)
     # Since 6 December 2026 the wiki says 'Elemental Resistance' and
     # 'Elemental Absorption' for what it called 'Resistance' and 'Absorption',
     # and names some entries' bonus type: 'Healing Amplification (competence bonus)'.
@@ -460,8 +496,8 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     # '(Element) Resistance|Absorption|Lore One of : ...'.
     affix = re.sub(r'^(Insightful )?\(School\) Focus\b', r'\1Spell Focus', affix)
     affix = re.sub(r'^(Insightful )?\(Spell Power\)', r'\1Spell Power', affix)
-    affix = re.sub(r'^(Insightful )?\(Element\) Lore\b', r'\1Spell Lore', affix)
-    affix = re.sub(r'^(Insightful )?\(Element\) (Resistance|Absorption)\b', r'\1\2', affix)
+    affix = re.sub(r'^(Insightful )?\((Element|Energy)\) Lore\b', r'\1Spell Lore', affix)
+    affix = re.sub(r'^(Insightful )?\((Element|Energy)\) (Resistance|Absorption)\b', r'\1\3', affix)
     # ('(competence)' without the word 'bonus' since 7 December 2026).
     affix = re.sub(r'\s*\((Competence|Profane|Enhancement|Insight|Quality|Exceptional|Equipment|Sacred|Luck|Artifact)( bonus)?\)$',
                    '', affix, flags=re.IGNORECASE)
@@ -478,7 +514,7 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
         return INSIGHTFUL_SPELL_POWER_AFFIXES
     if affix.startswith('Spell Power'):
         return SPELL_POWER_AFFIXES
-    if affix.startswith('Spell Lore') and ('(universal)' in affix or '(all types)' in affix):
+    if affix.startswith('Spell Lore') and any(all_types in affix.lower() for all_types in ('(universal)', '(all types)', '(all nrg)')):
         return ['Spell Lore']
     if affix.startswith('Insightful Spell Lore') or affix.startswith('Spell Lore'):
         return SPELL_LORE_AFFIXES
@@ -495,14 +531,26 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     return [normalize_essence_crafting_wiki_affix(affix)]
 
 
+def get_list_items(list_element) -> list:
+    """A list's own items. Since 9 December 2026 an unclosed italic in the
+    wiki's markup ('(all NRG)') wraps the items after it in <i> elements,
+    which are not direct children of the list but still belong to it."""
+    return [li for li in list_element.find_all('li') if li.find_parent(['ul', 'ol']) is list_element]
+
+
 def get_essence_crafting_affixes_from_list_item(li) -> list[str]:
     text = get_direct_text_without_nested_lists(li)
     nested_affixes: list[str] = []
     for nested_list in li.find_all(['ul', 'ol'], recursive=False):
-        for nested_li in nested_list.find_all('li', recursive=False):
+        for nested_li in get_list_items(nested_list):
             nested_affixes.extend(get_essence_crafting_affixes_from_list_item(nested_li))
     if text in ['Abilities:', 'Skills:']:
         return nested_affixes
+    heading = WIKI_GROUP_HEADING.match(normalize_wiki_parentheses(text))
+    if heading:
+        if heading.group(1):
+            nested_affixes = with_insightful_prefix(nested_affixes)
+        return expand_essence_crafting_wiki_affix(heading.group(2)) + nested_affixes
     return expand_essence_crafting_wiki_affix(text) + nested_affixes
 
 
@@ -511,7 +559,7 @@ def get_essence_crafting_affixes_from_cell(cell) -> list[str]:
     for affix_list in cell.find_all(['ul', 'ol']):
         if affix_list.find_parent('li') is not None:
             continue
-        for li in affix_list.find_all('li', recursive=False):
+        for li in get_list_items(affix_list):
             affixes.extend(get_essence_crafting_affixes_from_list_item(li))
 
     unique_affixes = []

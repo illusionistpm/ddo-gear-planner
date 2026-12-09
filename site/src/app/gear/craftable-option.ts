@@ -29,6 +29,9 @@ import { getPackKeys } from './pack-filter';
  * elemental resistances that used the saves progression).
  */
 const LEGACY_PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
+    // The wiki renamed the Essence Crafting dual prefix "Acid Resistance" (Acid Resistance +
+    // Resistance) "Acid Resistant"; a named option travels in URLs by its name.
+    'Acid Resistance': 'Acid Resistant',
     'Wizardry6': 'Wizardry150',
     'Wizardry10': 'Wizardry250',
     'Deception1': 'Improved Deception3',

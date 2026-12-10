@@ -142,7 +142,7 @@ These two read `data/*.json` only, with no export needed:
 
 ## Filigree sets in forum builds
 
-`forum-filigree-builds.json` holds 58 builds from forums.ddo.com (Character
+`forum-filigree-builds.json` holds 65 builds from forums.ddo.com (Character
 Builds and Classes, posts since mid-2024) that list their filigrees. For each
 build it records the post's URL and title, a role, the main stat and the
 pieces of each set. DDO Builder exports were parsed by script; the rest were

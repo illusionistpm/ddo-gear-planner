@@ -26,6 +26,10 @@ import { perfAfterFrames, perfStart } from './shared/perf-trace';
 })
 export class AppComponent implements OnInit, OnDestroy {
   title = 'DDO Gear Planner';
+  // The tab title with no build named: what Google shows as the planner's
+  // search result, since it reads the title after the app has run. Keep it
+  // the same as index.html's <title>.
+  readonly defaultTitle = `${this.title}: find the best gear for your build`;
 
   private routerEventsSubscription?: Subscription;
   private buildNameSubscription?: Subscription;
@@ -59,7 +63,7 @@ export class AppComponent implements OnInit, OnDestroy {
     });
 
     this.buildNameSubscription = this.currentBuild.state$.subscribe(state => {
-      this.titleService.setTitle(state.name ? `${state.name} - ${this.title}` : this.title);
+      this.titleService.setTitle(state.name ? `${state.name} - ${this.title}` : this.defaultTitle);
     });
   }
 

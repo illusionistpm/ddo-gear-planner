@@ -14,6 +14,34 @@
     content="Find the best Dungeons &amp; Dragons Online gear for your build: suggestions for every slot, crafting, augments, filigrees and set bonuses, Trove import, short links, shared shopping lists of where it all drops, and export to DDOBuilder.">
   <meta property="og:image" content="https://ddo-gear-planner.com/web-app-manifest-512x512.png">
   <meta name="twitter:card" content="summary">
+  <!-- Every planner route (/start, shared builds, lists, comparisons) is served from this file, and
+       they are all one page as far as search goes: players' builds aren't meant to be search results. -->
+  <link rel="canonical" href="https://ddo-gear-planner.com/">
+  <!-- For search engines: WebSite sets the site name Google shows above the result. -->
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "DDO Gear Planner",
+      "url": "https://ddo-gear-planner.com/"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "DDO Gear Planner",
+      "url": "https://ddo-gear-planner.com/",
+      "description": "Find the best Dungeons & Dragons Online gear for your build: set your goals and get suggestions for every slot, with crafting, augments, filigrees and set bonuses planned in.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "image": "https://ddo-gear-planner.com/web-app-manifest-512x512.png",
+      "screenshot": "https://ddo-gear-planner.com/screenshots/planner.webp"
+    }
+  ]
+  </script>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="/favicon-padded-96x96.png" sizes="96x96">

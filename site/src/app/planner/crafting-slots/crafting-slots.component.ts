@@ -74,7 +74,7 @@ interface LastFill {
  * once (EquippedService.fillEmptyCrafting): the suggestion scorer's own fill
  * of the build. One edit, with the same short Undo. It leaves filigree alone.
  *
- * The cards sit in the Items view's columns, filled one column after another (layoutColumns).
+ * The cards sit in columns about twice a gear card's width, filled one column after another (layoutColumns).
  */
 @Component({
   selector: 'app-crafting-slots',
@@ -144,8 +144,8 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The grid is the Items view's (--gear-card-min), so the two views have the same columns;
-   * how many it has is read back from it, and the cards are split into that many.
+   * The grid's CSS decides how many columns fit (38rem each at least); how many it
+   * has is read back from it, and the cards are split into that many.
    */
   @ViewChild('columnGrid') set columnGrid(ref: ElementRef<HTMLElement> | undefined) {
     this.resizeObserver?.disconnect();

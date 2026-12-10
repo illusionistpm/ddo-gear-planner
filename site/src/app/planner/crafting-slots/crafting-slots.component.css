@@ -90,11 +90,36 @@
     padding: var(--space-4) var(--space-12);
 }
 
+/*
+ * Columns about twice the gear cards' minimum (--gear-card-min, 20.5rem): at
+ * the gear grid's own width, four or five narrow columns of dropdowns read as
+ * crowded. 38rem rather than a full 41rem so a 1920px window, whose panel is
+ * ~1250px, still gets two columns, not one ~1150px wide. Each
+ * track holds a column of cards, filled in order by the component
+ * (layoutColumns), rather than one card per cell: row by row, a short group
+ * beside an 11-slot one left a hole the height of the difference.
+ */
+.crafting-columns {
+    align-items: start;
+    display: grid;
+    gap: var(--space-12) var(--space-8);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 38rem), 1fr));
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 1800px;
+}
+
+.crafting-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-width: 0;
+}
+
 .crafting-group {
     background: var(--surface-color);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    margin-bottom: var(--space-12);
     overflow: hidden;
     scroll-margin-top: var(--space-8);
 }

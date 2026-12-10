@@ -4,7 +4,7 @@ import type { VisibleSetBonus } from '../equipped.service';
 import { isFiligreeHostShown } from '../filigree-loadout';
 import type { FiligreeLoadoutService } from '../filigree-loadout.service';
 
-/** The crafting view's group for the weapon's and artifact's filigree, after every crafting system. */
+/** The crafting view's group for the weapon's and artifact's filigree, before every crafting system. */
 export const FILIGREE_GROUP = 'Filigree';
 
 /** One host's filigree, as the group's sub-heading shows it. */

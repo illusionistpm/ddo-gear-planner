@@ -272,12 +272,12 @@ describe('CraftingSlotsComponent', () => {
       expect(filigreeRows()).toEqual(['Celerity: Dexterity', 'Empty slot']);
     });
 
-    it('comes after the crafting groups', async () => {
+    it('comes before the crafting groups', async () => {
       equipped.set(weapon('Sun Augment Slot'));
       await render();
 
-      expect(text('.crafting-group-name')).toEqual(['Sun Augment Slot', 'Filigree']);
-      expect(chips()).toEqual(['Sun: 1 empty', 'Filigree: 10 empty']);
+      expect(text('.crafting-group-name')).toEqual(['Filigree', 'Sun Augment Slot']);
+      expect(chips()).toEqual(['Filigree: 10 empty', 'Sun: 1 empty']);
     });
 
     it('leaves filigree out below level 20 while none is slotted', async () => {

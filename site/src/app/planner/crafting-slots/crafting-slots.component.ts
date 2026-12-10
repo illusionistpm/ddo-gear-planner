@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChildren
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren
 } from '@angular/core';
 import { combineLatest, merge, Subscription, tap } from 'rxjs';
 
@@ -17,8 +17,22 @@ import { GearCompleteHintService } from '../gear-complete-hint.service';
 import {
   CraftingSlotGroup, CraftingSlotOverview, CraftingSlotRow, CraftingSlotSummary, deriveCraftingSlotOverview, isCraftingSlotEmpty
 } from './crafting-slot-groups';
+import { splitIntoColumns } from './crafting-columns';
 import { canStartCraftingSlotSwap, canSwapCraftingSlots, swapCraftingSlots } from './crafting-slot-swap';
 import { deriveFiligreeOverview, FILIGREE_GROUP, FiligreeOverview } from './filigree-overview';
+
+/** A card in the view: an augment or upgrade group, or (group null) the filigree. */
+interface CraftingCard {
+  name: string;
+  group: CraftingSlotGroup | null;
+}
+
+/** A card's heading, in rows: what a card costs a column before its first slot. */
+const CARD_HEADER_ROWS = 1.5;
+/** Room for the filigree sets' progress above the hosts, which grows as filigree goes in. */
+const FILIGREE_SETS_ROWS = 2;
+/** A slotted filigree, in augment rows: its name over its bonuses, 50-70px to an augment row's ~37. */
+const FILIGREE_SLOT_ROWS = 1.5;
 
 /** How long a swap's Undo stays on offer. */
 const UNDO_SWAP_MS = 10_000;
@@ -52,13 +66,15 @@ interface LastFill {
  * the rows that light up - the same two taps with a mouse, a finger or the
  * keyboard. A short Undo follows, since a stray tap is easy on a phone.
  *
- * The weapon's and artifact's filigree come last, in a group of their own: both hosts' slots
+ * The weapon's and artifact's filigree come first, in a group of their own: both hosts' slots
  * together, under the sets they're building toward, as sets count over both. A set opens its
  * details in the drawer, as its card under the gear does.
  *
  * Auto fill puts the best option for the build goals in every empty crafting slot at
  * once (EquippedService.fillEmptyCrafting): the suggestion scorer's own fill
  * of the build. One edit, with the same short Undo. It leaves filigree alone.
+ *
+ * The cards sit in columns about twice a gear card's width, filled one column after another (layoutColumns).
  */
 @Component({
   selector: 'app-crafting-slots',
@@ -74,8 +90,12 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
   overview: CraftingSlotOverview = { groups: [], summary: [] };
   readonly filigreeGroup = FILIGREE_GROUP;
   filigreeOverview: FiligreeOverview = { hosts: [], sets: [], empty: 0 };
-  /** The augment colours' chips, then Filigree's while a host holds filigree. */
+  /** Filigree's chip while a host holds filigree, then the augment colours', in the cards' order. */
   summaryChips: CraftingSlotSummary[] = [];
+  /** The cards, column by column. */
+  columns: CraftingCard[][] = [];
+  private columnCount = 1;
+  private resizeObserver?: ResizeObserver;
   private visibleSetBonuses: ReadonlyArray<VisibleSetBonus> = [];
   onlyEmpty = false;
   /** The row whose augment is being swapped, by key. */
@@ -117,9 +137,59 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
     this.filigreeOverview = deriveFiligreeOverview(this.filigree, this.gearDb.getMaxLevelFilter(), this.visibleSetBonuses);
     const { hosts, empty } = this.filigreeOverview;
     this.summaryChips = hosts.length
-      ? [...this.overview.summary,
-        { label: FILIGREE_GROUP, groupName: FILIGREE_GROUP, total: hosts.reduce((sum, host) => sum + host.capacity, 0), empty }]
+      ? [{ label: FILIGREE_GROUP, groupName: FILIGREE_GROUP, total: hosts.reduce((sum, host) => sum + host.capacity, 0), empty },
+        ...this.overview.summary]
       : this.overview.summary;
+    this.layoutColumns();
+  }
+
+  /**
+   * The grid's CSS decides how many columns fit (38rem each at least); how many it
+   * has is read back from it, and the cards are split into that many.
+   */
+  @ViewChild('columnGrid') set columnGrid(ref: ElementRef<HTMLElement> | undefined) {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+    if (!ref) {
+      return;
+    }
+    const grid = ref.nativeElement;
+    this.resizeObserver = new ResizeObserver(() => {
+      // Resolved tracks, "455px 455px 455px"; anything else (no layout, as under jsdom) is one column.
+      const tracks = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(track => track.endsWith('px')).length;
+      const count = Math.max(1, tracks);
+      if (count !== this.columnCount) {
+        this.columnCount = count;
+        this.layoutColumns();
+        this.changeDetector.detectChanges();
+      }
+    });
+    this.resizeObserver.observe(grid);
+  }
+
+  /**
+   * Fills the columns in order, Filigree first, each card weighed by the rows it can hold
+   * rather than its height on screen (see splitIntoColumns): filling a slot doesn't change
+   * that, so cards stay in their columns while you work. Filigree counts every slot its hosts
+   * open, filled or not, so its column has room for it from the start and nothing moves as
+   * filigree goes in. A collapsed card keeps its place, for the same reason.
+   */
+  private layoutColumns(): void {
+    const cards: CraftingCard[] = [];
+    const weights: number[] = [];
+    if (this.isFiligreeShown) {
+      cards.push({ name: FILIGREE_GROUP, group: null });
+      const hosts = this.filigreeOverview.hosts.filter(host => !this.onlyEmpty || host.empty);
+      weights.push(CARD_HEADER_ROWS + FILIGREE_SETS_ROWS
+        + hosts.reduce((sum, host) => sum + 1 + FILIGREE_SLOT_ROWS * (this.onlyEmpty ? host.empty : host.capacity), 0));
+    }
+    for (const group of this.overview.groups) {
+      if (this.isShown(group)) {
+        cards.push({ name: group.name, group });
+        weights.push(CARD_HEADER_ROWS + this.visibleRows(group).length);
+      }
+    }
+    this.columns = splitIntoColumns(weights, this.columnCount).map(column => column.map(index => cards[index]));
   }
 
   private rederive(): void {
@@ -135,6 +205,7 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
     this.filigreeSubscription?.unsubscribe();
+    this.resizeObserver?.disconnect();
     clearTimeout(this.undoTimer);
   }
 
@@ -182,6 +253,7 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
 
   setOnlyEmpty(onlyEmpty: boolean): void {
     this.onlyEmpty = onlyEmpty;
+    this.layoutColumns();
     // Only empty slots means no augment to pick up.
     if (onlyEmpty) {
       this.swapSourceKey = null;
@@ -203,6 +275,7 @@ export class CraftingSlotsComponent implements OnInit, OnDestroy {
     this.collapsed.delete(chip.groupName);
     if (this.onlyEmpty && !chip.empty) {
       this.onlyEmpty = false;
+      this.layoutColumns();
     }
     this.changeDetector.detectChanges();
     const section = this.host.nativeElement.querySelector<HTMLElement>('#' + this.groupId(chip.groupName));

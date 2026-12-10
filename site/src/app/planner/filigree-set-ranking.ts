@@ -1,5 +1,6 @@
 import type { Affix } from '../affixes/affix';
 import { isSummedBonusType } from '../affixes/summed-bonus-types';
+import { FILIGREE_ONLY_BONUS_TYPES } from '../gear/filigree';
 import type { FiligreeDbService, FlattenAffixGroups } from '../gear/filigree-db.service';
 import type { GearDbService } from '../gear/gear-db.service';
 import { utilityWeightFactor } from './suggestion-scorer';
@@ -8,7 +9,11 @@ import { utilityWeightFactor } from './suggestion-scorer';
 export interface FiligreeSetNeed {
   /** The most the build can reach of it. */
   best: number;
-  /** As the suggestion scorer's: the affix's best total over its bonus types, over its weight. */
+  /**
+   * What divides a value into worth: what the build still lacks of the affix (its best total over
+   * every bonus type, less what its gear has), over the affix's weight. So +10 to an affix the gear
+   * has nearly maxed counts for more than +10 to one it has plenty of room in.
+   */
   scale: number;
   /**
    * What the build has of it already, for a bonus type that doesn't stack: a filigree's +30
@@ -22,19 +27,42 @@ export interface FiligreeSetNeed {
 /** The need for an affix of a bonus type, or null when the build doesn't track it (or ignores that type). */
 export type FiligreeSetNeedLookup = (affixName: string, bonusType: string) => FiligreeSetNeed | null;
 
+/**
+ * What a piece's own bonuses count for against the set's: many sets share the same pieces (+1
+ * Intelligence, +5 absorption, +2 to a save), so it's the set bonuses that tell sets apart.
+ */
+export const PIECE_BONUS_FACTOR = 0.25;
+
+/**
+ * What a bonus of a type that doesn't stack counts for against one of filigree's own stacking types.
+ * Gear and augments give it just as well (Death Block, an Enhancement bonus), where only filigree adds
+ * Filigree and Filigree Set bonuses on top of the build's gear.
+ */
+export const GEAR_TYPE_FACTOR = 0.25;
+
+/**
+ * The least an affix's shortfall counts as, as a share of its best total, so a bonus to an affix
+ * the gear has all but maxed isn't worth without limit.
+ */
+export const MIN_SHORTFALL_SHARE = 0.25;
+
 type RankingDb = Pick<FiligreeDbService, 'getSetNames' | 'getFiligreesInSet' | 'getAffixes' | 'getAllSetTiers'>;
 
 /**
- * Needs as the suggestion scorer weighs them (trackedNeeds): an affix's best total over all its
- * bonus types, scaled by its weight, so one point of a rare affix counts for more than one of a common one.
+ * Needs weighed as the suggestion scorer weighs them (trackedNeeds), but against what the build
+ * still lacks of each affix rather than its whole best total. The gear's own count toward what it
+ * has; slotted filigree doesn't, so the order holds still while the player slots pieces.
  */
 export function makeFiligreeSetNeedLookup(
-  gearDb: Pick<GearDbService, 'getBestValueForAffix' | 'getBestValueForAffixType' | 'getAffixWeight'>,
+  gearDb: Pick<GearDbService, 'getBestValueForAffix' | 'getBestValueForAffixType' | 'getAffixWeight' | 'affixToBonusTypes'>,
   isTracked: (affixName: string) => boolean,
   isIgnored: (affixName: string, bonusType: string) => boolean,
   currentValue: (affixName: string, bonusType: string) => number
 ): FiligreeSetNeedLookup {
   const cache = new Map<string, FiligreeSetNeed | null>();
+  const fromGear = (affixName: string) => [...gearDb.affixToBonusTypes.get(affixName)?.keys() ?? []]
+    .filter(type => !FILIGREE_ONLY_BONUS_TYPES.has(type))
+    .reduce((total, type) => total + Math.max(0, currentValue(affixName, type)), 0);
   return (affixName, bonusType) => {
     const key = `${affixName}|${bonusType}`;
     if (cache.has(key)) {
@@ -47,7 +75,8 @@ export function makeFiligreeSetNeedLookup(
       const best = gearDb.getBestValueForAffixType(affixName, bonusType);
       if (affixBest > 0 && weight > 0 && best > 0) {
         const summed = isSummedBonusType(bonusType);
-        need = { best, scale: affixBest / weight, current: summed ? 0 : currentValue(affixName, bonusType), summed };
+        const shortfall = Math.max(affixBest - fromGear(affixName), MIN_SHORTFALL_SHARE * affixBest);
+        need = { best, scale: shortfall / weight, current: summed ? 0 : currentValue(affixName, bonusType), summed };
       }
     }
     cache.set(key, need);
@@ -55,14 +84,23 @@ export function makeFiligreeSetNeedLookup(
   };
 }
 
-/** Adds what `affixes` give each need, by "affix|type", once groups are expanded: summed or the best, as the type stacks. */
+/**
+ * Adds what `affixes` give each need, by "affix|type": summed or the best, as the type stacks. An
+ * affix group counts once, toward whichever of its tracked members it is worth most to, not toward
+ * each: Universal Spell Lore isn't three bonuses to a build that tracks three lores.
+ */
 function addTo(totals: Map<string, number>, affixes: Affix[], flatten: FlattenAffixGroups, needFor: FiligreeSetNeedLookup) {
-  for (const affix of flatten(affixes)) {
-    const need = affix.value > 0 ? needFor(affix.name, affix.type) : null;
-    if (need) {
-      const key = `${affix.name}|${affix.type}`;
-      const before = totals.get(key) ?? 0;
-      totals.set(key, need.summed ? before + affix.value : Math.max(before, affix.value));
+  for (const given of affixes) {
+    let target: { key: string; need: FiligreeSetNeed; value: number } | null = null;
+    for (const affix of flatten([given])) {
+      const need = affix.value > 0 ? needFor(affix.name, affix.type) : null;
+      if (need && (!target || affix.value / need.scale > target.value / target.need.scale)) {
+        target = { key: `${affix.name}|${affix.type}`, need, value: affix.value };
+      }
+    }
+    if (target) {
+      const before = totals.get(target.key) ?? 0;
+      totals.set(target.key, target.need.summed ? before + target.value : Math.max(before, target.value));
     }
   }
 }
@@ -74,17 +112,18 @@ function gainOf(totals: Map<string, number>, needFor: FiligreeSetNeedLookup): nu
     const split = key.lastIndexOf('|');
     const need = needFor(key.slice(0, split), key.slice(split + 1))!;
     const reached = need.summed ? need.current + value : Math.max(need.current, value);
-    gain += (Math.min(reached, need.best) - Math.min(need.current, need.best)) / need.scale;
+    const factor = need.summed ? 1 : GEAR_TYPE_FACTOR;
+    gain += factor * (Math.min(reached, need.best) - Math.min(need.current, need.best)) / need.scale;
   }
   return gain;
 }
 
 /**
  * What a set is worth to the build per slot it takes, at its best place to stop: for each tier, the
- * bonuses up to it plus the own bonuses of the best pieces to reach it (distinct, normal copies),
- * over the pieces that takes. So a set whose 2-piece bonus is what helps isn't buried under one
- * that helps a little more with five. On/off text effects count only when the build tracks them,
- * like any other affix.
+ * bonuses up to it plus the own bonuses of the best pieces to reach it (distinct, normal copies,
+ * counting PIECE_BONUS_FACTOR of what they add), over the pieces that takes. So a set whose 2-piece
+ * bonus is what helps isn't buried under one that helps a little more with five. On/off text effects
+ * count only when the build tracks them, like any other affix.
  */
 export function filigreeSetValue(set: string, filigreeDb: RankingDb, flatten: FlattenAffixGroups,
     needFor: FiligreeSetNeedLookup): number {
@@ -104,10 +143,13 @@ export function filigreeSetValue(set: string, filigreeDb: RankingDb, flatten: Fl
     for (const reached of tiers.filter(other => other.threshold <= tier.threshold)) {
       addTo(totals, reached.affixes, flatten, needFor);
     }
+    const setGain = gainOf(totals, needFor);
     for (const piece of pieces.slice(0, tier.threshold)) {
       addTo(totals, filigreeDb.getAffixes({ name: piece.name, rare: false }), flatten, needFor);
     }
-    best = Math.max(best, gainOf(totals, needFor) / tier.threshold);
+    // The pieces count for what they add on top of the set's bonuses.
+    const piecesGain = gainOf(totals, needFor) - setGain;
+    best = Math.max(best, (setGain + PIECE_BONUS_FACTOR * piecesGain) / tier.threshold);
   }
   return best;
 }

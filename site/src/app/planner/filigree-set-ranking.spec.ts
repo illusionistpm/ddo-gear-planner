@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Affix } from '../affixes/affix';
 import { FiligreeDbService } from '../gear/filigree-db.service';
 import {
-  filigreeSetValue, FiligreeSetNeedLookup, makeFiligreeSetNeedLookup, rankFiligreeSets
+  filigreeSetValue, FiligreeSetNeedLookup, GEAR_TYPE_FACTOR, makeFiligreeSetNeedLookup, PIECE_BONUS_FACTOR, rankFiligreeSets
 } from './filigree-set-ranking';
 
 const noGroups = (affixes: Affix[]) => affixes;
@@ -38,9 +38,9 @@ describe('filigree set ranking', () => {
       },
     });
 
-    // 3 pieces: the set's 20 and its best three pieces (6 + 4 + 2), over 3 slots; 2 pieces give
-    // only 6 + 4 over 2. Wizardry and Wisdom aren't tracked.
-    expect(filigreeSetValue('Lunar', db, noGroups, tracking(['Spell Power']))).toBeCloseTo(32 / 3);
+    // 3 pieces: the set's 20 and its best three pieces (6 + 4 + 2, counting for less), over 3 slots;
+    // 2 pieces give only 6 + 4 over 2. Wizardry and Wisdom aren't tracked.
+    expect(filigreeSetValue('Lunar', db, noGroups, tracking(['Spell Power']))).toBeCloseTo((20 + PIECE_BONUS_FACTOR * 12) / 3);
   });
 
   it('fills only as many slots as the tier needs', () => {
@@ -51,7 +51,7 @@ describe('filigree set ranking', () => {
       },
     });
 
-    expect(filigreeSetValue('Pair', db, noGroups, tracking(['Spell Power']))).toBe((10 + 6 + 5) / 2);
+    expect(filigreeSetValue('Pair', db, noGroups, tracking(['Spell Power']))).toBe((10 + PIECE_BONUS_FACTOR * (6 + 5)) / 2);
   });
 
   it('puts a small set that helps ahead of a big one that helps a little more in all', () => {
@@ -61,6 +61,30 @@ describe('filigree set ranking', () => {
     });
 
     expect(rankFiligreeSets(db, noGroups, tracking(['Spell Power']))).toEqual(['Small', 'Big']);
+  });
+
+  it("ranks by the set's own bonuses over its pieces', which many sets share", () => {
+    const db = fakeDb({
+      Pieces: {
+        tiers: { 2: [] },
+        pieces: { 'Pieces: A': [affix('Spell Power', 10)], 'Pieces: B': [affix('Spell Power', 10)] },
+      },
+      Bonus: { tiers: { 2: [affix('Spell Power', 8, 'Filigree Set')] }, pieces: {} },
+    });
+
+    expect(rankFiligreeSets(db, noGroups, tracking(['Spell Power']))).toEqual(['Bonus', 'Pieces']);
+  });
+
+  it('counts an affix group once, toward the tracked member it is worth most to', () => {
+    const db = fakeDb({ Avatar: { tiers: { 2: [affix('Universal Lore', 3, 'Filigree Set')] }, pieces: {} } });
+    const lores = (affixes: Affix[]) => affixes.flatMap(given => given.name === 'Universal Lore'
+      ? [given, ...['Force Lore', 'Physical Lore'].map(name => affix(name, given.value, given.type))]
+      : [given]);
+    const needFor: FiligreeSetNeedLookup = name => name === 'Force Lore' ? { best: 100, scale: 2, current: 0, summed: true }
+      : name === 'Physical Lore' ? { best: 100, scale: 1, current: 0, summed: true } : null;
+
+    // Toward Physical Lore, where a point is worth most, and not toward Force Lore as well.
+    expect(filigreeSetValue('Avatar', db, lores, needFor)).toBe(3 / 2);
   });
 
   it('counts a bonus only up to the most the build can reach of it', () => {
@@ -82,7 +106,8 @@ describe('filigree set ranking', () => {
       ? { best: 30, scale: 1, current, summed: false } : null;
 
     expect(filigreeSetValue('Gifts', db, noGroups, speed(30))).toBe(0);
-    expect(filigreeSetValue('Gifts', db, noGroups, speed(10))).toBe(20 / 2);
+    // And less than a stacking one: gear and augments give it just as well.
+    expect(filigreeSetValue('Gifts', db, noGroups, speed(10))).toBe(PIECE_BONUS_FACTOR * GEAR_TYPE_FACTOR * 20 / 2);
   });
 
   it('puts the sets worth most first, then the rest by name', () => {
@@ -103,7 +128,7 @@ describe('filigree set ranking', () => {
     const order = rankFiligreeSets(db, noGroups, tracking(['Universal Spell Power']));
 
     expect(order.length).toBe(db.getSetNames().length);
-    // Coalesced Magic: +10 and +30 from the set, +6 from a piece, over 5 slots. Lunar Magic: +20 and +6 over 4.
+    // Coalesced Magic: +10 and +30 from the set over 5 slots. Lunar Magic: +20 over 4.
     expect(order[0]).toBe('Coalesced Magic');
     expect(order.indexOf('Coalesced Magic')).toBeLessThan(order.indexOf('Lunar Magic'));
     expect(order.indexOf('Lunar Magic')).toBeLessThan(order.indexOf('Bend Fate'));
@@ -115,22 +140,31 @@ describe('filigree set ranking', () => {
       getBestValueForAffixType: (name: string, type: string) =>
         name !== 'Spell Power' ? 0 : type === 'Filigree Set' ? 80 : type === 'Enhancement' ? 30 : 0,
       getAffixWeight: () => 4 as const,
+      affixToBonusTypes: new Map([['Spell Power', new Map([['Enhancement', 30], ['Filigree', 60], ['Filigree Set', 80]])]]),
     };
+    /** The build has 25 of every type: gear's Enhancement, and slotted filigree's. */
     const current = () => 25;
 
-    it('weighs a tracked affix as the suggestion scorer does, per bonus type', () => {
+    it("weighs a tracked affix against what the build's gear still lacks of it", () => {
       const needFor = makeFiligreeSetNeedLookup(gearDb, () => true, () => false, current);
 
-      expect(needFor('Spell Power', 'Filigree Set')).toEqual({ best: 80, scale: 50, current: 0, summed: true });
+      // 200 at best, less the gear's 25 (not slotted filigree's), over a weight of 4.
+      expect(needFor('Spell Power', 'Filigree Set')).toEqual({ best: 80, scale: 175 / 4, current: 0, summed: true });
       // No source of this type, and an affix no gear gives.
-      expect(needFor('Spell Power', 'Filigree')).toBeNull();
+      expect(needFor('Spell Power', 'Bogus')).toBeNull();
       expect(needFor('Wisdom', 'Filigree Set')).toBeNull();
+    });
+
+    it('treats an affix the gear has all but maxed as lacking a quarter of its best', () => {
+      const needFor = makeFiligreeSetNeedLookup(gearDb, () => true, () => false, () => 190);
+
+      expect(needFor('Spell Power', 'Filigree Set')!.scale).toBe(50 / 4);
     });
 
     it("takes what the build has of a type that doesn't stack, and nothing of one that adds up", () => {
       const needFor = makeFiligreeSetNeedLookup(gearDb, () => true, () => false, current);
 
-      expect(needFor('Spell Power', 'Enhancement')).toEqual({ best: 30, scale: 50, current: 25, summed: false });
+      expect(needFor('Spell Power', 'Enhancement')).toEqual({ best: 30, scale: 175 / 4, current: 25, summed: false });
       expect(needFor('Spell Power', 'Filigree Set')!.current).toBe(0);
     });
 

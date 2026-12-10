@@ -301,13 +301,13 @@ describe('AppComponent', () => {
     expect(params.get('b')).toBe('z1.test');
   });
 
-  it('sets the browser tab title to just the app name when no build is loaded', () => {
+  it('sets the browser tab title to the app name and tagline when no build is loaded', () => {
     const titleService = TestBed.inject(Title);
 
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
 
-    expect(titleService.getTitle()).toBe('DDO Gear Planner');
+    expect(titleService.getTitle()).toBe('DDO Gear Planner: find the best gear for your build');
   });
 
   it('prefixes the tab title with the loaded build\'s name', () => {
@@ -332,7 +332,7 @@ describe('AppComponent', () => {
 
     currentBuild.reset();
 
-    expect(titleService.getTitle()).toBe('DDO Gear Planner');
+    expect(titleService.getTitle()).toBe('DDO Gear Planner: find the best gear for your build');
   });
 
   it('warns on window unload when the build is dirty', () => {

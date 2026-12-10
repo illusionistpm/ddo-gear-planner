@@ -54,8 +54,15 @@
     overflow-wrap: anywhere;
 }
 
+/* Gives a tracked affix: as the planner marks a bonus that helps (the "Best" rank). */
+.filigree-set-piece-tracked {
+    color: var(--rank-best-color);
+    font-weight: 700;
+}
+
 .filigree-set-piece-rare {
     color: var(--text-secondary);
+    font-weight: 400;
 }
 
 .filigree-set-piece-buttons {

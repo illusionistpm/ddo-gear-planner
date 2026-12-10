@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { merge, Subscription } from 'rxjs';
+
+import { AffixService } from '../affixes/affix.service';
+import { EquippedService } from '../planner/equipped.service';
 
 import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { FiligreeDbService } from '../gear/filigree-db.service';
@@ -17,6 +20,8 @@ export interface FiligreeSetPiece {
   rareText: string;
   /** Copies slotted now, weapon and artifact together. */
   slotted: number;
+  /** A normal copy's own bonuses give a tracked affix. */
+  tracked: boolean;
 }
 
 /** One set's bonuses, as shown: a raid filigree's panel has one for each of its two sets. */
@@ -51,6 +56,10 @@ export class FiligreeSetDetailsComponent implements OnInit, OnChanges, OnDestroy
   @Input({ required: true }) setNames!: ReadonlyArray<string>;
   /** A piece to mark, as the one the player came from. */
   @Input() highlightFiligree: string | null = null;
+  /** Only the pieces, with no bonuses or headings: the set list shows the bonuses itself. */
+  @Input() piecesOnly = false;
+  /** Pieces whose own bonuses give a tracked affix first, rather than in the wiki's order. */
+  @Input() trackedFirst = false;
 
   readonly hosts = FILIGREE_HOSTS;
   readonly hostText = FILIGREE_HOST_TEXT;
@@ -62,12 +71,17 @@ export class FiligreeSetDetailsComponent implements OnInit, OnChanges, OnDestroy
   constructor(
     public filigree: FiligreeLoadoutService,
     private filigreeDb: FiligreeDbService,
+    private equipped: EquippedService,
+    private affixSvc: AffixService,
     private analytics: AnalyticsService,
     private changeDetector: ChangeDetectorRef
   ) { }
 
   ngOnInit() {
-    this.subscription = this.filigree.getLoadoutObservable().subscribe(() => this.refresh());
+    this.subscription = merge(
+      this.filigree.getLoadoutObservable(),
+      this.equipped.getImportantAffixesObservable()
+    ).subscribe(() => this.refresh());
   }
 
   ngOnChanges() {
@@ -100,28 +114,35 @@ export class FiligreeSetDetailsComponent implements OnInit, OnChanges, OnDestroy
     for (const entry of this.filigree.getCounted()) {
       slotted.set(entry.choice.name, (slotted.get(entry.choice.name) ?? 0) + 1);
     }
-    const piece = (name: string, label: string): FiligreeSetPiece => ({
-      name,
-      label,
-      affixText: describeFiligreeAffixes(this.filigreeDb.getAffixes({ name, rare: false })),
-      rareText: describeFiligreeAffixes(this.filigreeDb.getRareAffixes(name)),
-      slotted: slotted.get(name) ?? 0,
-    });
+    const piece = (name: string, label: string): FiligreeSetPiece => {
+      const affixes = this.filigreeDb.getAffixes({ name, rare: false });
+      return {
+        name,
+        label,
+        affixText: describeFiligreeAffixes(affixes),
+        rareText: describeFiligreeAffixes(this.filigreeDb.getRareAffixes(name)),
+        slotted: slotted.get(name) ?? 0,
+        tracked: this.affixSvc.flattenAffixGroups(affixes, true).some(affix => this.equipped.isImportantAffix(affix.name)),
+      };
+    };
+    // A stable sort, so the wiki's order holds within each half.
+    const ordered = (pieces: FiligreeSetPiece[]) =>
+      this.trackedFirst ? pieces.sort((a, b) => Number(b.tracked) - Number(a.tracked)) : pieces;
     // A raid filigree is named for its two sets, so it keeps its full name except under a heading
     // that already says both.
     const ownLabel = (name: string) => this.filigreeDb.getSets(name).length > 1 ? name : filigreeShortName(name);
 
     if (this.setNames.length === 1) {
       const names = this.filigreeDb.getFiligreesInSet(this.setNames[0]);
-      this.pieceGroups = [{ title: null, pieces: names.map(name => piece(name, ownLabel(name))) }];
+      this.pieceGroups = [{ title: null, pieces: ordered(names.map(name => piece(name, ownLabel(name)))) }];
     } else {
       const inAll = (name: string) => this.setNames.every(set => this.filigreeDb.getSets(name).includes(set));
       const shared = this.filigreeDb.getFiligreesInSet(this.setNames[0]).filter(inAll);
       this.pieceGroups = [
-        { title: 'Both sets', pieces: shared.map(name => piece(name, filigreeShortName(name))) },
+        { title: 'Both sets', pieces: ordered(shared.map(name => piece(name, filigreeShortName(name)))) },
         ...this.setNames.map(set => ({
           title: set,
-          pieces: this.filigreeDb.getFiligreesInSet(set).filter(name => !inAll(name)).map(name => piece(name, ownLabel(name))),
+          pieces: ordered(this.filigreeDb.getFiligreesInSet(set).filter(name => !inAll(name)).map(name => piece(name, ownLabel(name)))),
         })),
       ].filter(group => group.pieces.length);
     }

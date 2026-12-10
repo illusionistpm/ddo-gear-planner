@@ -172,3 +172,9 @@
         width: 100%;
     }
 }
+
+/* Opens the drawer of every set, best for the build first. */
+.filigree-slots-browse {
+    padding: var(--space-4) var(--space-4) var(--space-4) 1.75rem;
+    font-size: 0.8125rem;
+}

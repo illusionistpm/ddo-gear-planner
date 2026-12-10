@@ -1,17 +1,19 @@
-@if (sections.length > 1 || sections[0]?.tiers?.length) {
-  <h3 class="filigree-set-section-title">Set Bonuses</h3>
-}
-@for (section of sections; track section.name) {
-  @if (sections.length > 1) {
-    <div class="filigree-set-subtitle">{{section.name}}</div>
+@if (!piecesOnly) {
+  @if (sections.length > 1 || sections[0]?.tiers?.length) {
+    <h3 class="filigree-set-section-title">Set Bonuses</h3>
   }
-  @if (section.tiers.length) {
-    <app-set-bonus-summary [tiers]="section.tiers" [setName]="section.name" [pieces]="section.slotted" pieceVerb="slotted">
-    </app-set-bonus-summary>
+  @for (section of sections; track section.name) {
+    @if (sections.length > 1) {
+      <div class="filigree-set-subtitle">{{section.name}}</div>
+    }
+    @if (section.tiers.length) {
+      <app-set-bonus-summary [tiers]="section.tiers" [setName]="section.name" [pieces]="section.slotted" pieceVerb="slotted">
+      </app-set-bonus-summary>
+    }
   }
-}
 
-<h3 class="filigree-set-section-title">Pieces</h3>
+  <h3 class="filigree-set-section-title">Pieces</h3>
+}
 @for (group of pieceGroups; track group.title) {
   @if (group.title) {
     <div class="filigree-set-subtitle">{{group.title}}</div>
@@ -26,7 +28,7 @@
               <span class="filigree-set-piece-slotted">&times;{{piece.slotted}} slotted</span>
             }
           </div>
-          <div class="filigree-set-piece-affixes">
+          <div class="filigree-set-piece-affixes" [class.filigree-set-piece-tracked]="piece.tracked">
             {{piece.affixText}}@if (piece.rareText) {<span class="filigree-set-piece-rare"> (Rare: {{piece.rareText}})</span>}
           </div>
         </div>

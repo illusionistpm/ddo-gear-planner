@@ -213,7 +213,9 @@ export class PanelSwipeDirective implements OnInit, OnDestroy {
         panel.style.transform = `translateX(${offset}px)`;
       } else if (index === target) {
         panel.classList.add('swipe-peer');
-        panel.style.transform = `translateX(calc(${(target - from) * 100}% + ${offset}px))`;
+        // Spell the sign out: "+ -100px" is valid CSS, but jsdom stopped normalizing it to "- 100px".
+        const sign = offset < 0 ? '-' : '+';
+        panel.style.transform = `translateX(calc(${(target - from) * 100}% ${sign} ${Math.abs(offset)}px))`;
       } else {
         panel.classList.remove('swipe-peer');
         panel.style.transform = '';

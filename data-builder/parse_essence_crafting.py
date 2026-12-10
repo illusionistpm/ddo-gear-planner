@@ -281,7 +281,11 @@ DUAL_AFFIX_COMPONENT_NAMES = {
 
 
 def parse_dual_affix(affix: str) -> tuple[str, list[str]] | None:
-    match = DUAL_AFFIX_PATTERN.match(affix.replace('\xa0', ' ').strip())
+    affix = affix.replace('\xa0', ' ').strip()
+    repeated = DUAL_AFFIX_REPEATED_NAME.match(affix)
+    if repeated is not None:
+        affix = f'{repeated.group("name")} ({affix[repeated.end():]}'
+    match = DUAL_AFFIX_PATTERN.match(affix)
     if match is None:
         return None
     return match.group(1), [match.group(2), match.group(3)]
@@ -525,8 +529,50 @@ def expand_wiki_one_of(affix: str) -> list[str] | None:
 WIKI_GROUP_HEADING = re.compile(r'^(Insightful )?\([^()]+\)\s*:\s*(.*)$')
 
 
+# Since December 2026 the wiki lists the per-element dual prefixes as one
+# entry: "(element) Resistant ⇒ Acid (Earth) (Acid Resistance + Resistance),
+# Flame (...), ... or Lightning (...)". Each variant is the option the wiki
+# used to list on its own: "Acid Resistant (Acid Resistance + Resistance)".
+ELEMENT_DUAL_AFFIX = re.compile(r'^\(element\)\s+(?P<suffix>[^()⇒]+?)\s+\(element\)\s+[^()⇒]+?\s*⇒\s*(?P<variants>.+)$', re.IGNORECASE)
+ELEMENT_DUAL_VARIANT = re.compile(r'^(?P<element>[^\s()]+)(?:\s+\([^()+]+\))*\s+\((?P<effects>[^()]+\+[^()]+)\)$')
+# The element word the options were already named with, where the wiki's differs.
+ELEMENT_DUAL_NAMES = {'Lightning': 'Electric'}
+# The options whose names aren't "<element> <suffix>": (suffix, element) -> name.
+ELEMENT_DUAL_OPTION_NAMES = {
+    ('Warded', 'Earth'): 'Earthwarded',
+    ('Warded', 'Fire'): 'Firewarded',
+    ('Warded', 'Ice'): 'Icewarded',
+    ('Warded', 'Air'): 'Airwarded',
+    ('Attuned', 'Windswept'): 'Windswept',
+}
+
+# Since December 2026 the wiki repeats a dual prefix's name inside its
+# parentheses: "Willful (Willful ⇒ Wisdom + Will Save)".
+DUAL_AFFIX_REPEATED_NAME = re.compile(r'^(?P<name>[^()]+?)\s*\(\s*(?P=name)\s*⇒\s*', re.IGNORECASE)
+
+
+def expand_element_dual_affix(affix: str) -> list[str] | None:
+    match = ELEMENT_DUAL_AFFIX.match(affix)
+    if match is None:
+        return None
+    suffix = match.group('suffix').strip().title()
+    options = []
+    for variant in re.split(r'\s*,\s*(?:or\s+)?', match.group('variants').strip(), flags=re.IGNORECASE):
+        parsed = ELEMENT_DUAL_VARIANT.match(variant.strip())
+        if parsed is None:
+            raise ValueError(f'Unreadable element variant {variant!r} of {affix!r}')
+        element = parsed.group('element').title()
+        element = ELEMENT_DUAL_NAMES.get(element, element)
+        name = ELEMENT_DUAL_OPTION_NAMES.get((suffix, element), f'{element} {suffix}')
+        options.append(get_dual_affix_option(f'{name} ({parsed.group("effects")})'))
+    return options
+
+
 def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     affix = affix.replace('\xa0', ' ').strip()
+    element_options = expand_element_dual_affix(affix)
+    if element_options is not None:
+        return element_options
     if not affix or affix in ['(none)', 'Abilities:', 'Skills:']:
         return []
     if affix.startswith('Abilities:') or affix.startswith('Abilities :'):

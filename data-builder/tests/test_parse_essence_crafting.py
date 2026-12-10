@@ -519,3 +519,52 @@ def test_dual_prefix_effects_shown_in_a_tooltip_are_read_as_if_in_parentheses():
         '<span class="popup tooltip fill left below"><a href="/page/Heightened_Awareness">Heightened Awareness</a>'
         ' + <a href="/page/Dodge">Dodge</a></span></span></li></ul>', 'html.parser')
     assert module.get_essence_crafting_affixes_from_cell(soup) == ['Watchful (Heightened Awareness + Dodge)']
+
+
+def element_prefix_cell(heading, variants):
+    return BeautifulSoup(
+        f'<ul><li><span class="popup has_tooltip">(element) {heading}'
+        f'<span class="popup tooltip">(element) {heading} ⇒ {variants}</span></span></li></ul>', 'html.parser')
+
+
+def test_element_prefixes_listed_as_one_entry_keep_the_names_their_options_had():
+    # Since 10 December 2026 the wiki lists each "(element) X" family as one
+    # entry, its variants after a "⇒".
+    assert module.get_essence_crafting_affixes_from_cell(element_prefix_cell(
+        'Resistant',
+        'Acid (Earth) (Acid Resistance + Resistance), Flame (Fire Resistance + Resistance), '
+        'Frost (Cold Resistance + Resistance), or Lightning (Electric Resistance + Resistance)')) == [
+        'Acid Resistant (Acid Resistance + Resistance)',
+        'Flame Resistant (Fire Resistance + Resistance)',
+        'Frost Resistant (Cold Resistance + Resistance)',
+        'Electric Resistant (Electric Resistance + Resistance)']
+    attuned = module.get_essence_crafting_affixes_from_cell(element_prefix_cell(
+        'Attuned',
+        'Earth (Corrosion + Acid Absorption), Flame (Combustion + Fire Absorption), '
+        'Frost (Glaciation + Cold Absorption), or Windswept (Lightning) (Magnetism + Electric Absorption)'))
+    assert attuned[:3] == [
+        'Earth Attuned (Acid Spell Power + Acid Absorption)',
+        'Flame Attuned (Fire Spell Power + Fire Absorption)',
+        'Frost Attuned (Cold Spell Power + Cold Absorption)']
+    assert attuned[3] == 'Windswept (Electric Spell Power + Electricity Absorption)'
+
+
+def test_element_prefix_aliases_in_parentheses_do_not_become_part_of_the_name():
+    warded = module.get_essence_crafting_affixes_from_cell(element_prefix_cell(
+        'Warded',
+        'Earth (Acid Resistance + Acid Absorption), Fire (Flame) (Fire Resistance + Fire Absorption), '
+        'Ice (Frost) (Cold Resistance + Cold Absorption), or Air (Lightning) (Electric Resistance + Electric Absorption)'))
+    assert warded == [
+        'Earthwarded (Acid Resistance + Acid Absorption)',
+        'Firewarded (Fire Resistance + Fire Absorption)',
+        'Icewarded (Cold Resistance + Cold Absorption)',
+        'Airwarded (Electric Resistance + Electricity Absorption)']
+
+
+@pytest.mark.parametrize('listing, expected', [
+    ('Willful (Willful ⇒ Wisdom + Will Save)', 'Willful (Wisdom + Will)'),
+    ("Champion's (Champion'S ⇒ Speed + Combat Mastery)", "Champion's (Speed + Combat Mastery)"),
+    ('Bullying (Bullying ⇒ Strength + Incite)', 'Bullying (Strength + Incite)'),
+])
+def test_dual_prefix_naming_itself_inside_its_parentheses_is_the_same_option(listing, expected):
+    assert module.expand_essence_crafting_wiki_affix(listing) == [expected]

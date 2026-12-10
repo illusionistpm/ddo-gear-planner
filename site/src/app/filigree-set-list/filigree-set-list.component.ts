@@ -83,7 +83,8 @@ export class FiligreeSetListComponent implements OnInit, OnDestroy {
     const flatten = (affixes: Parameters<AffixService['flattenAffixGroups']>[0]) => this.affixSvc.flattenAffixGroups(affixes, true);
     const isTracked = (name: string) => this.equipped.isImportantAffix(name);
     const needFor = makeFiligreeSetNeedLookup(this.gearDb, isTracked,
-      (name, type) => this.equipped.isAffixTypeIgnored(name, type));
+      (name, type) => this.equipped.isAffixTypeIgnored(name, type),
+      (name, type) => this.equipped.getCurrentValueForAffixType(name, type));
     const setPieces = this.filigree.getSetPieces();
     const order = rankFiligreeSets(this.filigreeDb, flatten, needFor);
     this.ranked = this.equipped.getImportantAffixes().size > 0;

@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
+import { Affix } from '../affixes/affix';
 import { AffixUiService } from '../affixes/affix-ui.service';
 import { SetBonusThreshold } from '../gear/gear-db.service';
 import { EquippedService } from '../planner/equipped.service';
 
 /**
  * A set's bonuses, tier by tier, each affix with a heart to track it and its value ranked against
- * the build; tiers not yet reached are dimmed. Used for gear sets (items-in-set) and filigree sets.
+ * the build; tiers not yet reached are dimmed, and a bonus giving a banned affix says so. Used for
+ * gear sets (items-in-set) and filigree sets.
  */
 @Component({
   selector: 'app-set-bonus-summary',
@@ -25,6 +27,11 @@ export class SetBonusSummaryComponent {
   @Input() pieceVerb = 'equipped';
 
   constructor(public equipped: EquippedService, public affixUi: AffixUiService) { }
+
+  /** The banned affixes a bonus gives, by name: a group's members count (Occultation gives Diversion). */
+  bannedIn(affix: Affix): string[] {
+    return this.equipped.bannedAffixesIn([affix]);
+  }
 
   tierTooltip(tier: SetBonusThreshold): string {
     return tier.eligible

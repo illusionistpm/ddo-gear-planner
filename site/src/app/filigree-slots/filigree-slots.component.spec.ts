@@ -185,6 +185,39 @@ describe('FiligreeSlotsComponent', () => {
     expect(document.querySelector('.filigree-picker')).toBeNull();
   });
 
+  it('holds back filigree with a banned affix behind a button that says why, and still slots it from there', async () => {
+    equipped.set(weapon());
+    equipped.banAffix('Reflex Save');
+    const element = render('weapon');
+    expand(element);
+    const picker = await openPicker(element);
+    const search = picker.querySelector<HTMLInputElement>('.filigree-picker-search')!;
+    search.value = 'celerity';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const entryNames = (root: Element) => Array.from(root.querySelectorAll('.filigree-picker-entry-name'), name => name.textContent!.trim());
+
+    const celerity = Array.from(picker.querySelectorAll('.filigree-picker-group'))
+      .find(group => group.getAttribute('aria-label') === 'Celerity')!;
+    expect(entryNames(celerity)).toContain('Dexterity');
+    expect(entryNames(celerity)).not.toContain('Reflex');
+    expect(picker.querySelector('.filigree-picker-banned')).toBeNull();
+
+    const show = picker.querySelector<HTMLButtonElement>('.filigree-picker-show-banned')!;
+    expect(show.textContent!.trim()).toBe('Show 1 filigree hidden by your bans');
+    show.click();
+    fixture.detectChanges();
+
+    const banned = picker.querySelector('.filigree-picker-banned')!;
+    expect(entryNames(banned)).toEqual(['Celerity: Reflex']);
+    expect(banned.querySelector('.banned-badge')!.textContent!.trim()).toBe('Banned: Reflex Save');
+
+    banned.querySelector<HTMLButtonElement>('.filigree-picker-entry')!.click();
+    fixture.detectChanges();
+
+    expect(filigree.getLoadout().weapon).toEqual([{ name: 'Celerity: Reflex', rare: false }]);
+  });
+
   it('offers, in the empty slot, to say the item has no more slots unlocked, and opens them again', async () => {
     equipped.set(weapon());
     filigree.set('weapon', 0, { name: 'Celerity: Reflex', rare: false });

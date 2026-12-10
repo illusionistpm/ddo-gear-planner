@@ -139,6 +139,30 @@ describe('ItemsWithBonusTypeComponent', () => {
       expect(element.querySelector('.filigree-matches')).not.toBeNull();
     });
 
+    it('marks a filigree or set giving a banned affix, and lists the sets that do last', () => {
+      component.equipped.banAffix('Assassinate');
+      let element = show('Melee Power', 'Filigree Set');
+      const setRows = () => Array.from(element.querySelectorAll<HTMLElement>('.filigree-set-match-row'), row => [
+        row.querySelector('.item-preview-link')!.textContent!.trim(), row.querySelector('.banned-badge')?.textContent!.trim() ?? '',
+      ]);
+
+      expect(setRows().slice(-2).sort()).toEqual([['The Long Shadow', 'Banned: Assassinate'], ['Treachery', 'Banned: Assassinate']]);
+      expect(setRows().slice(0, -2).every(([, badge]) => badge === '')).toBe(true);
+
+      component.equipped.banAffix('Move Silently');
+      element = show('Hide', 'Filigree');
+      const badges = Array.from(element.querySelectorAll('.filigree-match-row'), row => row.querySelector('.banned-badge')?.textContent!.trim());
+      expect(badges).toEqual(['Banned: Move Silently', 'Banned: Move Silently', 'Banned: Move Silently']);
+    });
+
+    it("marks nothing in a list about a banned affix, which the player asked to see", () => {
+      component.equipped.banAffix('Assassinate');
+      const element = show('Assassinate', 'Filigree Set');
+
+      expect(element.querySelectorAll('.filigree-set-match-row').length).toBeGreaterThan(0);
+      expect(element.querySelector('.filigree-matches .banned-badge')).toBeNull();
+    });
+
     it('lists the filigree sets giving a Filigree Set bonus', () => {
       show('Strength', 'Filigree Set');
 

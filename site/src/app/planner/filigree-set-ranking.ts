@@ -48,6 +48,36 @@ export const MIN_SHORTFALL_SHARE = 0.25;
 
 type RankingDb = Pick<FiligreeDbService, 'getSetNames' | 'getFiligreesInSet' | 'getAffixes' | 'getAllSetTiers'>;
 
+/** The banned affixes among some affixes, by name ([] for none): EquippedService.bannedAffixesIn. */
+export type BannedAffixesIn = (affixes: ReadonlyArray<Affix>) => string[];
+
+/** What a set gives that the player has banned, by affix name. */
+export interface FiligreeSetBans {
+  /** Banned affixes its set bonuses give, at any tier. */
+  bonuses: string[];
+  /** Each piece whose normal copy gives a banned affix, with those affixes. */
+  pieces: Map<string, string[]>;
+  /**
+   * Whether the set is held back, as the item suggestions hold back an item with a banned affix:
+   * its bonuses give one, or every piece does, so it can't be worn without one.
+   */
+  heldBack: boolean;
+}
+
+/** What `set` gives that's banned: its bonuses and, apart, each piece's own. */
+export function filigreeSetBans(set: string, filigreeDb: RankingDb, bannedIn: BannedAffixesIn): FiligreeSetBans {
+  const bonuses = bannedIn(filigreeDb.getAllSetTiers(set).flatMap(tier => tier.affixes));
+  const pieces = new Map<string, string[]>();
+  const names = filigreeDb.getFiligreesInSet(set);
+  for (const name of names) {
+    const banned = bannedIn(filigreeDb.getAffixes({ name, rare: false }));
+    if (banned.length) {
+      pieces.set(name, banned);
+    }
+  }
+  return { bonuses, pieces, heldBack: bonuses.length > 0 || (names.length > 0 && pieces.size === names.length) };
+}
+
 /**
  * Needs weighed as the suggestion scorer weighs them (trackedNeeds), but against what the build
  * still lacks of each affix rather than its whole best total. The gear's own count toward what it
@@ -120,15 +150,19 @@ function gainOf(totals: Map<string, number>, needFor: FiligreeSetNeedLookup): nu
  * counting PIECE_BONUS_FACTOR of what they add), over the pieces that takes. So a set whose 2-piece
  * bonus is what helps isn't buried under one that helps a little more with five. On/off text effects
  * count only when the build tracks them, like any other affix.
+ *
+ * A piece with a banned affix isn't one of them, as the suggestion scorer never fills a crafting slot
+ * with a banned option: the set is weighed as worn without it.
  */
 export function filigreeSetValue(set: string, filigreeDb: RankingDb, flatten: FlattenAffixGroups,
-    needFor: FiligreeSetNeedLookup): number {
+    needFor: FiligreeSetNeedLookup, bannedIn?: BannedAffixesIn): number {
   const ownGain = (name: string) => {
     const own = new Map<string, number>();
     addTo(own, filigreeDb.getAffixes({ name, rare: false }), flatten, needFor);
     return gainOf(own, needFor);
   };
   const pieces = filigreeDb.getFiligreesInSet(set)
+    .filter(name => !bannedIn?.(filigreeDb.getAffixes({ name, rare: false })).length)
     .map(name => ({ name, gain: ownGain(name) }))
     .sort((a, b) => b.gain - a.gain);
 
@@ -150,8 +184,12 @@ export function filigreeSetValue(set: string, filigreeDb: RankingDb, flatten: Fl
   return best;
 }
 
-/** Every filigree set, most worth to the build first; ties (all of them, with nothing tracked) by name. */
-export function rankFiligreeSets(filigreeDb: RankingDb, flatten: FlattenAffixGroups, needFor: FiligreeSetNeedLookup): string[] {
-  const worth = new Map(filigreeDb.getSetNames().map(set => [set, filigreeSetValue(set, filigreeDb, flatten, needFor)]));
+/**
+ * Every filigree set, most worth to the build first; ties (all of them, with nothing tracked) by name.
+ * Holding back the sets with banned bonuses is the caller's: filigreeSetBans.
+ */
+export function rankFiligreeSets(filigreeDb: RankingDb, flatten: FlattenAffixGroups, needFor: FiligreeSetNeedLookup,
+    bannedIn?: BannedAffixesIn): string[] {
+  const worth = new Map(filigreeDb.getSetNames().map(set => [set, filigreeSetValue(set, filigreeDb, flatten, needFor, bannedIn)]));
   return [...worth.keys()].sort((a, b) => worth.get(b)! - worth.get(a)! || a.localeCompare(b));
 }

@@ -258,6 +258,9 @@
               <div class="filigree-match-name">
                 <button type="button" class="item-preview-link" data-drawer-nav [title]="'Show the ' + match.sets.join(' and ') + ' set'"
                   (click)="showFiligreeSetOf(match.name)">{{match.name}}</button>
+                @for (name of bannedAffixesOfFiligree(match.name); track name) {
+                  <span class="banned-badge" [title]="name + ' is banned'">Banned: {{name}}</span>
+                }
               </div>
               <div class="text-end" [title]="match.rareValue !== match.value ? 'Rare copy: ' + match.rareValue : ''">
                 {{match.value || '-'}}@if (match.rareValue !== match.value) {<span class="filigree-rare-value"> ({{match.rareValue}})</span>}
@@ -284,6 +287,9 @@
             <div class="col-2">{{match.threshold}}+</div>
             <div class="col-8">
               <button type="button" class="item-preview-link" data-drawer-nav (click)="showFiligreeSet($index)">{{match.set}}</button>
+              @for (name of bannedAffixesOfFiligreeSet(match.set); track name) {
+                <span class="banned-badge" [title]="'Its bonuses give ' + name + ', which is banned'">Banned: {{name}}</span>
+              }
             </div>
             <div class="col-2 text-end">{{match.value}}</div>
           </div>

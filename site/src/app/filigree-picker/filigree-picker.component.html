@@ -33,21 +33,14 @@
     }
     @for (group of groups; track group.key) {
       <div class="filigree-picker-group" role="group" [attr.aria-label]="group.title">
-        <div class="filigree-picker-group-title">{{group.title}}</div>
+        <div class="filigree-picker-group-title">
+          {{group.title}}
+          @for (name of group.banned; track name) {
+            <span class="banned-badge" [title]="'The set\'s bonuses give ' + name + ', which is banned'">Banned: {{name}}</span>
+          }
+        </div>
         @for (entry of group.entries; track entry.name) {
-          <button type="button" role="option" class="filigree-picker-entry"
-              [class.selected]="entry.name === current?.name"
-              [attr.aria-selected]="entry.name === current?.name"
-              (click)="choose(entry)">
-            <span class="filigree-picker-entry-name" [ngClass]="entry.className">{{entry.label}}</span>
-            <span class="filigree-picker-entry-affixes" [class.filigree-struck]="entry.duplicate">{{entry.affixText}}</span>
-            @if (entry.rareText) {
-              <span class="filigree-picker-entry-rare" [class.filigree-struck]="entry.duplicate">Rare: {{entry.rareText}}</span>
-            }
-            @if (entry.duplicate) {
-              <span class="filigree-picker-entry-note">Already slotted here: set piece only</span>
-            }
-          </button>
+          <ng-container *ngTemplateOutlet="entryRow; context: { $implicit: entry }"></ng-container>
         }
       </div>
     } @empty {
@@ -56,10 +49,49 @@
           <button type="button" class="btn btn-link btn-sm" (click)="onHideIrrelevant(false)">
             {{hiddenCount}} hidden {{hiddenCount === 1 ? 'match' : 'matches'}} - show them
           </button>
-        } @else {
+        } @else if (!banned.length) {
           No matching filigree
+        }
+      </div>
+    }
+    @if (banned.length && !showBanned) {
+      <div class="filigree-picker-none">
+        <button type="button" class="btn btn-link btn-sm filigree-picker-show-banned" (click)="showBanned = true">
+          Show {{banned.length}} {{banned.length === 1 ? 'filigree' : 'filigrees'}} hidden by your bans
+        </button>
+      </div>
+    }
+    @if (banned.length && showBanned) {
+      <div class="filigree-picker-group filigree-picker-banned" role="group" aria-label="Hidden by your bans">
+        <div class="filigree-picker-group-title">Hidden by your bans</div>
+        <div class="filigree-picker-banned-note">Filigree with an affix you banned. Unban it under Build goals to see it with the rest.</div>
+        @for (entry of banned; track entry.name) {
+          <ng-container *ngTemplateOutlet="entryRow; context: { $implicit: entry }"></ng-container>
         }
       </div>
     }
   </div>
 </div>
+
+<ng-template #entryRow let-entry>
+  <button type="button" role="option" class="filigree-picker-entry"
+      [class.selected]="entry.name === current?.name"
+      [attr.aria-selected]="entry.name === current?.name"
+      (click)="choose(entry)">
+    <span class="filigree-picker-entry-name" [ngClass]="entry.className">{{entry.label}}</span>
+    <span class="filigree-picker-entry-affixes" [class.filigree-struck]="entry.duplicate">{{entry.affixText}}</span>
+    @if (entry.rareText) {
+      <span class="filigree-picker-entry-rare" [class.filigree-struck]="entry.duplicate">Rare: {{entry.rareText}}</span>
+    }
+    @if (entry.banned.length) {
+      <span class="filigree-picker-entry-banned">
+        @for (name of entry.banned; track name) {
+          <span class="banned-badge" [title]="name + ' is banned'">Banned: {{name}}</span>
+        }
+      </span>
+    }
+    @if (entry.duplicate) {
+      <span class="filigree-picker-entry-note">Already slotted here: set piece only</span>
+    }
+  </button>
+</ng-template>

@@ -116,4 +116,82 @@ describe('FiligreeSetListComponent', () => {
     expect(titles(element)).toEqual([]);
     expect(element.querySelector('.filigree-set-list-none')).toBeTruthy();
   });
+
+  describe('with bans', () => {
+    const showBanned = (element: HTMLElement) => element.querySelector<HTMLButtonElement>('.filigree-set-list-show-banned');
+    const banned = (element: HTMLElement) => element.querySelector<HTMLElement>('.filigree-set-list-banned');
+
+    it('holds back a set whose bonuses give a banned affix, as the suggestions hold back items, behind a button', () => {
+      equipped.banAffix('Assassinate');
+      const element = render();
+
+      // The three sets with an Assassinate bonus.
+      expect(titles(element).filter(name => ['Shadowstrike', 'The Long Shadow', 'Treachery'].includes(name))).toEqual([]);
+      expect(banned(element)).toBeNull();
+      expect(showBanned(element)!.textContent!.trim()).toBe('Show 3 sets hidden by your bans');
+
+      showBanned(element)!.click();
+      fixture.detectChanges();
+
+      const section = banned(element)!;
+      expect(section.querySelector('.filigree-set-list-banned-note')!.textContent).toContain('Unban it under Build goals');
+      const treachery = card(section, 'Treachery');
+      expect(treachery.querySelector('.filigree-set-card-title .banned-badge')!.textContent!.trim()).toBe('Banned: Assassinate');
+      // The bonus itself is marked too.
+      const rows = Array.from(treachery.querySelectorAll('.set-bonus-summary-row'));
+      expect(rows.map(row => row.querySelector('.banned-badge')?.textContent!.trim() ?? ''))
+        .toEqual(['', '', '', 'Banned: Assassinate']);
+    });
+
+    it('marks a set with a banned piece, in its fold, and lists that piece last; the set stays in the list', () => {
+      equipped.banAffix('Diversion');
+      const element = render();
+      const treachery = card(element, 'Treachery');
+
+      expect(titles(element)).toContain('Treachery');
+      expect(showBanned(element)).toBeNull();
+      expect(treachery.querySelector('.filigree-set-card-title .banned-badge')).toBeNull();
+      expect(fold(treachery).querySelector('.banned-badge')!.textContent!.trim()).toBe('Banned: Diversion');
+
+      fold(treachery).click();
+      fixture.detectChanges();
+
+      const pieces = Array.from(treachery.querySelectorAll<HTMLElement>('.filigree-set-piece'));
+      const last = pieces[pieces.length - 1];
+      expect(last.querySelector('.filigree-set-piece-name')!.firstChild!.textContent!.trim()).toBe('Threat Reduction');
+      expect(last.querySelector('.banned-badge')!.textContent!.trim()).toBe('Banned: Diversion');
+      expect(pieces.filter(piece => piece.querySelector('.banned-badge')).length).toBe(1);
+    });
+
+    it("doesn't name a banned piece's tracked affix in the fold's header", () => {
+      equipped.addImportantAffix('Diversion');
+      expect(Array.from(fold(card(render(), 'Treachery')).querySelectorAll('.filigree-set-card-tracked'), chip => chip.textContent!.trim()))
+        .toEqual(['Diversion']);
+
+      equipped.banAffix('Diversion');
+      fixture.detectChanges();
+
+      expect(fold(card(fixture.nativeElement, 'Treachery')).querySelector('.filigree-set-card-tracked')).toBeNull();
+    });
+
+    it('searches the held-back sets too, and says nothing matches only when none does', () => {
+      equipped.banAffix('Assassinate');
+      const element = render();
+      const search = element.querySelector<HTMLInputElement>('.filigree-set-list-search')!;
+      const type = (text: string) => {
+        search.value = text;
+        search.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+      };
+
+      // Treachery is held back; Twilight's Cloak shares a raid piece with it.
+      type('treachery');
+      expect(titles(element)).toEqual(["Twilight's Cloak"]);
+      expect(showBanned(element)!.textContent!.trim()).toBe('Show 1 set hidden by your bans');
+
+      type('nothing like this');
+      expect(showBanned(element)).toBeNull();
+      expect(element.querySelector('.filigree-set-list-none')).toBeTruthy();
+    });
+  });
 });

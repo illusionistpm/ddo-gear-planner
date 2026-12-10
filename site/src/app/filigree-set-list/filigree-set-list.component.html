@@ -13,33 +13,62 @@
 </div>
 <div class="modal-body">
   @for (set of visibleSets; track set.name) {
-    <section class="filigree-set-card" [attr.aria-label]="set.name">
-      <h2 class="filigree-set-card-title">
-        {{set.name}}
-        @if (set.slotted) {
-          <span class="filigree-set-card-slotted">{{set.slotted}} slotted</span>
-        }
-      </h2>
-      @if (set.tiers.length) {
-        <app-set-bonus-summary [tiers]="set.tiers" [setName]="set.name" [pieces]="set.slotted" pieceVerb="slotted">
-        </app-set-bonus-summary>
-      }
-      <button type="button" class="filigree-set-card-fold" [attr.aria-expanded]="expanded.has(set.name)"
-          (click)="toggle(set.name)">
-        <span class="filigree-set-card-chevron" [class.expanded]="expanded.has(set.name)" aria-hidden="true">&#8250;</span>
-        <span class="filigree-set-card-count">Filigrees ({{set.pieceCount}})</span>
-        @for (affix of set.trackedAffixes; track affix) {
-          <span class="filigree-set-card-tracked">{{affix}}</span>
-        }
-      </button>
-      @if (expanded.has(set.name)) {
-        <div class="filigree-set-card-pieces">
-          <app-filigree-set-details [setNames]="[set.name]" [piecesOnly]="true" [trackedFirst]="true">
-          </app-filigree-set-details>
-        </div>
+    <ng-container *ngTemplateOutlet="setCard; context: { $implicit: set }"></ng-container>
+  } @empty {
+    @if (!visibleHeldBack.length) {
+      <p class="filigree-set-list-none">No filigree set matches "{{search}}".</p>
+    }
+  }
+
+  @if (visibleHeldBack.length && !showHeldBack) {
+    <button type="button" class="filigree-set-list-show-banned" (click)="showHeldBack = true">
+      Show {{visibleHeldBack.length}} {{visibleHeldBack.length === 1 ? 'set' : 'sets'}} hidden by your bans
+    </button>
+  }
+  @if (visibleHeldBack.length && showHeldBack) {
+    <section class="filigree-set-list-banned" aria-label="Hidden by your bans">
+      <h2 class="filigree-set-list-banned-title">Hidden by your bans</h2>
+      <p class="filigree-set-list-banned-note">
+        Sets whose bonuses give an affix you banned are left out. Unban it under Build goals to see them ranked again.
+      </p>
+      @for (set of visibleHeldBack; track set.name) {
+        <ng-container *ngTemplateOutlet="setCard; context: { $implicit: set }"></ng-container>
       }
     </section>
-  } @empty {
-    <p class="filigree-set-list-none">No filigree set matches "{{search}}".</p>
   }
 </div>
+
+<ng-template #setCard let-set>
+  <section class="filigree-set-card" [attr.aria-label]="set.name">
+    <h2 class="filigree-set-card-title">
+      {{set.name}}
+      @if (set.slotted) {
+        <span class="filigree-set-card-slotted">{{set.slotted}} slotted</span>
+      }
+      @for (affix of set.bannedBonuses; track affix) {
+        <span class="banned-badge" [title]="'Not ranked: its bonuses give ' + affix + ', which is banned'">Banned: {{affix}}</span>
+      }
+    </h2>
+    @if (set.tiers.length) {
+      <app-set-bonus-summary [tiers]="set.tiers" [setName]="set.name" [pieces]="set.slotted" pieceVerb="slotted">
+      </app-set-bonus-summary>
+    }
+    <button type="button" class="filigree-set-card-fold" [attr.aria-expanded]="expanded.has(set.name)"
+        (click)="toggle(set.name)">
+      <span class="filigree-set-card-chevron" [class.expanded]="expanded.has(set.name)" aria-hidden="true">&#8250;</span>
+      <span class="filigree-set-card-count">Filigrees ({{set.pieceCount}})</span>
+      @for (affix of set.trackedAffixes; track affix) {
+        <span class="filigree-set-card-tracked">{{affix}}</span>
+      }
+      @for (affix of set.bannedPieces; track affix) {
+        <span class="banned-badge filigree-set-card-banned" [title]="'A piece gives ' + affix + ', which is banned: it isn\'t counted toward the set'">Banned: {{affix}}</span>
+      }
+    </button>
+    @if (expanded.has(set.name)) {
+      <div class="filigree-set-card-pieces">
+        <app-filigree-set-details [setNames]="[set.name]" [piecesOnly]="true" [trackedFirst]="true">
+        </app-filigree-set-details>
+      </div>
+    }
+  </section>
+</ng-template>

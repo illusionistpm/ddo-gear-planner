@@ -1833,7 +1833,7 @@ code {
   border-bottom-color: var(--secondary-fill-color);
 }
 
-/* On an item in a drawer's hidden list (suggestions, items with a bonus): which ban holds it back. */
+/* Which ban holds something back or marks it: an item in a drawer's hidden list, a filigree, a set or one of its bonuses. */
 .banned-badge {
   background: var(--chip-banned-bg);
   border: 1px solid var(--chip-banned-border-color);

@@ -3,7 +3,7 @@
     @for (affix of tier.affixes; track $index) {
       <div class="set-bonus-summary-row" [class.disabled-set-tier]="!tier.eligible" [title]="tierTooltip(tier)">
         <span class="set-bonus-summary-threshold">{{tier.threshold}} pc</span>
-        <span class="set-bonus-summary-name"><app-affix-name [name]="affix.name" [details]="affixUi.detailsFor(affix.name, affix.type, affix.value)" /></span>
+        <span class="set-bonus-summary-name"><app-affix-name [name]="affix.name" [details]="affixUi.detailsFor(affix.name, affix.type, affix.value)" />@for (name of bannedIn(affix); track name) {<span class="banned-badge" [title]="name + ' is banned'">Banned: {{name}}</span>}</span>
         <span class="set-bonus-summary-value" [ngClass]="affixUi.getClassForSetAffix(affix, tier.eligible)">{{affixUi.getAffixValueText(affix)}}</span>
       </div>
     }

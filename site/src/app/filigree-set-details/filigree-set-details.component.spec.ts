@@ -68,6 +68,17 @@ describe('FiligreeSetDetailsComponent', () => {
     expect(groups.flat().filter(label => label.includes('/'))).toEqual([]);
   });
 
+  it('marks a piece and a bonus that give a banned affix', () => {
+    equipped.banAffix('Diversion');
+    equipped.banAffix('Assassinate');
+    const element = render('Treachery');
+
+    expect(pieceRow(element, 'Threat Reduction').querySelector('.banned-badge')!.textContent!.trim()).toBe('Banned: Diversion');
+    expect(element.querySelectorAll('.filigree-set-piece .banned-badge').length).toBe(1);
+    expect(tierRows(element).map(row => row.querySelector('.banned-badge')?.textContent!.trim() ?? ''))
+      .toEqual(['', '', '', 'Banned: Assassinate']);
+  });
+
   it('lists every piece with its bonus and what a rare copy adds, raid filigrees by their full name', () => {
     const element = render();
 

@@ -84,3 +84,43 @@
 .filigree-set-list-none {
     color: var(--text-secondary);
 }
+
+/* The fold's chips sit in a flex row with its own gap. */
+.filigree-set-card-banned {
+    margin-left: 0;
+}
+
+/* As the bonus-type drawer's "Show N items hidden by ...". */
+.filigree-set-list-show-banned {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    display: block;
+    font-weight: 600;
+    margin: var(--space-8) auto;
+    padding: var(--space-4) var(--space-12);
+}
+
+.filigree-set-list-show-banned:hover,
+.filigree-set-list-show-banned:focus-visible {
+    border-color: var(--primary-color);
+}
+
+@media (pointer: coarse) {
+    .filigree-set-list-show-banned {
+        min-height: 2.75rem;
+    }
+}
+
+.filigree-set-list-banned-title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    margin: var(--space-8) 0 var(--space-4);
+}
+
+.filigree-set-list-banned-note {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    margin-bottom: var(--space-8);
+}

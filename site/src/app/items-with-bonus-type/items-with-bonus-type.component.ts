@@ -176,6 +176,9 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
   filigreeMatches: FiligreeAffixMatch[] = [];
   /** Filigree sets whose bonuses give it. */
   filigreeSetMatches: FiligreeSetAffixMatch[] = [];
+  /** Listed filigrees (by name) and filigree sets whose bonuses give a banned affix, with which: marked and listed last. */
+  private bannedFiligrees = new Map<string, string[]>();
+  private bannedFiligreeSets = new Map<string, string[]>();
   readonly filigreeHosts = FILIGREE_HOSTS;
   readonly filigreeHostText = FILIGREE_HOST_TEXT;
 
@@ -463,8 +466,25 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
     // Mostly filigrees' own bonus types, but a few effects are an ordinary type (Snowpeak's Gifts'
     // Enhancement Movement Speed), so every type looks.
     const flatten = (affixes: Affix[]) => this.affixSvc.flattenAffixGroups(affixes, true);
-    this.filigreeMatches = this.filigreeDb.findFiligreesWithAffixAndType(this.affixName, this.bonusType, flatten);
-    this.filigreeSetMatches = this.filigreeDb.findSetsWithAffixAndType(this.affixName, this.bonusType, flatten);
+    // One with a banned affix is marked and goes last, as the items with one are held back below;
+    // not in a list about a banned affix, which the player asked to see.
+    this.bannedFiligrees = new Map<string, string[]>();
+    this.bannedFiligreeSets = new Map<string, string[]>();
+    const noteBans = (into: Map<string, string[]>, key: string, affixes: Affix[]) => {
+      const banned = this.bansApply ? this.equipped.bannedAffixesIn(affixes) : [];
+      if (banned.length) {
+        into.set(key, banned);
+      }
+      return banned.length ? 1 : 0;
+    };
+    this.filigreeMatches = this.filigreeDb.findFiligreesWithAffixAndType(this.affixName, this.bonusType, flatten)
+      .map(match => ({ match, last: noteBans(this.bannedFiligrees, match.name, this.filigreeDb.getAffixes({ name: match.name, rare: false })) }))
+      .sort((a, b) => a.last - b.last)
+      .map(({ match }) => match);
+    this.filigreeSetMatches = this.filigreeDb.findSetsWithAffixAndType(this.affixName, this.bonusType, flatten)
+      .map(match => ({ match, last: noteBans(this.bannedFiligreeSets, match.set, this.filigreeDb.getFullSetBonus(match.set)) }))
+      .sort((a, b) => a.last - b.last)
+      .map(({ match }) => match);
 
     this.refreshItemBonusMatches();
   }
@@ -626,6 +646,16 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
   /** A crafting option with a banned affix: never offered, unless this list is about a banned affix. */
   private isBannedOption(option: CraftableOption): boolean {
     return this.bansApply && this.equipped.bannedAffixesIn(option.affixes).length > 0;
+  }
+
+  /** The banned affixes a listed filigree's own bonuses give, by name; [] for none. */
+  bannedAffixesOfFiligree(name: string): string[] {
+    return this.bannedFiligrees.get(name) ?? [];
+  }
+
+  /** The banned affixes a listed filigree set's bonuses give, by name; [] for none. */
+  bannedAffixesOfFiligreeSet(set: string): string[] {
+    return this.bannedFiligreeSets.get(set) ?? [];
   }
 
   /** The banned affixes a hidden item carries, by name; [] for one the filters hide. */

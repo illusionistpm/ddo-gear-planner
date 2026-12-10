@@ -27,8 +27,11 @@
             @if (piece.slotted) {
               <span class="filigree-set-piece-slotted">&times;{{piece.slotted}} slotted</span>
             }
+            @for (name of piece.banned; track name) {
+              <span class="banned-badge" [title]="name + ' is banned'">Banned: {{name}}</span>
+            }
           </div>
-          <div class="filigree-set-piece-affixes" [class.filigree-set-piece-tracked]="piece.tracked">
+          <div class="filigree-set-piece-affixes" [class.filigree-set-piece-tracked]="piece.tracked && !piece.banned.length">
             {{piece.affixText}}@if (piece.rareText) {<span class="filigree-set-piece-rare"> (Rare: {{piece.rareText}})</span>}
           </div>
         </div>

@@ -22,6 +22,8 @@ export interface FiligreeSetPiece {
   slotted: number;
   /** A normal copy's own bonuses give a tracked affix. */
   tracked: boolean;
+  /** The banned affixes a normal copy's own bonuses give, by name; [] for none. */
+  banned: string[];
 }
 
 /** One set's bonuses, as shown: a raid filigree's panel has one for each of its two sets. */
@@ -58,7 +60,7 @@ export class FiligreeSetDetailsComponent implements OnInit, OnChanges, OnDestroy
   @Input() highlightFiligree: string | null = null;
   /** Only the pieces, with no bonuses or headings: the set list shows the bonuses itself. */
   @Input() piecesOnly = false;
-  /** Pieces whose own bonuses give a tracked affix first, rather than in the wiki's order. */
+  /** Pieces whose own bonuses give a tracked affix first, and those with a banned one last, rather than in the wiki's order. */
   @Input() trackedFirst = false;
 
   readonly hosts = FILIGREE_HOSTS;
@@ -80,7 +82,8 @@ export class FiligreeSetDetailsComponent implements OnInit, OnChanges, OnDestroy
   ngOnInit() {
     this.subscription = merge(
       this.filigree.getLoadoutObservable(),
-      this.equipped.getImportantAffixesObservable()
+      this.equipped.getImportantAffixesObservable(),
+      this.equipped.getBannedAffixesObservable()
     ).subscribe(() => this.refresh());
   }
 
@@ -123,11 +126,14 @@ export class FiligreeSetDetailsComponent implements OnInit, OnChanges, OnDestroy
         rareText: describeFiligreeAffixes(this.filigreeDb.getRareAffixes(name)),
         slotted: slotted.get(name) ?? 0,
         tracked: this.affixSvc.flattenAffixGroups(affixes, true).some(affix => this.equipped.isImportantAffix(affix.name)),
+        banned: this.equipped.bannedAffixesIn(affixes),
       };
     };
-    // A stable sort, so the wiki's order holds within each half.
+    // A stable sort, so the wiki's order holds within each part. A banned piece helping a tracked
+    // affix still goes last: the set's worth doesn't count it.
+    const order = (piece: FiligreeSetPiece) => piece.banned.length ? 2 : piece.tracked ? 0 : 1;
     const ordered = (pieces: FiligreeSetPiece[]) =>
-      this.trackedFirst ? pieces.sort((a, b) => Number(b.tracked) - Number(a.tracked)) : pieces;
+      this.trackedFirst ? pieces.sort((a, b) => order(a) - order(b)) : pieces;
     // A raid filigree is named for its two sets, so it keeps its full name except under a heading
     // that already says both.
     const ownLabel = (name: string) => this.filigreeDb.getSets(name).length > 1 ? name : filigreeShortName(name);

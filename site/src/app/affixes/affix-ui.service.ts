@@ -11,6 +11,7 @@ import { CraftableOption } from '../gear/craftable-option';
 import { Item } from '../gear/item';
 import { FILIGREE_ONLY_BONUS_TYPES } from '../gear/filigree';
 import { perfCount } from '../shared/perf-trace';
+import { isSummedBonusType } from './summed-bonus-types';
 import { externalAffixAsAffix, ExternalAffixEntry } from './external-affix';
 import { getCountAffixUnit } from './count-affix';
 import { AffixDescriptionService } from './affix-description.service';
@@ -235,9 +236,21 @@ export class AffixUiService {
     return { slot: null, activeAffixes: this.affixSvc.flattenAffixGroups(option.affixes || [], true), sets: [] };
   }
 
-  /** A set-bonus affix is ranked like any other once its tier is active, and greyed out until then. */
+  /**
+   * A set-bonus affix is ranked like any other once its tier is active. Until then it is greyed
+   * out if the build doesn't want it, and otherwise ranked by what it would do once reached: a
+   * bonus of a type that adds up would always add (one equal to a value the build has is not
+   * already counted, as getAffixRanking would read it), so it is better than the best.
+   */
   getClassForSetAffix(affix: Affix, eligible: boolean): string {
-    return eligible ? this.getClassForAffix(affix) : DISABLED_SET_BONUS_CLASS;
+    const rankClass = this.getClassForAffix(affix);
+    if (eligible) {
+      return rankClass;
+    }
+    if (rankClass === AffixRank[AffixRank.Irrelevant]) {
+      return DISABLED_SET_BONUS_CLASS;
+    }
+    return rankClass === AffixRank[AffixRank.Best] && isSummedBonusType(affix.type) ? AffixRank[AffixRank.BetterThanBest] : rankClass;
   }
 
   getSetBonusLockedTooltip(threshold: number, equippedPieces: number): string {

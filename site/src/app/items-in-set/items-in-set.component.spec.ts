@@ -84,6 +84,44 @@ describe('ItemsInSetComponent', () => {
     expect(rows[1].querySelector('.set-bonus-summary-value')!.classList).toContain('DisabledSetBonus');
   });
 
+  it('ranks an unreached bonus the build tracks, greys one it does not, and rules off the reached tiers', () => {
+    vi.spyOn(component.gearDB, 'getSetBonusThresholdDetails').mockReturnValue([
+      { threshold: 1, eligible: true, affixes: [new Affix({ name: 'Wisdom', type: 'Quality', value: '1' })] },
+      { threshold: 3, eligible: false, affixes: [
+        new Affix({ name: 'Dodge', type: 'Quality', value: '3' }),
+        new Affix({ name: 'Wisdom', type: 'Quality', value: '3' }),
+      ] },
+    ]);
+    vi.spyOn(component.gearDB, 'findGearInSet').mockReturnValue([]);
+    vi.spyOn(component.equipped, 'getActiveSets').mockReturnValue(new Map([['Some Set', 1]]));
+    component.equipped.addImportantAffix('Dodge');
+    component.setName = 'Some Set';
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    const list = [...el.querySelector('.set-bonus-summary-list')!.children] as HTMLElement[];
+    expect(list.map(child => child.classList.contains('set-bonus-summary-divider'))).toEqual([false, true, false, false]);
+    expect(list[1].textContent!.trim()).toBe('Active above');
+    const value = (row: HTMLElement) => row.querySelector('.set-bonus-summary-value')!.classList;
+    // Reached but not tracked: plain. Unreached and tracked: ranked, as it would rank once reached.
+    expect(value(list[0])).toContain('Irrelevant');
+    expect(value(list[2])).toContain('BetterThanBest');
+    expect(list[2].classList).toContain('is-wanted');
+    expect(value(list[3])).toContain('DisabledSetBonus');
+    expect(list[3].classList).not.toContain('is-wanted');
+  });
+
+  it('draws no rule while no tier is reached', () => {
+    vi.spyOn(component.gearDB, 'getSetBonusThresholdDetails').mockReturnValue([
+      { threshold: 2, eligible: false, affixes: [new Affix({ name: 'Dodge', type: 'Quality', value: '3' })] },
+    ]);
+    vi.spyOn(component.gearDB, 'findGearInSet').mockReturnValue([]);
+    component.setName = 'Some Set';
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.set-bonus-summary-divider')).toBeNull();
+  });
+
   // An ML 8 set, joined through the Slaver's Set Bonus craftable, with an endgame level range: every
   // piece is filtered out, and the drawer used to open empty from an equipped piece's set link.
   it('offers the set items the item filters hide, crafted members included, behind a button', () => {

@@ -35,6 +35,32 @@
     font-weight: 400;
 }
 
+/* An unreached bonus the build wants: its name a step darker than one it doesn't. */
+.set-bonus-summary-row.disabled-set-tier.is-wanted .set-bonus-summary-name {
+    color: var(--text-secondary);
+}
+
+.set-bonus-summary-divider {
+    align-items: center;
+    background: var(--row-bg);
+    color: var(--text-secondary);
+    display: flex;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    gap: var(--space-8);
+    letter-spacing: 0.04em;
+    padding: var(--space-2) var(--space-8);
+    text-transform: uppercase;
+}
+
+.set-bonus-summary-divider::before,
+.set-bonus-summary-divider::after {
+    background: var(--set-tier-divider-color);
+    content: '';
+    flex: 1;
+    height: 2px;
+}
+
 .set-bonus-summary-threshold {
     color: var(--text-secondary);
     font-weight: 700;
@@ -56,7 +82,7 @@
 .set-bonus-summary-value.BestTied { color: var(--rank-best-tied-color); }
 .set-bonus-summary-value.Outranked { color: var(--rank-outranked-color); }
 .set-bonus-summary-value.Mixed { color: var(--rank-outranked-color); font-style: italic; }
-.set-bonus-summary-value.Irrelevant { color: var(--text-primary); }
+.set-bonus-summary-value.Irrelevant { color: var(--text-primary); font-weight: 400; }
 .set-bonus-summary-value.Penalty { color: var(--rank-penalty-color); }
 .set-bonus-summary-value.Inactive { color: var(--text-secondary); font-weight: 400; text-decoration: line-through; }
 .set-bonus-summary-value.DisabledSetBonus { color: var(--set-tier-unreached-color); font-weight: 400; }

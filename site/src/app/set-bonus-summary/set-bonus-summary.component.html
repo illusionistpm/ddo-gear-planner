@@ -1,10 +1,17 @@
 <div class="set-bonus-summary-list">
-  @for (tier of tiers; track tier.threshold) {
+  @for (tier of tiers; track tier.threshold; let i = $index) {
+    @if (startsInactive(i)) {
+      <div class="set-bonus-summary-divider" role="separator" aria-label="Active bonuses above">
+        <span class="set-bonus-summary-divider-label">Active above</span>
+      </div>
+    }
     @for (affix of tier.affixes; track $index) {
-      <div class="set-bonus-summary-row" [class.disabled-set-tier]="!tier.eligible" [title]="tierTooltip(tier)">
+      @let valueClass = affixUi.getClassForSetAffix(affix, tier.eligible);
+      <div class="set-bonus-summary-row" [class.disabled-set-tier]="!tier.eligible"
+          [class.is-wanted]="!tier.eligible && valueClass !== disabledClass" [title]="tierTooltip(tier)">
         <span class="set-bonus-summary-threshold">{{tier.threshold}} pc</span>
         <span class="set-bonus-summary-name"><app-affix-name [name]="affix.name" [details]="affixUi.detailsFor(affix.name, affix.type, affix.value)" /></span>
-        <span class="set-bonus-summary-value" [ngClass]="affixUi.getClassForSetAffix(affix, tier.eligible)">{{affixUi.getAffixValueText(affix)}}</span>
+        <span class="set-bonus-summary-value" [ngClass]="valueClass">{{affixUi.getAffixValueText(affix)}}</span>
       </div>
     }
   }

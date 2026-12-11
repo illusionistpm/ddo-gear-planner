@@ -1,0 +1,41 @@
+<div class="modal-body">
+  <app-drawer-heading title="Filigree sets"></app-drawer-heading>
+  <input type="search" class="form-control form-control-sm filigree-set-list-search"
+      placeholder="Search by set, filigree or bonus" aria-label="Search filigree sets"
+      [value]="search" (input)="onSearch($any($event.target).value)" />
+</div>
+<div class="modal-body">
+  @for (set of visibleSets; track set.name) {
+    <section class="filigree-set-card" [attr.aria-label]="set.name">
+      <div class="filigree-set-card-head">
+        <h2 class="filigree-set-card-title">
+          {{set.name}}
+          @if (set.slotted) {
+            <span class="filigree-set-card-slotted">{{set.slotted}} slotted</span>
+          }
+        </h2>
+        <app-filigree-fill-menu [set]="set.name"></app-filigree-fill-menu>
+      </div>
+      @if (set.tiers.length) {
+        <app-set-bonus-summary [tiers]="set.tiers" [setName]="set.name" [pieces]="set.slotted" pieceVerb="slotted">
+        </app-set-bonus-summary>
+      }
+      <button type="button" class="filigree-set-card-fold" [attr.aria-expanded]="expanded.has(set.name)"
+          (click)="toggle(set.name)">
+        <span class="filigree-set-card-chevron" [class.expanded]="expanded.has(set.name)" aria-hidden="true">&#8250;</span>
+        <span class="filigree-set-card-count">Filigrees ({{set.pieceCount}})</span>
+        @for (affix of set.trackedAffixes; track affix) {
+          <span class="filigree-set-card-tracked">{{affix}}</span>
+        }
+      </button>
+      @if (expanded.has(set.name)) {
+        <div class="filigree-set-card-pieces">
+          <app-filigree-set-details [setNames]="[set.name]" [piecesOnly]="true" [trackedFirst]="true">
+          </app-filigree-set-details>
+        </div>
+      }
+    </section>
+  } @empty {
+    <p class="filigree-set-list-none">No filigree set matches "{{search}}".</p>
+  }
+</div>

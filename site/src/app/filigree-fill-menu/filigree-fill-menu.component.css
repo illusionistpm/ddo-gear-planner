@@ -1,0 +1,89 @@
+/* Outlined, unlike the crafting view's filled Auto fill: there is one on every set card. */
+.filigree-fill-toggle {
+    align-items: center;
+    background: transparent;
+    border: 1px solid var(--link-color);
+    border-radius: 999px;
+    color: var(--link-color);
+    display: inline-flex;
+    font-size: 0.78rem;
+    font-weight: 600;
+    gap: var(--space-4);
+    line-height: 1.2;
+    padding: var(--space-4) var(--space-12);
+    white-space: nowrap;
+}
+
+.filigree-fill-toggle:hover,
+.filigree-fill-toggle:focus-visible {
+    background: rgba(var(--primary-color-rgb), 0.08);
+}
+
+.filigree-fill-toggle::after {
+    margin-left: var(--space-2);
+}
+
+.filigree-fill-menu {
+    max-width: min(24rem, calc(100vw - 16px));
+    padding: 0;
+}
+
+.filigree-fill-menu-note {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    padding: var(--space-8) var(--space-12);
+}
+
+.filigree-fill-option {
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-8) var(--space-12);
+    white-space: normal;
+}
+
+.filigree-fill-option-tier {
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.filigree-fill-option-reached {
+    color: var(--rank-best-color);
+    font-weight: 600;
+    margin-left: var(--space-4);
+}
+
+.filigree-fill-option-bonus {
+    color: var(--text-secondary);
+    font-weight: 400;
+    margin-left: var(--space-2);
+}
+
+.filigree-fill-option-cost {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.filigree-fill-option-cost.is-blocked {
+    color: var(--set-tier-unreached-color);
+}
+
+.filigree-fill-menu-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-12);
+    justify-content: space-between;
+    padding: var(--space-8) var(--space-12);
+}
+
+.filigree-fill-menu-head .filigree-fill-menu-note {
+    padding: 0;
+}
+
+.filigree-fill-rare {
+    font-size: 0.8125rem;
+    margin: 0;
+    white-space: nowrap;
+}

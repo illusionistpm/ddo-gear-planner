@@ -5,7 +5,8 @@ export type SuggestionDrawerState =
   | { kind: 'slot'; slot: string }
   | { kind: 'bonusType'; affixName: string; bonusType: string; sortOwnedToTop: boolean }
   | { kind: 'set'; setName: string }
-  | { kind: 'filigreeSet'; setName: string };
+  | { kind: 'filigreeSet'; setName: string }
+  | { kind: 'filigreeSets' };
 
 @Injectable({
   providedIn: 'root'
@@ -48,6 +49,11 @@ export class SuggestionDrawerService {
 
   openFiligreeSet(setName: string) {
     this.navigateTo({ kind: 'filigreeSet', setName });
+  }
+
+  /** Every filigree set, the best for the build first. */
+  openFiligreeSets() {
+    this.navigateTo({ kind: 'filigreeSets' });
   }
 
   back() {

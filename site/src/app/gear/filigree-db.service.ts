@@ -58,6 +58,11 @@ export class FiligreeDbService {
     return this.names;
   }
 
+  /** Every filigree set, A-Z. */
+  getSetNames(): string[] {
+    return Object.keys(this.data.sets).sort((a, b) => a.localeCompare(b));
+  }
+
   get(name: string): RawFiligree | undefined {
     return this.data.filigrees[name];
   }

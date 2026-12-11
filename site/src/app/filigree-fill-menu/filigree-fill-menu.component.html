@@ -1,0 +1,38 @@
+@if (canFill) {
+  <div ngbDropdown #dropdown="ngbDropdown" container="body" dropdownClass="filigree-fill-container"
+      placement="bottom-end top-end" autoClose="outside" (openChange)="onOpenChange($event)">
+    <button type="button" ngbDropdownToggle class="filigree-fill-toggle" [attr.aria-label]="'Auto fill ' + set">
+      <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span>
+      Auto fill&hellip;
+    </button>
+    <div ngbDropdownMenu class="filigree-fill-menu">
+      @if (open) {
+        <div class="filigree-fill-menu-head">
+          <span class="filigree-fill-menu-note">The best filigrees for your goals</span>
+          <div class="form-check form-switch filigree-fill-rare">
+            <input class="form-check-input" type="checkbox" role="switch" id="filigree-fill-rare"
+                [checked]="preferences.rare" (change)="setRare($any($event.target).checked)" />
+            <label class="form-check-label" for="filigree-fill-rare">Rare copies</label>
+          </div>
+        </div>
+        @for (option of options; track option.threshold) {
+          <button type="button" ngbDropdownItem class="filigree-fill-option" [disabled]="!option.plan"
+              (click)="fill(option); dropdown.close()">
+            <span class="filigree-fill-option-tier">
+              {{option.threshold}} pc
+              @if (option.reached) {
+                <span class="filigree-fill-option-reached">reached</span>
+              }
+              @if (option.bonus) {
+                <span class="filigree-fill-option-bonus">&middot; {{option.bonus}}</span>
+              }
+            </span>
+            @if (!option.reached) {
+              <span class="filigree-fill-option-cost" [class.is-blocked]="!option.plan">{{option.cost}}</span>
+            }
+          </button>
+        }
+      }
+    </div>
+  </div>
+}

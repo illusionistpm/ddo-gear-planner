@@ -1,17 +1,27 @@
-@if (sections.length > 1 || sections[0]?.tiers?.length) {
-  <h3 class="filigree-set-section-title">Set Bonuses</h3>
-}
-@for (section of sections; track section.name) {
-  @if (sections.length > 1) {
-    <div class="filigree-set-subtitle">{{section.name}}</div>
+@if (!piecesOnly) {
+  @if (sections.length > 1 || sections[0]?.tiers?.length) {
+    <div class="filigree-set-section-head">
+      <h3 class="filigree-set-section-title">Set Bonuses</h3>
+      @if (sections.length === 1) {
+        <app-filigree-fill-menu [set]="sections[0].name"></app-filigree-fill-menu>
+      }
+    </div>
   }
-  @if (section.tiers.length) {
-    <app-set-bonus-summary [tiers]="section.tiers" [setName]="section.name" [pieces]="section.slotted" pieceVerb="slotted">
-    </app-set-bonus-summary>
+  @for (section of sections; track section.name) {
+    @if (sections.length > 1) {
+      <div class="filigree-set-section-head">
+        <div class="filigree-set-subtitle">{{section.name}}</div>
+        <app-filigree-fill-menu [set]="section.name"></app-filigree-fill-menu>
+      </div>
+    }
+    @if (section.tiers.length) {
+      <app-set-bonus-summary [tiers]="section.tiers" [setName]="section.name" [pieces]="section.slotted" pieceVerb="slotted">
+      </app-set-bonus-summary>
+    }
   }
-}
 
-<h3 class="filigree-set-section-title">Pieces</h3>
+  <h3 class="filigree-set-section-title">Pieces</h3>
+}
 @for (group of pieceGroups; track group.title) {
   @if (group.title) {
     <div class="filigree-set-subtitle">{{group.title}}</div>
@@ -26,15 +36,17 @@
               <span class="filigree-set-piece-slotted">&times;{{piece.slotted}} slotted</span>
             }
           </div>
-          <div class="filigree-set-piece-affixes">
+          <div class="filigree-set-piece-affixes" [class.filigree-set-piece-tracked]="piece.tracked">
             {{piece.affixText}}@if (piece.rareText) {<span class="filigree-set-piece-rare"> (Rare: {{piece.rareText}})</span>}
           </div>
         </div>
         <div class="filigree-set-piece-buttons">
           @for (host of hosts; track host) {
-            <button type="button" class="equip-button" [disabled]="!!filigree.getAppendBlocker(host, piece.name)"
-              [title]="filigree.getAppendTitle(host, piece.name)"
-              (click)="add(host, piece.name)">{{hostText[host].label}}</button>
+            @let held = filigree.holds(host, piece.name);
+            <button type="button" class="equip-button" [class.is-slotted]="held" [attr.aria-pressed]="held"
+              [disabled]="!held && !!filigree.getAppendBlocker(host, piece.name)"
+              [title]="filigree.getToggleTitle(host, piece.name)"
+              (click)="toggle(host, piece.name)">@if (held) {<span class="fas fa-check" aria-hidden="true"></span> }{{hostText[host].label}}</button>
           }
         </div>
       </div>

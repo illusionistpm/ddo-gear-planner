@@ -14,6 +14,8 @@ import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.
 import { AutofocusDirective } from '../shared/autofocus.directive';
 import { FiligreeSetPreviewComponent } from '../filigree-set-preview/filigree-set-preview.component';
 import { FiligreeSetDetailsComponent } from '../filigree-set-details/filigree-set-details.component';
+import { FiligreeFillMenuComponent } from '../filigree-fill-menu/filigree-fill-menu.component';
+import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { SlotIconComponent } from '../slot-icon/slot-icon.component';
 import { SetBonusSummaryComponent } from '../set-bonus-summary/set-bonus-summary.component';
 import { TapTooltipComponent, TapTooltipPanelComponent } from '../tap-tooltip/tap-tooltip.component';
@@ -30,9 +32,9 @@ describe('ItemsWithBonusTypeComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [
         ItemsWithBonusTypeComponent, ItemPreviewComponent, ExternalAffixFormComponent, ExternalAffixValueComponent,
-        FiligreeSetPreviewComponent, FiligreeSetDetailsComponent, SetBonusSummaryComponent,
+        FiligreeSetPreviewComponent, FiligreeSetDetailsComponent, FiligreeFillMenuComponent, SetBonusSummaryComponent,
       ],
-      imports: [FormsModule, AutofocusDirective, SlotIconComponent, TapTooltipComponent, TapTooltipPanelComponent, AffixNameComponent]
+      imports: [FormsModule, NgbDropdownModule, AutofocusDirective, SlotIconComponent, TapTooltipComponent, TapTooltipPanelComponent, AffixNameComponent]
     })
       .compileComponents();
   });
@@ -244,7 +246,7 @@ describe('ItemsWithBonusTypeComponent', () => {
       expect(titles[titles.length - 1]).toContain('Items');
     });
 
-    it('slots a filigree into the first empty open slot, and not twice into one host', () => {
+    it('slots a filigree into the first empty open slot, and takes it out again', () => {
       component.equipped.set(weapon());
       component.filigree.set('weapon', 0, { name: 'Celerity: Reflex', rare: false });
       const element = show('Dexterity', 'Filigree');
@@ -258,8 +260,13 @@ describe('ItemsWithBonusTypeComponent', () => {
       fixture.detectChanges();
 
       expect(component.filigree.getLoadout().weapon[1]).toEqual({ name: 'Celerity: Dexterity', rare: false });
-      expect(weaponButton.disabled).toBe(true);
-      expect(weaponButton.title).toBe('Already in the weapon');
+      expect(weaponButton.getAttribute('aria-pressed')).toBe('true');
+      expect(weaponButton.title).toBe('Take it out of the weapon');
+
+      weaponButton.click();
+      fixture.detectChanges();
+
+      expect(component.filigree.getLoadout().weapon).toEqual([{ name: 'Celerity: Reflex', rare: false }]);
     });
   });
 

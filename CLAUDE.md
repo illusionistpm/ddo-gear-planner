@@ -203,7 +203,8 @@ column drops" bug. The grid is intrinsic now (`--gear-card-min`); don't
 reintroduce `col-sm-*`/`col-md-*`/`col-lg-*` for layout.
 
 **Overlays attached to `<body>` that can open from inside a drawer** - the
-crafting pickers (`.crafting-picker-container`) and an affix's details popover
+crafting pickers (`.crafting-picker-container`), a filigree set's Auto fill menu
+(`.filigree-fill-container`) and an affix's details popover
 (`.affix-details-popover`) - sit at `z-index: 1300`: above the suggestion drawer
 (1210), the item preview (1220), the undo strip (1250) and the dialogs (1290).
 Lower, they open behind the drawer and look like nothing happened; the details

@@ -555,11 +555,16 @@ export class ItemsWithBonusTypeComponent implements OnInit, OnDestroy, OnChanges
    * Adds the filigree after the host's last one. Not a second copy into one host: allowed on the
    * gear card, as a set piece, but it would add nothing to this bonus.
    */
+  /** Slots the filigree in the host, or takes it out if the host has it. */
   slotFiligree(name: string, host: FiligreeHost) {
-    if (!this.filigree.append(host, { name, rare: false })) {
+    if (this.filigree.holds(host, name)) {
+      this.filigree.removeFrom(host, name);
+      this.analytics.track('unslot_filigree_from_bonus_type', { host });
+    } else if (this.filigree.append(host, { name, rare: false })) {
+      this.analytics.track('slot_filigree_from_bonus_type', { host });
+    } else {
       return;
     }
-    this.analytics.track('slot_filigree_from_bonus_type', { host });
     this.refreshMatches();
   }
 

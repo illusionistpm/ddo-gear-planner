@@ -348,6 +348,19 @@ def test_a_cell_spanning_prefix_and_suffix_columns_is_listed_under_both():
     assert trinket['Extra'][:1] == ['Insightful Wisdom']
 
 
+def test_a_suffixes_heading_split_over_two_columns_is_read_as_suffixes():
+    # The Trinkets table's header is "Suff" | "ixes" over one column of content.
+    table = ('<h2>Trinkets [ edit ]</h2><table class="wikitable"><tr><th>Dual Prefixes</th><th>Single Prefixes</th>'
+             '<th>Suff</th><th>ixes</th><th>Extra</th></tr>'
+             '<tr><td><ul><li>Flowing ( Speed + Dodge )</li></ul></td><td><ul><li>Strength</li></ul></td>'
+             '<td colspan="2"><ul><li>Wisdom</li></ul></td><td><ul><li>Insightful Wisdom</li></ul></td></tr></table>')
+    headings = [heading for heading in module.ESSENCE_CRAFTING_SECTIONS if heading != 'Trinkets']
+    trinket = module.get_essence_crafting_item_types_from_wiki(build_slots_soup(headings, table))['Trinket']
+    assert trinket['Prefix'][:2] == ['Flowing (Speed + Dodge)', 'Strength']
+    assert trinket['Suffix'][:1] == ['Wisdom']
+    assert trinket['Extra'][:1] == ['Insightful Wisdom']
+
+
 def test_tables_under_unknown_headings_are_all_reported_together():
     soup = build_slots_soup(['Tails', 'Wings'])
     with pytest.raises(ValueError, match=r"unknown headings: \['Tails', 'Wings'\]"):
@@ -568,3 +581,26 @@ def test_element_prefix_aliases_in_parentheses_do_not_become_part_of_the_name():
 ])
 def test_dual_prefix_naming_itself_inside_its_parentheses_is_the_same_option(listing, expected):
     assert module.expand_essence_crafting_wiki_affix(listing) == [expected]
+
+
+def test_a_choice_after_an_arrow_lists_its_options_by_full_name():
+    assert module.expand_essence_crafting_wiki_affix('(Range) Alacrity ⇒ Melee Alacrity Or Ranged Alacrity') == [
+        'Melee Alacrity', 'Ranged Alacrity']
+    assert module.expand_essence_crafting_wiki_affix(
+        'Double (Hit) ⇒ Doublestrike (Melee Only) , Or Doubleshot (Range Or Thrown Only)') == ['Doublestrike', 'Doubleshot']
+
+
+def test_the_abbreviated_element_label_still_expands_the_element_variants():
+    listing = ('(Elemᵗ) Warded (Element) Warded ⇒ Earth (Acid Resistance + Acid Absorption) , '
+               'Air (Lightning) (Electric Resistance + Electric Absorption)')
+    assert len(module.expand_essence_crafting_wiki_affix(listing)) == 2
+
+
+def test_an_asterisked_on_hit_choice_is_skipped():
+    assert module.expand_essence_crafting_wiki_affix(
+        '(Alignment) Effect * One of Chaos , Evil , Good , or Law *(types the base damage)') == []
+
+
+def test_an_abbr_is_read_as_its_title():
+    li = BeautifulSoup('<ul><li><abbr title="Insightful">Ins</abbr> Accuracy</li></ul>', 'html.parser').find('li')
+    assert module.get_essence_crafting_affixes_from_list_item(li) == ['Insightful Accuracy']

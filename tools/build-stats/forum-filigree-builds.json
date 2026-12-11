@@ -1,0 +1,1281 @@
+{
+ "source": "Build posts on forums.ddo.com (Character Builds and Classes, threads active since mid-2024) that list their filigrees, transcribed: DDO Builder exports parsed by script, the rest by hand.",
+ "notes": [
+  "sets: pieces of each set across weapon and artifact. A raid filigree (two sets) counts toward both; a duplicate in the other host counts again, as in game.",
+  "slots: filigrees slotted in all, so sets can sum to more (raid filigrees) or less (pieces in no set the build counts).",
+  "role and mainStat are read from the post's title and text; mainStat null where the post doesn't make it clear. roles maps a role to the affixes such a build tracks.",
+  "kind: loadout = what the poster runs; recommendation = what a reply recommends for that kind of build.",
+  "Swap weapons (a Prowess or Blood Feast swap) are left out unless noted."
+ ],
+ "roles": {
+  "melee": [
+   "Melee Power",
+   "Doublestrike",
+   "Armor-Piercing",
+   "Accuracy",
+   "Deadly",
+   "Seeker",
+   "Diversion",
+   "Physical Sheltering",
+   "Magical Sheltering",
+   "Constitution",
+   "Fortification"
+  ],
+  "ranged": [
+   "Ranged Power",
+   "Doubleshot",
+   "Armor-Piercing",
+   "Accuracy",
+   "Deadly",
+   "Seeker",
+   "Physical Sheltering",
+   "Magical Sheltering",
+   "Constitution",
+   "Fortification"
+  ],
+  "tank": [
+   "Constitution",
+   "Physical Sheltering",
+   "Magical Sheltering",
+   "Fortification",
+   "Healing Amplification",
+   "Incite",
+   "Melee Power",
+   "Intimidate",
+   "Armor Class"
+  ],
+  "healer": [
+   "Positive Spell Power",
+   "Healing Amplification",
+   "Constitution",
+   "Physical Sheltering",
+   "Magical Sheltering",
+   "Fortification",
+   "Wizardry"
+  ],
+  "caster-dps": [
+   "Universal Spell Power",
+   "Universal Spell Critical Damage",
+   "Spell Cooldown Reduction",
+   "Constitution",
+   "Magical Sheltering",
+   "Wizardry"
+  ],
+  "caster-dc": [
+   "Spell Focus Mastery",
+   "Universal Spell Power",
+   "Constitution",
+   "Magical Sheltering",
+   "Wizardry"
+  ],
+  "trickster": [
+   "Sneak Attack Dice",
+   "Universal Spell Power",
+   "Universal Spell Critical Damage",
+   "Constitution",
+   "Magical Sheltering",
+   "Dodge"
+  ]
+ },
+ "elementNote": "elements add '<Element> Spell Power' to a build's goals.",
+ "builds": [
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12028/post-137873",
+   "title": "Fixer Upper - Bob the Wolf",
+   "date": "2024-06-08",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 4,
+    "Sucker Punch": 3,
+    "Treachery": 3,
+    "One Against Many": 2,
+    "The Long Shadow": 2,
+    "The Blood Feast": 1,
+    "The Serpent": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12193/post-140477",
+   "title": "Best Dps with AOE",
+   "date": "2024-06-15",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 5,
+    "Shattered Device": 4,
+    "Prowess": 3,
+    "One Against Many": 2,
+    "Sucker Punch": 2
+   },
+   "note": "The same loadout appears in two more posts by its author."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12287/post-141648",
+   "title": "Fixer Upper- Praetor's First-Life Paladin Tank",
+   "date": "2024-06-19",
+   "kind": "loadout",
+   "role": "tank",
+   "mainStat": "Constitution",
+   "slots": 14,
+   "sets": {
+    "Nystul's Mystical Defense": 4,
+    "Technomage": 3,
+    "The Blood Feast": 3,
+    "Electrocution": 2,
+    "Frozen Wanderer": 2,
+    "Grandfather's Shield": 2,
+    "Snake Bite": 2,
+    "Soulweaver": 2,
+    "Splendid Cacophony": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12348/post-142562",
+   "title": "META DPS FIGHTER: MAXIMUM raid DPS. NEVER FAIL RAIDS AGAIN!",
+   "date": "2024-06-23",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 5,
+    "Prowess": 5,
+    "One Against Many": 3,
+    "Sucker Punch": 3
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12428/post-143471",
+   "title": "12artificer/6dragonlord/2rogue with 21 imbue dice and sonic damage build",
+   "date": "2024-06-26",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "extraGoals": [
+    "Imbue Dice"
+   ],
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 5,
+    "Shattered Device": 4,
+    "The Long Shadow": 3,
+    "Spines of the Manticore": 2,
+    "The Wreath of Flame": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12594/post-146758",
+   "title": "Dragon Lord Ravager",
+   "date": "2024-07-06",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 13,
+   "sets": {
+    "Prowess": 5,
+    "Dreadbringer": 3,
+    "The Long Shadow": 3,
+    "One Against Many": 2,
+    "Sucker Punch": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/12766/post-149023",
+   "title": "Stars First Life Healer Druid",
+   "date": "2024-07-11",
+   "kind": "loadout",
+   "role": "healer",
+   "mainStat": "Wisdom",
+   "slots": 11,
+   "sets": {
+    "Soulweaver": 5,
+    "Splendid Cacophony": 3,
+    "Touch of Grace": 3,
+    "Purity": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/13042/post-153256",
+   "title": "u68: 3rd life low reaper raid healer",
+   "date": "2024-07-25",
+   "kind": "loadout",
+   "role": "healer",
+   "mainStat": "Charisma",
+   "slots": 14,
+   "sets": {
+    "Lunar Magic": 4,
+    "Splendid Cacophony": 4,
+    "Embraced by Light": 3,
+    "To Hell and Back": 3,
+    "Reverberation": 2,
+    "Sanctified Fervor": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/13311/post-157846",
+   "title": "Gear check before Myth Drannor",
+   "date": "2024-08-09",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 5,
+    "Prowess": 5,
+    "One Against Many": 2,
+    "Sucker Punch": 2,
+    "Treachery": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/13375/post-158625",
+   "title": "Terror Tank - 20 Barbarian Endgame R10 Tank",
+   "date": "2024-08-11",
+   "kind": "loadout",
+   "role": "tank",
+   "mainStat": "Constitution",
+   "slots": 14,
+   "sets": {
+    "The Blood Feast": 5,
+    "Nystul's Mystical Defense": 4,
+    "Grandfather's Shield": 3,
+    "Electrocution": 2,
+    "Frozen Wanderer": 2,
+    "Snake Bite": 2,
+    "Soulweaver": 2,
+    "Splendid Cacophony": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/13413/post-159208",
+   "title": "u68: multi-life reaper stormsinger dps",
+   "date": "2024-08-13",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Charisma",
+   "elements": [
+    "Sonic"
+   ],
+   "slots": 14,
+   "sets": {
+    "Lunar Magic": 5,
+    "Dragonsoul": 4,
+    "Reverberation": 3,
+    "Embraced by Light": 2,
+    "Sanctified Fervor": 2,
+    "To Hell and Back": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/13640/post-161971",
+   "title": "Melowyn's DC Healer - U81",
+   "date": "2024-08-20",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Charisma",
+   "slots": 11,
+   "sets": {
+    "Eye of the Beholder": 3,
+    "Otto's Irrevocable Power": 3,
+    "Embraced by Light": 2,
+    "To Hell and Back": 2,
+    "Reverberation": 1,
+    "Sanctified Fervor": 1
+   },
+   "note": "The DC loadout; the post also gives a defensive swap."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/14057/post-169010",
+   "title": "Rating Build - PM",
+   "date": "2024-09-07",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "extraGoals": [
+    "Necromancy Focus"
+   ],
+   "slots": 12,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Otto's Irrevocable Power": 4,
+    "Zarigan's Arcane Enlightenment": 4,
+    "The Inevitable Grave": 2,
+    "Voltaic Experiment": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/14189/post-171416",
+   "title": "Fixer Upper- Out of Ammo",
+   "date": "2024-09-14",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Crackshot Negotiator": 4,
+    "Shattered Device": 4,
+    "Spines of the Manticore": 4,
+    "The Wreath of Flame": 2,
+    "Wildhunter": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/14256/post-172767",
+   "title": "Comprehensive EK Guide - Updated with Build",
+   "date": "2024-09-18",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "extraGoals": [
+    "Imbue Dice"
+   ],
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 5,
+    "Sucker Punch": 3,
+    "Darkhallow": 2,
+    "Eye of the Beholder": 2,
+    "One Against Many": 2,
+    "The Inevitable Grave": 2,
+    "Treachery": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/14289/post-173205",
+   "title": "Pure FvS Healer/Support for R10s/R1+ Raids [Myth Drannor]",
+   "date": "2024-09-19",
+   "kind": "loadout",
+   "role": "healer",
+   "mainStat": "Wisdom",
+   "slots": 14,
+   "sets": {
+    "Nystul's Mystical Defense": 4,
+    "Grandfather's Shield": 3,
+    "Soulweaver": 3,
+    "Splendid Cacophony": 3,
+    "Touch of Grace": 3,
+    "Electrocution": 2,
+    "Purity": 2,
+    "Snake Bite": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/14797/post-181094",
+   "title": "Reaper Endgame Shadar-Kai VKF Frenzied Berserker",
+   "date": "2024-10-15",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 4,
+    "Shattered Device": 4,
+    "Sucker Punch": 3,
+    "One Against Many": 2,
+    "The Long Shadow": 2,
+    "Treachery": 2,
+    "Bravery Throughout": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/14660/post-182958",
+   "title": "Angel of Death Endgame Reaper Build",
+   "date": "2024-10-20",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Charisma",
+   "slots": 14,
+   "sets": {
+    "Shattered Device": 4,
+    "Embraced by Light": 2,
+    "Grandfather's Shield": 2,
+    "Reverberation": 2,
+    "Sanctified Fervor": 2,
+    "The City's Beacon": 2,
+    "To Hell and Back": 2,
+    "Bend Fate": 1,
+    "Snake Bite": 1,
+    "Soulweaver": 1
+   },
+   "note": "Weapon from the later post; artifact from the first post (Grandfather's Shield, Snake Bite/Grandfather's Shield, To Hell and Back/Embraced by Light, Sanctified Fervor/Reverberation)."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/15386/post-189751",
+   "title": "U70: low life dark hunter trapper inquis",
+   "date": "2024-11-09",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Crackshot Negotiator": 4,
+    "Spines of the Manticore": 4,
+    "The Long Shadow": 3,
+    "The Wreath of Flame": 3,
+    "Wildhunter": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/15673/post-194583",
+   "title": "Pale Master Legendary Gearing",
+   "date": "2024-11-27",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "extraGoals": [
+    "Necromancy Focus",
+    "Negative Spell Power"
+   ],
+   "slots": 14,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Otto's Irrevocable Power": 4,
+    "The Inevitable Grave": 4,
+    "Zarigan's Arcane Enlightenment": 4,
+    "Voltaic Experiment": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/16009/post-198796",
+   "title": "U71: multi life swash lord (with kukri)",
+   "date": "2024-12-16",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 4,
+    "Shattered Device": 4,
+    "Sucker Punch": 3,
+    "The Long Shadow": 3,
+    "One Against Many": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/16448/post-205721",
+   "title": "Mechgraber's Endgame Paladin",
+   "date": "2025-01-16",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 14,
+   "sets": {
+    "Prowess": 5,
+    "Shattered Device": 4,
+    "Bravery Throughout": 2,
+    "One Against Many": 2,
+    "Purity": 2,
+    "Sucker Punch": 2,
+    "Touch of Grace": 2
+   },
+   "note": "Set counts as the follow-up post sums them: 5 Prowess, 4 Shattered Device."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/16465/post-206041",
+   "title": "u71: low life repeater artificer",
+   "date": "2025-01-18",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 10,
+   "sets": {
+    "Crackshot Negotiator": 3,
+    "Dreadbringer": 3,
+    "Spines of the Manticore": 2,
+    "The Long Shadow": 2,
+    "The Wreath of Flame": 1
+   },
+   "note": "Weapon only."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/18247/post-234853",
+   "title": "Chaosmancer Stormsinger Build",
+   "date": "2025-04-23",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Charisma",
+   "elements": [
+    "Sonic",
+    "Electric"
+   ],
+   "slots": 11,
+   "sets": {
+    "Dragonsoul": 3,
+    "Embraced by Light": 3,
+    "Lunar Magic": 3,
+    "Reverberation": 2,
+    "Sanctified Fervor": 2,
+    "To Hell and Back": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/18397/post-237132",
+   "title": "FROM D TO S TIER - MY MONK THROWER (u73.1 pure monk thrower)",
+   "date": "2025-05-01",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 10,
+   "sets": {
+    "Crackshot Negotiator": 3,
+    "Spines of the Manticore": 2,
+    "The Long Shadow": 2,
+    "Treachery": 2,
+    "Dance of the Wind": 1,
+    "Next Fall": 1,
+    "The Wreath of Flame": 1,
+    "Twilight's Cloak": 1
+   },
+   "note": "Weapon only; a monk thrower."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/19074/post-249487",
+   "title": "Optimus Wide",
+   "date": "2025-06-11",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 13,
+   "sets": {
+    "The Blood Feast": 5,
+    "Shards of Mechanus": 4,
+    "Frozen Wanderer": 2,
+    "One Against Many": 2,
+    "Sucker Punch": 2,
+    "The Long Shadow": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/20163/post-268143",
+   "title": "U74 The Warlock Juggernaut - A Build Proving Warlock Can Be Good",
+   "date": "2025-07-15",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 4,
+    "Shattered Device": 4,
+    "The Long Shadow": 3,
+    "Bravery Throughout": 2,
+    "Darkhallow": 2,
+    "One Against Many": 2,
+    "Sucker Punch": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/21898/post-297678",
+   "title": "EK build theorycraft in need of feedback, Warforged INT SWF with a Rune Arm and some wild choices",
+   "date": "2025-08-19",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "extraGoals": [
+    "Imbue Dice"
+   ],
+   "slots": 14,
+   "sets": {
+    "Dreadbringer": 4,
+    "Electrocution": 3,
+    "The Long Shadow": 3,
+    "Reverberation": 2,
+    "Treachery": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/22913/post-316789",
+   "title": "Fury's Alchemist build (High Reaper and Raid build)",
+   "date": "2025-09-24",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "slots": 15,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Otto's Irrevocable Power": 4,
+    "Zarigan's Arcane Enlightenment": 4,
+    "Lunar Magic": 3,
+    "The Inevitable Grave": 2,
+    "Voltaic Experiment": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/23116/post-320605",
+   "title": "Barbarian Tank looking for advices",
+   "date": "2025-10-04",
+   "kind": "loadout",
+   "role": "tank",
+   "mainStat": "Constitution",
+   "slots": 13,
+   "sets": {
+    "Bravery Throughout": 4,
+    "Electrocution": 4,
+    "Nystul's Mystical Defense": 4,
+    "Grandfather's Shield": 3,
+    "Shattered Device": 2,
+    "Snake Bite": 2
+   },
+   "note": "The replier's fighter tank."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/23359/post-323652",
+   "title": "Looking for endgame longbow ranger build/gear",
+   "date": "2025-10-12",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Crackshot Negotiator": 4,
+    "Spines of the Manticore": 4,
+    "The Long Shadow": 3,
+    "Reverberation": 2,
+    "The Wreath of Flame": 2,
+    "Wildhunter": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/23591/post-327186",
+   "title": "U75 - H-Elf Dps/DC Air Savant/Wild Mage Pure Caster",
+   "date": "2025-10-22",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Charisma",
+   "elements": [
+    "Electric"
+   ],
+   "slots": 10,
+   "sets": {
+    "Dragonsoul": 5,
+    "Electrocution": 2
+   },
+   "note": "Three slots left empty while a new gem levels."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/24053/post-335458",
+   "title": "Best in slot gear for DPS Druid",
+   "date": "2025-11-13",
+   "kind": "recommendation",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 5,
+    "Shattered Device": 4,
+    "Sucker Punch": 3,
+    "One Against Many": 2,
+    "The Long Shadow": 2,
+    "Treachery": 2
+   },
+   "note": "Recommended for raging Strength melee generally."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/24343/post-341524",
+   "title": "Alchemist Trapper?",
+   "date": "2025-11-30",
+   "kind": "recommendation",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "elements": [
+    "Cold"
+   ],
+   "slots": 14,
+   "sets": {
+    "Dragonsoul": 4,
+    "Eye of the Beholder": 4,
+    "Otto's Irrevocable Power": 4,
+    "Frozen Wanderer": 2
+   },
+   "note": "Alternative for the last two: 2 Zarigan's."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/24716/post-345497",
+   "title": "U75 SWF Centered Reaper-Endgame Dragon Lord",
+   "date": "2025-12-12",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 4,
+    "Shattered Device": 4,
+    "Next Fall": 3,
+    "One Against Many": 2,
+    "Sucker Punch": 2,
+    "Treachery": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/24740/post-345787",
+   "title": "Reaper Endgame Shifter Bear (11-6-3)",
+   "date": "2025-12-13",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 15,
+   "sets": {
+    "The Blood Feast": 5,
+    "Dreadbringer": 4,
+    "One Against Many": 2,
+    "Sucker Punch": 2,
+    "The Long Shadow": 2,
+    "Treachery": 2,
+    "Frozen Wanderer": 1
+   },
+   "note": "The \"lazy\" variant that keeps Blood Feast slotted."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/25004/post-349904",
+   "title": "U77 Meta DPS Warlock - Because Warlock Is Terrible",
+   "date": "2025-12-28",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 4,
+    "Shattered Device": 4,
+    "The Long Shadow": 3,
+    "One Against Many": 2,
+    "Sucker Punch": 2,
+    "Treachery": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/25389/post-356507",
+   "title": "Any Advice for Chain Build?",
+   "date": "2026-01-19",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 5,
+    "Treachery": 3,
+    "One Against Many": 2,
+    "Shattered Device": 2,
+    "Sucker Punch": 2,
+    "The Long Shadow": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/26352/post-373481",
+   "title": "Biff's DC trickster",
+   "date": "2026-03-04",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "slots": 15,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Otto's Irrevocable Power": 4,
+    "Zarigan's Arcane Enlightenment": 4,
+    "Lunar Magic": 3,
+    "The Inevitable Grave": 2,
+    "Voltaic Experiment": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/26388/post-374026",
+   "title": "Pure ATr caster build",
+   "date": "2026-03-05",
+   "kind": "loadout",
+   "role": "trickster",
+   "mainStat": "Intelligence",
+   "elements": [
+    "Cold"
+   ],
+   "slots": 15,
+   "sets": {
+    "Shadowstrike": 5,
+    "Elemental Avatar": 4,
+    "Sucker Punch": 3,
+    "Treachery": 3,
+    "Twilight's Cloak": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/26597/post-376661",
+   "title": "Arcane Trickster-cold/force specced",
+   "date": "2026-03-13",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "slots": 15,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Otto's Irrevocable Power": 4,
+    "Zarigan's Arcane Enlightenment": 4,
+    "Treachery": 3
+   },
+   "note": "The caster stick and artifact; the post also gives a crossbow with 3 Sucker Punch and 5 Shadowstrike."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/26639/post-377165",
+   "title": "Reaper Endgame Bladeforged Arcane Trickster",
+   "date": "2026-03-16",
+   "kind": "loadout",
+   "role": "trickster",
+   "mainStat": "Intelligence",
+   "elements": [
+    "Force"
+   ],
+   "slots": 15,
+   "sets": {
+    "Elemental Avatar": 6,
+    "Shadowstrike": 5,
+    "Treachery": 3,
+    "Eye of the Beholder": 1,
+    "The Inevitable Grave": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/26920/post-380912",
+   "title": "Theory crafting Pure Warlock",
+   "date": "2026-03-25",
+   "kind": "recommendation",
+   "role": "caster-dps",
+   "mainStat": "Charisma",
+   "elements": [
+    "Cold"
+   ],
+   "slots": 13,
+   "sets": {
+    "Elemental Avatar": 6,
+    "Dragonsoul": 5,
+    "Frozen Wanderer": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/27206/post-383463",
+   "title": "Half-Elf Stormsinger Build (DPS/CC/Healing)",
+   "date": "2026-04-02",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Charisma",
+   "elements": [
+    "Sonic"
+   ],
+   "slots": 11,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Lunar Magic": 3,
+    "Embraced by Light": 2,
+    "Reverberation": 2,
+    "Sanctified Fervor": 2,
+    "To Hell and Back": 2,
+    "The Inevitable Grave": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/27237/post-383834",
+   "title": "Flavored Soul - Endgame Reaper/Raid Healer",
+   "date": "2026-04-03",
+   "kind": "loadout",
+   "role": "healer",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Nystul's Mystical Defense": 4,
+    "Splendid Cacophony": 3,
+    "The Blood Feast": 3,
+    "Touch of Grace": 3,
+    "Electrocution": 2,
+    "Frozen Wanderer": 2,
+    "Grandfather's Shield": 2,
+    "Purity": 2,
+    "Snake Bite": 2,
+    "Soulweaver": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/27837/post-392235",
+   "title": "Help with Razorclaw handwraps build",
+   "date": "2026-05-04",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Dreadbringer": 5,
+    "Shattered Device": 4,
+    "Bravery Throughout": 2,
+    "One Against Many": 2,
+    "Sucker Punch": 2,
+    "The Long Shadow": 2,
+    "Treachery": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28035/post-395185",
+   "title": "Dps melee Wolf for high reaper",
+   "date": "2026-05-17",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 10,
+   "sets": {
+    "Shattered Device": 5,
+    "Dreadbringer": 4,
+    "Bravery Throughout": 1,
+    "One Against Many": 1,
+    "Sucker Punch": 1
+   },
+   "note": "The main weapon; the post also gives a 5-piece Prowess swap."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28022/post-395022",
+   "title": "Half-Elf Arcane Trickster Build",
+   "date": "2026-05-17",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Intelligence",
+   "elements": [
+    "Force"
+   ],
+   "extraGoals": [
+    "Imbue Dice"
+   ],
+   "slots": 15,
+   "sets": {
+    "Elemental Avatar": 6,
+    "Coalesced Magic": 3,
+    "Dragonsoul": 3,
+    "Reverberation": 2,
+    "Eye of the Beholder": 1,
+    "The Inevitable Grave": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28077/post-395697",
+   "title": "Barb Tank Build Challenge",
+   "date": "2026-05-20",
+   "kind": "loadout",
+   "role": "tank",
+   "mainStat": "Constitution",
+   "slots": 15,
+   "sets": {
+    "The Blood Feast": 5,
+    "Nystul's Mystical Defense": 4,
+    "Electrocution": 2,
+    "Frozen Wanderer": 2,
+    "Grandfather's Shield": 2,
+    "Purity": 2,
+    "Snake Bite": 2,
+    "Soulweaver": 2,
+    "Splendid Cacophony": 2,
+    "Touch of Grace": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28444/post-401976",
+   "title": "Cleric Healer/Tank for Endgame Content",
+   "date": "2026-06-08",
+   "kind": "loadout",
+   "role": "healer",
+   "mainStat": "Wisdom",
+   "slots": 15,
+   "sets": {
+    "Nystul's Mystical Defense": 4,
+    "Purity": 4,
+    "Embraced by Light": 3,
+    "Electrocution": 2,
+    "Grandfather's Shield": 2,
+    "Snake Bite": 2,
+    "Soulweaver": 2,
+    "Splendid Cacophony": 2,
+    "To Hell and Back": 2,
+    "Touch of Grace": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28476/post-402518",
+   "title": "Archmage - Solo R10",
+   "date": "2026-06-10",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "slots": 15,
+   "sets": {
+    "Otto's Irrevocable Power": 5,
+    "Dragonsoul": 4,
+    "Eye of the Beholder": 4,
+    "The Inevitable Grave": 2,
+    "Voltaic Experiment": 2,
+    "Zarigan's Arcane Enlightenment": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28565/post-404246",
+   "title": "Onlygod's Angel of Destruction Build",
+   "date": "2026-06-16",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": "Strength",
+   "slots": 13,
+   "sets": {
+    "Dreadbringer": 4,
+    "One Against Many": 2,
+    "Treachery": 2,
+    "Bravery Throughout": 1,
+    "Radiant Shield": 1,
+    "Sucker Punch": 1,
+    "Technomage": 1,
+    "The Enlightened Step": 1,
+    "Ultimate Fury": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28590/post-404521",
+   "title": "Warforged Dragon Disciple",
+   "date": "2026-06-16",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "elements": [
+    "Electric"
+   ],
+   "slots": 11,
+   "sets": {
+    "Electrocution": 3,
+    "The Long Shadow": 3,
+    "Celerity": 2,
+    "Dreadbringer": 2,
+    "Vigilance": 2,
+    "Elemental Avatar": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28628/post-405184",
+   "title": "[Build]Ranger - Solo R10",
+   "date": "2026-06-17",
+   "kind": "loadout",
+   "role": "ranged",
+   "mainStat": "Dexterity",
+   "slots": 15,
+   "sets": {
+    "Crackshot Negotiator": 4,
+    "Spines of the Manticore": 4,
+    "Wildhunter": 4,
+    "Dreadbringer": 3,
+    "The Wreath of Flame": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28740/post-406749",
+   "title": "[Build]I Tried Dark Apostate on R10 Solo",
+   "date": "2026-06-21",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Wisdom",
+   "elements": [
+    "Negative"
+   ],
+   "slots": 15,
+   "sets": {
+    "Lunar Magic": 5,
+    "Dragonsoul": 4,
+    "Eye of the Beholder": 4,
+    "Celerity": 2,
+    "The Inevitable Grave": 2,
+    "Vigilance": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/28882/post-409168",
+   "title": "[Build]Sorcerer - R10 Solo or Raid",
+   "date": "2026-06-28",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Charisma",
+   "slots": 15,
+   "sets": {
+    "Lunar Magic": 5,
+    "Otto's Irrevocable Power": 4,
+    "Dragonsoul": 2,
+    "Embraced by Light": 2,
+    "Reverberation": 2,
+    "Sanctified Fervor": 2,
+    "To Hell and Back": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/27653/post-410974",
+   "title": "Arcane Trickster Filigrees",
+   "date": "2026-07-02",
+   "kind": "recommendation",
+   "role": "caster-dps",
+   "mainStat": "Intelligence",
+   "elements": [
+    "Force"
+   ],
+   "slots": 12,
+   "sets": {
+    "Coalesced Magic": 5,
+    "Lunar Magic": 4,
+    "Elemental Avatar": 3
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/29555/post-419300",
+   "title": "Swash build r+",
+   "date": "2026-07-26",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Prowess": 5,
+    "Dreadbringer": 4,
+    "Shattered Device": 4,
+    "Bravery Throughout": 2,
+    "One Against Many": 2,
+    "Sucker Punch": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/29591/post-419709",
+   "title": "Reaper Endgame Mindcleaver Tower Shield AC Tank",
+   "date": "2026-07-27",
+   "kind": "loadout",
+   "role": "tank",
+   "mainStat": "Constitution",
+   "extraGoals": [
+    "Armor Class"
+   ],
+   "slots": 15,
+   "sets": {
+    "Unbreakable": 5,
+    "Bravery Throughout": 4,
+    "Technomage": 4,
+    "Grandfather's Shield": 3,
+    "Snake Bite": 2,
+    "Dreadbringer": 1,
+    "Shattered Device": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/29704/post-421498",
+   "title": "Steelmaiden - U81",
+   "date": "2026-07-31",
+   "kind": "loadout",
+   "role": "tank",
+   "mainStat": "Constitution",
+   "extraGoals": [
+    "Armor Class"
+   ],
+   "slots": 12,
+   "sets": {
+    "Unbreakable": 5,
+    "Bravery Throughout": 4,
+    "Technomage": 4,
+    "The City's Beacon": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/30240/post-429668",
+   "title": "Pure monk SWF R+",
+   "date": "2026-08-28",
+   "kind": "loadout",
+   "role": "melee",
+   "mainStat": null,
+   "slots": 15,
+   "sets": {
+    "Prowess": 5,
+    "Dreadbringer": 4,
+    "The Enlightened Step": 3,
+    "One Against Many": 2,
+    "Sucker Punch": 2,
+    "The City's Beacon": 2,
+    "Divinity": 1,
+    "Ultimate Fury": 1
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/30581/post-436299",
+   "title": "U81 First Life Cold Alchemist Nuker",
+   "date": "2026-09-15",
+   "kind": "loadout",
+   "role": "caster-dps",
+   "mainStat": "Intelligence",
+   "elements": [
+    "Cold"
+   ],
+   "slots": 15,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Frozen Wanderer": 4,
+    "Otto's Irrevocable Power": 4,
+    "Dragonsoul": 3,
+    "The Inevitable Grave": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/30721/post-438908",
+   "title": "Bard the useful First Lifer build",
+   "date": "2026-09-21",
+   "kind": "loadout",
+   "role": "tank",
+   "mainStat": "Constitution",
+   "slots": 15,
+   "sets": {
+    "Unbreakable": 5,
+    "Purity": 4,
+    "Technomage": 4,
+    "Grandfather's Shield": 3,
+    "Touch of Grace": 2,
+    "Snake Bite": 1,
+    "Soulweaver": 1,
+    "Splendid Cacophony": 1
+   },
+   "note": "A first-life bard; defensive sets."
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/31015/post-444862",
+   "title": "Barbarian Instant Kill DC Primer",
+   "date": "2026-10-03",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "slots": 15,
+   "sets": {
+    "Eye of the Beholder": 4,
+    "Otto's Irrevocable Power": 4,
+    "Zarigan's Arcane Enlightenment": 4,
+    "Lunar Magic": 3,
+    "The Inevitable Grave": 2,
+    "The Serpent": 2,
+    "Voltaic Experiment": 2
+   }
+  },
+  {
+   "source": "https://forums.ddo.com/index.php?threads/30476/post-459254",
+   "title": "Trying to flush out a U82 Tanky Arti Caster - Looking for Ideas",
+   "date": "2026-11-06",
+   "kind": "loadout",
+   "role": "caster-dc",
+   "mainStat": "Intelligence",
+   "elements": [
+    "Force"
+   ],
+   "slots": 15,
+   "sets": {
+    "Lunar Magic": 5,
+    "Eye of the Beholder": 4,
+    "Electrocution": 2,
+    "Shards of Mechanus": 2,
+    "The Inevitable Grave": 2,
+    "The Serpent": 2,
+    "Voltaic Experiment": 2,
+    "Zarigan's Arcane Enlightenment": 2,
+    "Nystul's Mystical Defense": 1
+   },
+   "note": "Raid filigrees in both weapon and artifact (\"double-stacked\")."
+  }
+ ]
+}

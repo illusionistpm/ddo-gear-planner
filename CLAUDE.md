@@ -16,6 +16,9 @@ non-obvious or have caused real bugs - the rest is discoverable from the code.
   copy; see `shared/README.md`.
 - `tools/visual-diff/` — before/after screenshot harness for changes that
   should look identical. See its README.
+- `tools/ddobuilder-names/` — generates the map Copy for DDOBuilder writes
+  DDOBuilder's augment and filigree names from, out of a DDOBuilder checkout.
+  See its README.
 
 Inside `site/src/app/`, non-component files are grouped by area:
 

@@ -8,7 +8,9 @@ import { AnalyticsService } from '../shared/analytics.service';
 import { AuthService } from '../shared/auth.service';
 import { Clipboard } from '../shared/clipboard';
 import { CurrentBuildState } from '../build/current-build.service';
+import { DdoBuilderNames, DdoBuilderNamesService } from '../build/ddobuilder/ddobuilder-names.service';
 import { EquippedService } from '../planner/equipped.service';
+import { FiligreeChoice } from '../gear/filigree';
 import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { QueryParamsService } from '../build/query-params.service';
 import { ShortLinksService } from '../build/short-links.service';
@@ -35,8 +37,10 @@ describe('BuildShareMenuComponent', () => {
   let auth: MockedObject<AuthService>;
   let affixPackages: MockedObject<AffixPackagesService>;
   let filigree: MockedObject<FiligreeLoadoutService>;
+  let ddoBuilderNames: { load: Mock; get: Mock };
 
   beforeEach(() => {
+    ddoBuilderNames = { load: vi.fn().mockResolvedValue(null), get: vi.fn().mockReturnValue(null) };
     shortLinks = {
       create: vi.fn().mockName('ShortLinksService.create')
     } as unknown as MockedObject<ShortLinksService>;
@@ -78,7 +82,8 @@ describe('BuildShareMenuComponent', () => {
       markForCheck: vi.fn().mockName('ChangeDetectorRef.markForCheck')
     };
     const component = new BuildShareMenuComponent(new ShareLinkResolverService(shortLinks, queryParams), equipped, analytics, auth,
-      cdr as unknown as ChangeDetectorRef, affixPackages, filigree);
+      cdr as unknown as ChangeDetectorRef, affixPackages, filigree,
+      ddoBuilderNames as unknown as DdoBuilderNamesService);
     component.buildState = makeState(state);
     component.isAuthenticated = isAuthenticated;
     component.ngOnInit();
@@ -161,6 +166,18 @@ describe('BuildShareMenuComponent', () => {
     expect(Clipboard.copy).toHaveBeenCalledWith('Belt: Agile Belt\n');
     expect(component.justCopied).toBe('ddobuilder');
     expect(analytics.track).toHaveBeenCalledWith('copy_build', expect.objectContaining({ copy_kind: 'ddobuilder', link_kind: 'none' }));
+  });
+
+  it("starts loading DDOBuilder's names as it opens, and copies the filigrees by them once they have", () => {
+    const component = open();
+    expect(ddoBuilderNames.load).toHaveBeenCalled();
+    const weapon: FiligreeChoice[] = [{ name: 'Celerity: Dexterity', rare: true }];
+    filigree.getShown.mockImplementation((host: string) => host === 'weapon' ? weapon : []);
+    ddoBuilderNames.get.mockReturnValue({ augments: {}, filigrees: { 'Celerity: Dexterity': 'Celerity: +1 Dexterity' } } as DdoBuilderNames);
+
+    component.copyForDdoBuilder();
+
+    expect(Clipboard.copy).toHaveBeenCalledWith('Belt: Agile Belt\nFiligree 1: Celerity: +1 Dexterity (Rare)\n');
   });
 
   it("leaves the clipboard alone for DDOBuilder when nothing is equipped, saying why", () => {

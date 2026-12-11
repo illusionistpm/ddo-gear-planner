@@ -1,0 +1,40 @@
+{
+  "augments": {
+    "^Ruby of (Combustion|Corrosion|Glaciation|Magnetism|Resonance)$": "Ruby of \\1 Spell Power",
+    "^Ruby of Devotion$": "Ruby of Positive Spell Power",
+    "^Ruby of Nullification$": "Ruby of Negative Spell Power",
+    "^Ruby of Radiance$": "Ruby of Light/Alignment Spell Power",
+    "^Ruby of Reconstruction$": "Ruby of Repair/Rust Spell Power",
+    "^Ruby of Acid$": "Ruby of Acid Damage",
+    "^Ruby of Flame$": "Ruby of Fire Damage",
+    "^Ruby of Frost$": "Ruby of Cold Damage",
+    "^Ruby of Shock$": "Ruby of Electric Damage",
+    "^Ruby of (Chaos|Evil|Good)$": "Ruby of \\1 DR Bypass",
+    "^Ruby of Order$": "Ruby of Law DR Bypass",
+    "^Set Augment: (.*)$": "\\1",
+    "^Sapphire of Negative Amplification$": "Sapphire of Negative Healing Amplification",
+    "^Solar Gem of Damage (\\(.*\\))$": "Solar Gem of Weapon Damage \\1",
+    "^Solar Gem of MRR Cap (\\(.*\\))$": "Solar Gem of Magical Resistance Rating Cap \\1",
+    "^Topaz of Feather Falling$": "Topaz of Feather Fall",
+    "^Ruby of Adamantine Arms$": "Ruby of Adamantine DR Bypass",
+    "^Ruby of Iron Blows$": "Ruby of Cold Iron DR Bypass",
+    "^Ruby of Silvered Strikes$": "Ruby of Silver DR Bypass",
+    "^Ruby of the Gatekeepers$": "Ruby of Byeshk DR Bypass",
+    "Essence of the Nullscale Armor": "Essence of Nullscale Armor"
+  },
+  "filigrees": {
+    "Bravery Throughout: Threat Increase": "Bravery Throughout: +50% Melee Threat",
+    "Final Burial: Turn Undead Maximum Dice": "Final Burial: +3 Turn Undead Max Dice",
+    "Otto's Irrevocable Power: Spell Failure Reduction": "Otto's Irrevocable Power: -10% Arcane Spell Failure",
+    "Snake Bite: Poison Attacks": "Snake Bite: +4 Poison Attack DCs",
+    "Snowpeak's Gifts: Dodge and Max Dodge": "Snowpeak's Gifts: +1% Dodge and Maximum Dodge",
+    "The Serpent: Negative and Poison Spell Power": "The Serpent: +9 Negative/Poison Spell Power",
+    "Trapper's Delight: Trap Saving Throws": "Trapper's Delight: +4 Trap Saves",
+    "Lunar Magic/The Serpent: Intelligence": "Lunar Magic/Serpent +2 Intelligence",
+    "The Abiding Path/Elemental Avatar: Wisdom": "Abiding Path/Elemental Avatar +2 Wisdom",
+    "The City's Beacon/The Enlightened Step: Strength": "City's Beacon/Enlightened Step +2 Strength",
+    "Technomage: Runearm DC": "Technomage: +1 Rune Arm DC",
+    "The Long Shadow: Stealth": "The Long Shadow: +2 to Hide and Move Silently",
+    "Electrocution: Air Elemental Knockdown": "Electrocution: Air Elemental Protection"
+  }
+}

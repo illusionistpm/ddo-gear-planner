@@ -48,6 +48,10 @@ ESSENCE_CRAFTING_COLUMNS = {
     'Dual Prefixes': 'Prefix',
     'Single Prefixes': 'Prefix',
     'Suffixes': 'Suffix',
+    # The Trinkets table splits its Suffixes heading over two columns
+    # ("Suff" | "ixes") to center it over a single column of content.
+    'Suff': 'Suffix',
+    'ixes': 'Suffix',
     'Extra': 'Extra',
 }
 
@@ -415,6 +419,9 @@ def get_direct_text_without_nested_lists(li) -> str:
     # Since 7 December 2026 the wiki shows a dual prefix's effects in a tooltip
     # ('Watchful<icon>[Heightened Awareness + Dodge]') where it printed them in
     # parentheses. Put the parentheses back; 'One of ...' tooltips have no ' + '.
+    # The Trinkets table abbreviates Insightful as <abbr title="Insightful">Ins</abbr>.
+    for abbreviation in li_copy.find_all('abbr', title=True):
+        abbreviation.string = abbreviation['title']
     for tooltip in li_copy.select('span.has_tooltip > span.tooltip'):
         tooltip_text = tooltip.get_text(' ', strip=True)
         if re.fullmatch(r'[^+()]+ \+ [^+()]+', tooltip_text):
@@ -504,7 +511,8 @@ def expand_wiki_one_of(affix: str) -> list[str] | None:
     match = WIKI_ONE_OF.match(affix)
     if match is None:
         return None
-    noun = match.group('noun').strip().title()
+    # A '*' after the noun points at a footnote: '(Alignment) Effect * One of ...'.
+    noun = match.group('noun').strip(' *').title()
     if noun.lower() in WIKI_ONE_OF_SKIPPED_NOUNS:
         return []
     affixes = []
@@ -533,7 +541,7 @@ WIKI_GROUP_HEADING = re.compile(r'^(Insightful )?\([^()]+\)\s*:\s*(.*)$')
 # entry: "(element) Resistant ⇒ Acid (Earth) (Acid Resistance + Resistance),
 # Flame (...), ... or Lightning (...)". Each variant is the option the wiki
 # used to list on its own: "Acid Resistant (Acid Resistance + Resistance)".
-ELEMENT_DUAL_AFFIX = re.compile(r'^\(element\)\s+(?P<suffix>[^()⇒]+?)\s+\(element\)\s+[^()⇒]+?\s*⇒\s*(?P<variants>.+)$', re.IGNORECASE)
+ELEMENT_DUAL_AFFIX = re.compile(r'^\(elem\w*\)\s+(?P<suffix>[^()⇒]+?)\s+\(element\)\s+[^()⇒]+?\s*⇒\s*(?P<variants>.+)$', re.IGNORECASE)
 ELEMENT_DUAL_VARIANT = re.compile(r'^(?P<element>[^\s()]+)(?:\s+\([^()+]+\))*\s+\((?P<effects>[^()]+\+[^()]+)\)$')
 # The element word the options were already named with, where the wiki's differs.
 ELEMENT_DUAL_NAMES = {'Lightning': 'Electric'}
@@ -549,6 +557,22 @@ ELEMENT_DUAL_OPTION_NAMES = {
 # Since December 2026 the wiki repeats a dual prefix's name inside its
 # parentheses: "Willful (Willful ⇒ Wisdom + Will Save)".
 DUAL_AFFIX_REPEATED_NAME = re.compile(r'^(?P<name>[^()]+?)\s*\(\s*(?P=name)\s*⇒\s*', re.IGNORECASE)
+
+
+# Since 11 December 2026 a choice can also read "(Range) Alacrity ⇒ Melee
+# Alacrity or Ranged Alacrity" or "Double (Hit) ⇒ Doublestrike (Melee Only), or
+# Doubleshot (...)": the kind in parentheses, then the options as full names
+# after the arrow.
+WIKI_ARROW_CHOICE = re.compile(r'^(?P<insightful>Insightful )?[^()⇒+]*\([^()+]+\)[^()⇒+]*⇒\s*(?P<options>[^+]+)$')
+
+
+def expand_wiki_arrow_choice(affix: str) -> list[str] | None:
+    match = WIKI_ARROW_CHOICE.match(affix)
+    if match is None:
+        return None
+    affixes = list(dict.fromkeys(WIKI_ONE_OF_NAMES.get(option, option)
+                                 for option in get_wiki_one_of_options(match.group('options'))))
+    return with_insightful_prefix(affixes) if match.group('insightful') else affixes
 
 
 def expand_element_dual_affix(affix: str) -> list[str] | None:
@@ -587,6 +611,9 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     one_of = expand_wiki_one_of(affix)
     if one_of is not None:
         return one_of
+    arrow_choice = expand_wiki_arrow_choice(affix)
+    if arrow_choice is not None:
+        return arrow_choice
     # Since 6 December 2026 the wiki says 'Elemental Resistance' and
     # 'Elemental Absorption' for what it called 'Resistance' and 'Absorption',
     # and names some entries' bonus type: 'Healing Amplification (competence bonus)'.

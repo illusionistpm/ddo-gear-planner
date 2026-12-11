@@ -126,8 +126,11 @@ function perAttributePoint(gearDB: GearDbService): number {
  * attribute points that add as much, the same rate the [W] credit uses.
  */
 export function perDamagePercent(gearDB: GearDbService): number {
-  return REFERENCE_HIT_DAMAGE / 100 * ATTRIBUTE_POINTS_PER_DAMAGE * perAttributePoint(gearDB);
+  return ATTRIBUTE_POINTS_PER_DAMAGE_PERCENT * perAttributePoint(gearDB);
 }
+
+/** The attribute points that add as much damage as 1% does: 1 damage on a REFERENCE_HIT_DAMAGE hit. */
+export const ATTRIBUTE_POINTS_PER_DAMAGE_PERCENT = REFERENCE_HIT_DAMAGE / 100 * ATTRIBUTE_POINTS_PER_DAMAGE;
 
 /**
  * A weapon's [W] damage for scoring: its [W] times the reference die plus its own bonus inside the

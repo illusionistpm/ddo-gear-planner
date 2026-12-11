@@ -3,6 +3,14 @@
     margin: var(--space-12) 0 var(--space-8);
 }
 
+/* A heading with the set's Auto fill menu at its end. */
+.filigree-set-section-head {
+    align-items: center;
+    display: flex;
+    gap: var(--space-8);
+    justify-content: space-between;
+}
+
 /* A set's name over its bonuses, or a group's over its pieces, when the panel shows two sets. */
 .filigree-set-subtitle {
     color: var(--text-secondary);
@@ -54,8 +62,15 @@
     overflow-wrap: anywhere;
 }
 
+/* Gives a tracked affix: as the planner marks a bonus that helps (the "Best" rank). */
+.filigree-set-piece-tracked {
+    color: var(--rank-best-color);
+    font-weight: 700;
+}
+
 .filigree-set-piece-rare {
     color: var(--text-secondary);
+    font-weight: 400;
 }
 
 .filigree-set-piece-buttons {

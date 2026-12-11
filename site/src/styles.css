@@ -725,6 +725,23 @@ a:focus {
   opacity: 0.72;
 }
 
+/* A host's button on a filigree the host already holds: pressed, and a click takes it out. */
+.equip-button.is-slotted {
+  background: var(--surface-color);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.equip-button.is-slotted .fa-check {
+  margin-right: 0.25em;
+}
+
+.equip-button.is-slotted:hover,
+.equip-button.is-slotted:focus {
+  background: rgba(var(--primary-color-rgb), 0.1);
+  color: var(--primary-color);
+}
+
 :root.dark-theme .equip-button {
   background: #172033;
   border-color: rgba(96, 165, 250, 0.72);
@@ -746,6 +763,13 @@ a:focus {
   box-shadow: none;
   color: #94a3b8;
   opacity: 0.68;
+}
+
+:root.dark-theme .equip-button.is-slotted {
+  background: var(--surface-color);
+  border-color: var(--primary-color);
+  box-shadow: none;
+  color: var(--primary-color);
 }
 
 /* Higher-contrast primary button when placed on blue section headers */
@@ -943,9 +967,11 @@ select.form-control {
  * styles inline (z-index 1055, below the drawers the picker can sit in), so it can only be
  * reached from here, and only with !important. On phones the wrapper becomes a panel across
  * the viewport; the menu inside it stays position: static, which ngbDropdown also sets inline.
+ * A filigree set's Auto fill menu, which opens from the set drawer, needs the same layer.
  */
 .crafting-picker-container,
-.filigree-picker-container {
+.filigree-picker-container,
+.filigree-fill-container {
   z-index: 1300 !important;
 }
 

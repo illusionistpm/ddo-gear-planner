@@ -8,6 +8,7 @@ import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { FiltersService } from '../planner/filters.service';
 import { Item } from '../gear/item';
 import { MAX_FILIGREE_SLOTS_AFFIX } from '../affixes/filigree-affix';
+import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 
 const weapon = () => new Item({ name: 'Test Longsword', slot: 'Weapon', type: 'Longswords', ml: 30, affixes: [], crafting: [], quests: [] });
 const artifact = (slots: number) => new Item({
@@ -90,6 +91,43 @@ describe('FiligreeSlotsComponent', () => {
       '1 | Celerity: Dexterity | Dexterity +1, Physical Sheltering +2',
       '2 | Empty slot',
     ]);
+  });
+
+  it('opens the list of every filigree set in the drawer', () => {
+    equipped.set(weapon());
+    const element = render('weapon');
+    expand(element);
+
+    element.querySelector<HTMLButtonElement>('.filigree-slots-browse')!.click();
+
+    expect(TestBed.inject(SuggestionDrawerService).currentState).toEqual({ kind: 'filigreeSets' });
+  });
+
+  it('links each set the host has pieces of, with its pieces over both hosts, to that set in the drawer', () => {
+    equipped.set(weapon());
+    equipped.set(artifact(2));
+    filigree.set('weapon', 0, { name: 'Ultimate Fury: Strength', rare: false });
+    filigree.set('weapon', 1, { name: 'Celerity: Dexterity', rare: false });
+    filigree.set('artifact', 0, { name: 'Ultimate Fury: Rage', rare: false });
+    const element = render('weapon');
+    expand(element);
+
+    const rows = Array.from(element.querySelectorAll<HTMLElement>('.filigree-slots-set'));
+    expect(rows.map(row => row.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Set: Ultimate Fury (2)', 'Set: Celerity (1)']);
+    rows[0].querySelector<HTMLButtonElement>('.set-link')!.click();
+    expect(TestBed.inject(SuggestionDrawerService).currentState).toEqual({ kind: 'filigreeSet', setName: 'Ultimate Fury' });
+  });
+
+  it('leaves the sets to the crafting view\'s own list when embedded there', () => {
+    equipped.set(weapon());
+    filigree.set('weapon', 0, { name: 'Celerity: Dexterity', rare: false });
+    fixture = TestBed.createComponent(FiligreeSlotsComponent);
+    fixture.componentRef.setInput('host', 'weapon');
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.filigree-slots-set')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.filigree-slots-browse')).not.toBeNull();
   });
 
   it('strikes through a duplicate\'s bonuses but not its name', () => {

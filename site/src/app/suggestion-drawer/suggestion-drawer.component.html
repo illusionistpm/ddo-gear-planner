@@ -17,9 +17,13 @@
       <app-items-in-set [setName]="state.setName"></app-items-in-set>
     }
 
+    @if (state.kind === 'filigreeSets') {
+      <app-filigree-set-list></app-filigree-set-list>
+    }
+
     @if (state.kind === 'filigreeSet') {
       <app-filigree-set-drawer [setName]="state.setName"></app-filigree-set-drawer>
-    } @else {
+    } @else if (state.kind !== 'filigreeSets') {
       <!-- The keyboard's way through the list (see onKeydown), where there's a keyboard. -->
       <p class="kbd-hint drawer-kbd-hint" aria-hidden="true">
         <kbd>↑</kbd><kbd>↓</kbd> move <span class="drawer-kbd-sep">·</span>

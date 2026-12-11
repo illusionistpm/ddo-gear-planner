@@ -10,6 +10,7 @@ import { CountedFiligree, FILIGREE_HOST_TEXT, FiligreeChoice, FiligreeHost } fro
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
 import { describeFiligreeAffixes } from '../gear/filigree-text';
+import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 
 export interface FiligreeSlotRow {
   index: number;
@@ -21,6 +22,12 @@ export interface FiligreeSlotRow {
   setText: string;
 }
 
+/** A set this host has pieces of, with its pieces over both hosts. */
+export interface FiligreeStartedSet {
+  name: string;
+  pieces: number;
+}
+
 /** Which hosts the player has expanded, kept while the page is open (cards are re-created on a slot change). */
 const expandedHosts = new Set<FiligreeHost>();
 
@@ -30,8 +37,12 @@ const expandedHosts = new Set<FiligreeHost>();
  * lists the filigrees and one empty slot after them while the item has room; removing one slides
  * the rest up. Each slot opens the picker in a popup, as an augment slot does; it is loaded on first use.
  *
+ * Under the slots, each set the host has pieces of links to its bonuses and pieces in the drawer,
+ * written as an item's set row is ("Set: Dreadbringer (3)"), to add more or move them; then
+ * Browse filigree sets opens every set.
+ *
  * `embedded`, in the crafting slots view, drops the collapsible header: the rows are always out,
- * under a heading the view gives them.
+ * under a heading the view gives them. The view lists the sets in progress itself.
  */
 @Component({
   selector: 'app-filigree-slots',
@@ -53,6 +64,8 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
   filledCount = 0;
   /** "Slots 5-10 not unlocked yet", when the player has said the item isn't fully upgraded; else ''. */
   lockedText = '';
+  /** The sets this host has pieces of, in the order their first pieces sit. */
+  startedSets: FiligreeStartedSet[] = [];
 
   pickerIndex: number | null = null;
   pickerComponent: Type<unknown> | null = null;
@@ -73,6 +86,7 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     private filigreeDb: FiligreeDbService,
     private gearDb: GearDbService,
     private analytics: AnalyticsService,
+    private drawer: SuggestionDrawerService,
     private changeDetector: ChangeDetectorRef
   ) { }
 
@@ -174,6 +188,20 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     this.choose(row.index, null);
   }
 
+  /** One set's bonuses and pieces in the drawer, to add more of it or move them. */
+  openSet(name: string) {
+    this.closePicker();
+    this.analytics.track('open_filigree_set', { source: 'filigree_slots' });
+    this.drawer.openFiligreeSet(name);
+  }
+
+  /** Every filigree set with its bonuses and pieces, the best for the build first, in the drawer. */
+  browseSets() {
+    this.closePicker();
+    this.analytics.track('open_filigree_sets', { host: this.host, embedded: this.embedded });
+    this.drawer.openFiligreeSets();
+  }
+
   /** The item has only `unlocked` slots open so far. */
   lockFrom(unlocked: number) {
     this.filigree.setUnlocked(this.host, unlocked);
@@ -210,6 +238,12 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
       this.rows.push({ index: shown.length, choice: null, duplicate: false, affixText: '', setText: '' });
     }
     this.filledCount = shown.length;
+    const setPieces = this.filigree.getSetPieces();
+    const names = [...new Set(shown.flatMap(choice => this.filigreeDb.getSets(choice.name)))];
+    this.startedSets = this.embedded ? [] : names.map(name => ({
+      name,
+      pieces: setPieces.get(name) ?? 0,
+    }));
     if (this.pickerIndex !== null && this.pickerIndex >= this.rows.length) {
       this.closePicker();
     }

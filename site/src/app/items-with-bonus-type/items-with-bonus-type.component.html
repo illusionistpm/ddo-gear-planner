@@ -264,9 +264,11 @@
               </div>
               <div class="filigree-slot-buttons">
                 @for (host of filigreeHosts; track host) {
-                  <button type="button" class="equip-button" [disabled]="!!filigree.getAppendBlocker(host, match.name)"
-                      [title]="filigree.getAppendTitle(host, match.name)"
-                      (click)="slotFiligree(match.name, host)">{{filigreeHostText[host].label}}</button>
+                  @let held = filigree.holds(host, match.name);
+                  <button type="button" class="equip-button" [class.is-slotted]="held" [attr.aria-pressed]="held"
+                      [disabled]="!held && !!filigree.getAppendBlocker(host, match.name)"
+                      [title]="filigree.getToggleTitle(host, match.name)"
+                      (click)="slotFiligree(match.name, host)">@if (held) {<span class="fas fa-check" aria-hidden="true"></span> }{{filigreeHostText[host].label}}</button>
                 }
               </div>
             </div>

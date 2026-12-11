@@ -6,6 +6,7 @@ import { EquippedService } from '../planner/equipped.service';
 import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { Item } from '../gear/item';
 import { MAX_FILIGREE_SLOTS_AFFIX } from '../affixes/filigree-affix';
+import { UndoService } from '../undo/undo.service';
 
 const weapon = () => new Item({ name: 'Test Longsword', slot: 'Weapon', type: 'Longswords', ml: 30, affixes: [], crafting: [], quests: [] });
 const artifact = (slots: number) => new Item({
@@ -36,6 +37,42 @@ describe('FiligreeSetDetailsComponent', () => {
   const button = (row: HTMLElement, text: string) => Array.from(row.querySelectorAll<HTMLButtonElement>('.equip-button'))
     .find(candidate => candidate.textContent!.trim() === text)!;
   const tierRows = (element: HTMLElement) => Array.from(element.querySelectorAll('.set-bonus-summary-row'));
+
+  it('auto fills the set from its own page, with rare copies when the switch is on', () => {
+    equipped.set(weapon());
+    // Only the rare copies of Dreadbringer's Fortitude and Strength give Magical Sheltering.
+    equipped.addImportantAffix('Magical Sheltering');
+    const element = render('Dreadbringer');
+    const open = () => {
+      element.querySelector<HTMLButtonElement>('.filigree-set-section-head .filigree-fill-toggle')!.click();
+      fixture.detectChanges();
+    };
+    const pick = (pieces: string) => {
+      Array.from(document.querySelectorAll<HTMLButtonElement>('.filigree-fill-option'))
+        .find(option => option.querySelector('.filigree-fill-option-tier')!.textContent!.trim().startsWith(pieces))!.click();
+      fixture.detectChanges();
+    };
+
+    open();
+    pick('2 pc');
+    expect(filigree.getLoadout().weapon).toEqual([
+      { name: 'Dreadbringer: Armor Class', rare: false }, { name: 'Dreadbringer: Dexterity', rare: false },
+    ]);
+    TestBed.inject(UndoService).undo();
+
+    open();
+    const rare = document.querySelector<HTMLInputElement>('.filigree-fill-rare input')!;
+    rare.checked = true;
+    rare.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    // The menu stays open to pick from.
+    expect(document.querySelector('.filigree-fill-option')).toBeTruthy();
+    pick('2 pc');
+
+    expect(filigree.getLoadout().weapon).toEqual([
+      { name: 'Dreadbringer: Fortitude', rare: true }, { name: 'Dreadbringer: Strength', rare: true },
+    ]);
+  });
 
   it('lists the set\'s bonuses, dimmed until enough pieces are slotted', () => {
     const element = render();
@@ -94,17 +131,27 @@ describe('FiligreeSetDetailsComponent', () => {
     expect(pieceRow(element, 'Strength').querySelector('.filigree-set-piece-slotted')!.textContent!.trim()).toBe('×1 slotted');
   });
 
-  it('disables a host the filigree is already in, as the bonus-type drawer does', () => {
+  it('presses a host the filigree is in, and takes it out again on a second click', () => {
     equipped.set(weapon());
     equipped.set(artifact(2));
+    filigree.set('weapon', 0, { name: 'Celerity: Dexterity', rare: false });
     const element = render();
+    const weaponButton = () => button(pieceRow(element, 'Strength'), 'Weapon');
 
-    button(pieceRow(element, 'Strength'), 'Weapon').click();
+    weaponButton().click();
     fixture.detectChanges();
 
-    expect(button(pieceRow(element, 'Strength'), 'Weapon').disabled).toBe(true);
-    expect(button(pieceRow(element, 'Strength'), 'Weapon').title).toBe('Already in the weapon');
-    expect(button(pieceRow(element, 'Strength'), 'Artifact').disabled).toBe(false);
+    expect(filigree.getLoadout().weapon.map(choice => choice.name)).toEqual(['Celerity: Dexterity', 'Ultimate Fury: Strength']);
+    expect(weaponButton().disabled).toBe(false);
+    expect(weaponButton().getAttribute('aria-pressed')).toBe('true');
+    expect(weaponButton().title).toBe('Take it out of the weapon');
+    expect(button(pieceRow(element, 'Strength'), 'Artifact').getAttribute('aria-pressed')).toBe('false');
+
+    weaponButton().click();
+    fixture.detectChanges();
+
+    expect(filigree.getLoadout().weapon.map(choice => choice.name)).toEqual(['Celerity: Dexterity']);
+    expect(weaponButton().getAttribute('aria-pressed')).toBe('false');
   });
 
   it('disables a host that is missing or full, saying why', () => {
@@ -119,5 +166,43 @@ describe('FiligreeSetDetailsComponent', () => {
 
     expect(button(pieceRow(element, 'Rage'), 'Artifact').disabled).toBe(true);
     expect(button(pieceRow(element, 'Rage'), 'Artifact').title).toBe('No room left');
+  });
+
+  it('marks the pieces that give a tracked affix, and can list them first', () => {
+    equipped.addImportantAffix('Constitution');
+    fixture = TestBed.createComponent(FiligreeSetDetailsComponent);
+    fixture.componentRef.setInput('setNames', ['Ultimate Fury']);
+    fixture.componentRef.setInput('trackedFirst', true);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const names = Array.from(element.querySelectorAll('.filigree-set-piece-name'), name => name.firstChild!.textContent!.trim());
+
+    expect(names[0]).toBe('Constitution');
+    expect(pieceRow(element, 'Constitution').querySelector('.filigree-set-piece-tracked')).toBeTruthy();
+    expect(pieceRow(element, 'Strength').querySelector('.filigree-set-piece-tracked')).toBeNull();
+  });
+
+  it('keeps the wiki order unless asked, and follows the tracked affixes as they change', () => {
+    const element = render();
+    expect(element.querySelector('.filigree-set-piece-tracked')).toBeNull();
+
+    equipped.addImportantAffix('Strength');
+    fixture.detectChanges();
+
+    expect(pieceRow(element, 'Strength').querySelector('.filigree-set-piece-tracked')).toBeTruthy();
+    const names = Array.from(element.querySelectorAll('.filigree-set-piece-name'), name => name.firstChild!.textContent!.trim());
+    expect(names[0]).not.toBe('Strength');
+  });
+
+  it('shows only the pieces when asked, for the set list that shows the bonuses itself', () => {
+    fixture = TestBed.createComponent(FiligreeSetDetailsComponent);
+    fixture.componentRef.setInput('setNames', ['Ultimate Fury']);
+    fixture.componentRef.setInput('piecesOnly', true);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(tierRows(element).length).toBe(0);
+    expect(element.querySelector('.filigree-set-section-title')).toBeNull();
+    expect(element.querySelectorAll('.filigree-set-piece').length).toBe(8);
   });
 });

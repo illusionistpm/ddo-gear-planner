@@ -172,3 +172,39 @@
         width: 100%;
     }
 }
+
+/* Opens the drawer of every set, best for the build first. */
+.filigree-slots-browse {
+    padding: var(--space-4) var(--space-4) var(--space-4) 1.75rem;
+    font-size: 0.8125rem;
+    /* The app's link color, as an item's set name has, rather than Bootstrap's own blue. */
+    --bs-btn-color: var(--link-color);
+    --bs-btn-hover-color: var(--link-hover-color);
+    --bs-btn-active-color: var(--link-hover-color);
+}
+
+/* A set in progress, written as an item's set row is: "Set: Dreadbringer (3)". */
+.filigree-slots-set {
+    padding: var(--space-4) var(--space-4) 0 1.75rem;
+    font-size: 0.8125rem;
+}
+
+.filigree-slots-set + .filigree-slots-browse {
+    display: block;
+}
+
+.set-link {
+    background: none;
+    border: 0;
+    color: var(--link-color);
+    font: inherit;
+    padding: 0;
+    text-align: left;
+    text-decoration: underline;
+}
+
+.set-link:hover,
+.set-link:focus-visible {
+    color: var(--link-hover-color);
+}
+

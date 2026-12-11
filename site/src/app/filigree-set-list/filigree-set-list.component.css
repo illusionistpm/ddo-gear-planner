@@ -1,0 +1,87 @@
+.filigree-set-card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    margin-bottom: var(--space-12);
+    overflow: hidden;
+}
+
+.filigree-set-card-head {
+    align-items: center;
+    display: flex;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-12) var(--space-4);
+}
+
+.filigree-set-card-title {
+    flex: 1;
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.filigree-set-card-slotted {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    margin-left: var(--space-4);
+}
+
+.filigree-set-card app-set-bonus-summary {
+    display: block;
+    padding: 0 var(--space-12) var(--space-8);
+}
+
+/* The fold: says which tracked affixes the pieces give, so it's clear whether opening it is worth it. */
+.filigree-set-card-fold {
+    align-items: center;
+    background: var(--surface-muted-color);
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    color: var(--text-primary);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.8125rem;
+    gap: var(--space-4) var(--space-8);
+    padding: var(--space-8) var(--space-12);
+    text-align: left;
+    width: 100%;
+}
+
+.filigree-set-card-fold:hover,
+.filigree-set-card-fold:focus-visible {
+    background: var(--surface-subtle-color);
+}
+
+.filigree-set-card-chevron {
+    color: var(--text-secondary);
+    display: inline-block;
+    font-size: 1rem;
+    line-height: 1;
+    transition: transform 0.15s ease;
+}
+
+.filigree-set-card-chevron.expanded {
+    transform: rotate(90deg);
+}
+
+.filigree-set-card-count {
+    font-weight: 600;
+}
+
+.filigree-set-card-tracked {
+    border: 1px solid rgba(var(--rank-best-rgb), 0.4);
+    border-radius: 0.25rem;
+    color: var(--rank-best-color);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0 var(--space-4);
+}
+
+.filigree-set-card-pieces {
+    border-top: 1px solid var(--border-color);
+    padding: var(--space-8);
+}
+
+.filigree-set-list-none {
+    color: var(--text-secondary);
+}

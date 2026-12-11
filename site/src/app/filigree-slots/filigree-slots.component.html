@@ -59,6 +59,13 @@
             <button type="button" class="btn btn-link btn-sm filigree-slot-unlock" (click)="unlock()">Unlock</button>
           </div>
         }
+        @for (set of startedSets; track set.name) {
+          <div class="filigree-slots-set">Set:&nbsp;<button type="button" class="set-link"
+              (click)="openSet(set.name)">{{set.name}}</button> ({{set.pieces}})</div>
+        }
+        <button type="button" class="btn btn-link btn-sm filigree-slots-browse" (click)="browseSets()">
+          Browse filigree sets
+        </button>
       </div>
     }
   </div>

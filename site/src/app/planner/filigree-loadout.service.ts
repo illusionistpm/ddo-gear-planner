@@ -146,6 +146,30 @@ export class FiligreeLoadoutService {
   }
 
   /**
+   * Makes several slot changes as one edit: each `index` inside the host's filigrees replaces
+   * the one there, and one just past them appends (in order, so a run of them appends a run).
+   */
+  setMany(changes: ReadonlyArray<{ host: FiligreeHost; index: number; to: FiligreeChoice }>) {
+    const next = { ...this.loadout, weapon: [...this.loadout.weapon], artifact: [...this.loadout.artifact] };
+    for (const change of [...changes].sort((a, b) => a.index - b.index)) {
+      const slots = next[change.host];
+      if (change.index < slots.length) {
+        slots[change.index] = { ...change.to };
+      } else if (change.index === slots.length && change.index < this.getCapacity(change.host)) {
+        slots.push({ ...change.to });
+      }
+    }
+    this.replace(next);
+  }
+
+  /** Puts a whole loadout back, as one edit: an undo's. */
+  replace(loadout: FiligreeLoadout) {
+    this.loadout = loadout;
+    this.loadoutSubject.next(this.loadout);
+    this.editsSubject.next();
+  }
+
+  /**
    * Why a filigree can't be added after the host's last one now, or '' when it can. A second copy
    * in one host can still go in from the gear card, as a set piece; adding one elsewhere is blocked.
    */
@@ -167,6 +191,29 @@ export class FiligreeLoadoutService {
   /** The tooltip for a button that adds the filigree to the host: why it can't, or what it does. */
   getAppendTitle(host: FiligreeHost, name: string): string {
     return this.getAppendBlocker(host, name) || `Add it after the filigrees already in the ${FILIGREE_HOST_TEXT[host].noun}`;
+  }
+
+  /** Whether the host holds the filigree now, among its open slots. */
+  holds(host: FiligreeHost, name: string): boolean {
+    return this.getShown(host).some(choice => choice.name === name);
+  }
+
+  /**
+   * The tooltip for a host's button on a filigree that toggles it: takes it out when the host has
+   * it, else adds it (or says why it can't).
+   */
+  getToggleTitle(host: FiligreeHost, name: string): string {
+    return this.holds(host, name) ? `Take it out of the ${FILIGREE_HOST_TEXT[host].noun}` : this.getAppendTitle(host, name);
+  }
+
+  /** Takes the filigree out of the host (its last copy there, if it has two), the ones after it sliding up. */
+  removeFrom(host: FiligreeHost, name: string): boolean {
+    const index = this.getShown(host).map(choice => choice.name).lastIndexOf(name);
+    if (index < 0) {
+      return false;
+    }
+    this.set(host, index, null);
+    return true;
   }
 
   /** Adds a filigree after the host's last one; false when the host is full or missing. */

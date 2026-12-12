@@ -8,6 +8,7 @@ import { WEAPON_EFFECT_VALUES } from '../planner/weapon-effect-values';
 import {
   BuildState, Contribution, fillCrafting, flatTotalValue, gainOf, legacyObjective, meanFill, Need, NeedIndex, Objective, optionChoices
 } from './build-model';
+import { TotalsLevel, totalsWeightFactor, trackedOf } from './totals-model';
 
 export interface Ctx {
   equipped: EquippedService;
@@ -87,6 +88,20 @@ export function appScorerWith(options: SuggestionScorerOptions = {}): Scorer {
 }
 
 export const appScorer: Scorer = appScorerWith();
+
+/**
+ * The app scorer with the stats whose value falls as their total rises weighted by best/(100+T), at
+ * the measured endgame totals for the build's role (totals-model.ts).
+ */
+export function totalsScorer(level: TotalsLevel, mode: 'abs' | 'rel' = 'abs'): Scorer {
+  let cached: { index: NeedIndex; scorer: Scorer } | null = null;
+  return (ctx, state, open) => {
+    if (cached?.index !== ctx.index) {
+      cached = { index: ctx.index, scorer: appScorerWith({ weightFactor: totalsWeightFactor(ctx.gearDB, trackedOf(ctx.index), level, mode) }) };
+    }
+    return cached.scorer(ctx, state, open);
+  };
+}
 
 export interface MarginalOptions {
   /**
@@ -316,6 +331,8 @@ const WEAPON_EFFECT_CATEGORIES = [...new Set([...WEAPON_EFFECT_VALUES.values()].
 export const SCORERS: Array<[string, Scorer]> = [
   ['live getScore', liveScorer],
   ['app v2', appScorer],
+  // Weights from measured endgame totals (SUGGESTION_EVAL_POLICIES='totals' runs only these).
+  ...(['p10', 'p50', 'p90'] as TotalsLevel[]).map(level => [`app v2, totals ${level}`, totalsScorer(level)] as [string, Scorer]),
   ['app v2, no rare factor (before 2026-11-29)', appScorerWith({ rareNeedFactor: 1 })],
   ['app v2, expected augments in the score', appScorerWith({ expectedAugments: true })],
   ['app v2, rare factor x2', appScorerWith({ rareNeedFactor: 2 })],

@@ -8,7 +8,7 @@
  *   SUGGESTION_EVAL_GEAR_LISTS=lists.json SUGGESTION_EVAL_GEAR_LISTS_OUT=builds.json \
  *     npx ng test --watch=false --include src/app/suggestion-eval/gear-lists.spec.ts
  *
- * Each list is equipped at level 28-34 with its bundles tracked and encoded the way a saved build is
+ * Each list is equipped at level 28-34 (or SUGGESTION_EVAL_LEVELS) with its bundles tracked and encoded the way a saved build is
  * stored, so real-builds.spec.ts can rank it like an export (tools/build-stats/README.md). Builds
  * posted as text (forum guides) come in this way. Crafting is left empty: lists seldom say it.
  */
@@ -25,6 +25,8 @@ import { FiltersService } from '../planner/filters.service';
 
 const LISTS_FILE = process.env['SUGGESTION_EVAL_GEAR_LISTS'];
 const OUT_FILE = process.env['SUGGESTION_EVAL_GEAR_LISTS_OUT'];
+// SUGGESTION_EVAL_LEVELS=28,36 equips at another level range (default 28-34).
+const LEVEL_RANGE = (process.env['SUGGESTION_EVAL_LEVELS'] ?? '28,34').split(',').map(Number) as [number, number];
 
 interface GearList {
   name: string;
@@ -41,7 +43,7 @@ describe.skipIf(!LISTS_FILE)('gear lists', () => {
     const filters = TestBed.inject(FiltersService);
     // After GearDbService exists: creating it sets the filters' max level, which resets the range.
     const gearDB = TestBed.inject(GearDbService);
-    filters.setLevelRange(28, 34);
+    filters.setLevelRange(...LEVEL_RANGE);
     const equipped = TestBed.inject(EquippedService);
     const packages = TestBed.inject(AffixPackagesService);
     const codec = TestBed.inject(BuildUrlCodecService);

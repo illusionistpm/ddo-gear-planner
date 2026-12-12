@@ -4,21 +4,17 @@
  *   SUGGESTION_EVAL_TOTALS=1 SUGGESTION_EVAL_LOG=/tmp/totals.log \
  *     npx ng test --watch=false --include src/app/suggestion-eval/total-sensitivity.spec.ts
  *
- * Asks whether the suggestions need to know a build's stat totals. Some stats are worth less per point
- * the more of them a build already has: +1 Melee Power is +1/(100+T) of damage at a total of T, and
- * likewise spell power, doublestrike, doubleshot, healing amplification, PRR and MRR (effective HP),
- * and spell crit chance (an effective total of 100/(multiplier-1) plus the chance). Weighting each such
- * affix by best/(100+T) - its value at its best, in relative output - makes its weight depend on T.
- *
- * For each profile it fills a build greedily with the app scorer under assumed totals (low, mid, high:
- * deliberately wide guesses, not measurements), then reports:
- *  - regret: each build judged under every other assumption's weights - how much is lost by assuming
- *    the wrong totals, which is what knowing them would buy;
- *  - agreement: from states along the mid build's path, how often low and high totals rank the same
+ * Asks whether the suggestions need to know a build's stat totals. Stats whose value per point falls
+ * as the total rises (totals-model.ts) are weighted by best/(100+T) at the measured p10, p50 and p90
+ * endgame totals for the profile's role. For each profile it fills a build greedily with the app scorer
+ * at each level, then reports:
+ *  - regret: each build judged under every other level's weights - how much is lost by assuming the
+ *    wrong totals, which is what knowing a player's own totals would buy;
+ *  - agreement: from states along the p50 build's path, how often p10 and p90 totals rank the same
  *    item first in a slot, and how much their top 5s overlap.
- * "abs" keeps one scale for the family (anchored at mid), so low totals also raise the family against
+ * "abs" keeps one scale for the family (anchored at p50), so low totals also raise the family against
  * every other affix - the question "is 1 Melee Power worth more if builds have 100 or 500?". "rel"
- * renormalises each assumption so only the ratios inside the family move.
+ * renormalises each level so only the ratios inside the family move.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { TestBed } from '@angular/core/testing';
@@ -32,6 +28,9 @@ import { FiltersService } from '../planner/filters.service';
 import { utilityWeightFactor } from '../planner/suggestion-scorer';
 import { BuildState, evaluate, fillCrafting, NeedIndex, Objective } from './build-model';
 import { appScorer, appScorerWith, argmax, candidates, Ctx, Scorer } from './policies';
+import { roleOf, totalFor, TotalsLevel, totalsWeightFactor } from './totals-model';
+
+const LEVELS: TotalsLevel[] = ['p10', 'p50', 'p90'];
 
 const ENABLED = !!process.env['SUGGESTION_EVAL_TOTALS'];
 const LOG = process.env['SUGGESTION_EVAL_LOG'];
@@ -46,25 +45,6 @@ function log(line: string) {
   }
 }
 
-type Level = 'low' | 'mid' | 'high';
-const LEVELS: Level[] = ['low', 'mid', 'high'];
-/** Assumed endgame totals, [low, mid, high]: a wide bracket around what builds plausibly reach. */
-const TOTALS: Array<{ test: (affix: string) => boolean; label: string; t: [number, number, number] }> = [
-  { label: 'Melee/Ranged Power', test: a => a === 'Melee Power' || a === 'Ranged Power', t: [80, 180, 350] },
-  { label: 'Spell Power', test: a => /Spell Power$/.test(a) || a === 'Potency', t: [600, 1000, 1600] },
-  { label: 'Doublestrike/shot', test: a => a === 'Doublestrike' || a === 'Doubleshot', t: [30, 70, 130] },
-  { label: 'Healing Amp', test: a => a === 'Healing Amplification', t: [100, 180, 300] },
-  { label: 'Lore (effective)', test: a => / Lore$/.test(a), t: [80, 100, 130] },
-  { label: 'PRR', test: a => a === 'Physical Sheltering', t: [80, 180, 350] },
-  { label: 'MRR', test: a => a === 'Magical Sheltering', t: [60, 130, 220] },
-  { label: 'PRR+MRR', test: a => a === 'Sheltering', t: [70, 155, 285] },
-];
-
-function totalFor(affix: string, level: Level): number | null {
-  const entry = TOTALS.find(e => e.test(affix));
-  return entry ? entry.t[LEVELS.indexOf(level)] : null;
-}
-
 interface Profile { name: string; packages: string[]; spellpower?: string[]; extra?: string[] }
 const PROFILES: Profile[] = [
   { name: 'Melee', packages: ['Basic', 'Melee'], extra: ['Strength'] },
@@ -77,18 +57,10 @@ const PROFILES: Profile[] = [
 interface Weighting { name: string; factor: (affix: string) => number }
 
 function weightings(gearDB: GearDbService, tracked: string[]): Weighting[] {
-  const family = tracked.filter(affix => totalFor(affix, 'mid') !== null && gearDB.getBestValueForAffix(affix) > 1);
-  const raw = (affix: string, level: Level) => gearDB.getBestValueForAffix(affix) / (100 + totalFor(affix, level)!);
-  const mean = (level: Level) => family.reduce((sum, affix) => sum + raw(affix, level), 0) / Math.max(1, family.length);
-  const make = (name: string, level: Level, scale: number): Weighting => ({
-    name,
-    factor: affix => utilityWeightFactor(affix) * (family.includes(affix) ? raw(affix, level) / scale : 1),
-  });
-  const anchor = mean('mid');
   return [
     { name: 'today (no totals)', factor: utilityWeightFactor },
-    ...LEVELS.map(level => make(`abs ${level}`, level, anchor)),
-    ...(['low', 'high'] as Level[]).map(level => make(`rel ${level}`, level, mean(level))),
+    ...LEVELS.map(level => ({ name: `abs ${level}`, factor: totalsWeightFactor(gearDB, tracked, level, 'abs') })),
+    ...(['p10', 'p90'] as TotalsLevel[]).map(level => ({ name: `rel ${level}`, factor: totalsWeightFactor(gearDB, tracked, level, 'rel') })),
   ];
 }
 
@@ -146,8 +118,9 @@ describe.skipIf(!ENABLED)('totals sensitivity', () => {
 
       const trackedNow = Array.from(equipped.getImportantAffixes());
       const ws = weightings(gearDB, trackedNow);
-      const family = trackedNow.filter(a => totalFor(a, 'mid') !== null);
-      log(`== ${profile.name}: ${index.needs.length} needs; family: ${family.map(a =>
+      const role = roleOf(trackedNow);
+      const family = trackedNow.filter(a => totalFor(a, role, 'p50') !== null);
+      log(`== ${profile.name} (${role}): ${index.needs.length} needs; family: ${family.map(a =>
         `${a} (best ${gearDB.getBestValueForAffix(a)}; x${ws.slice(1, 4).map(w => w.factor(a).toFixed(2)).join('/')})`).join(', ')}`);
 
       // Fill a build under each weighting, then judge every build under every weighting.
@@ -176,21 +149,21 @@ describe.skipIf(!ENABLED)('totals sensitivity', () => {
       const differing = (a: string, b: string) => SLOTS.filter(slot =>
         builds.get(a)!.state.items.get(slot)?.name !== builds.get(b)!.state.items.get(slot)?.name).length;
       const itemDiffs = {
-        'abs low vs abs high': differing('abs low', 'abs high'),
-        'rel low vs rel high': differing('rel low', 'rel high'),
-        'today vs abs mid': differing('today (no totals)', 'abs mid'),
+        'abs p10 vs abs p90': differing('abs p10', 'abs p90'),
+        'rel p10 vs rel p90': differing('rel p10', 'rel p90'),
+        'today vs abs p50': differing('today (no totals)', 'abs p50'),
       };
       log(`  slots with a different item: ${Object.entries(itemDiffs).map(([k, v]) => `${k} ${v}/12`).join('; ')}`);
 
-      // Ranking agreement along the mid build's path, at 0, 4 and 8 items in.
+      // Ranking agreement along the p50 build's path, at 0, 4 and 8 items in.
       const scorerOf = (name: string) => {
         const w = ws.find(x => x.name === name)!;
         return w.name.startsWith('today') ? appScorer : appScorerWith({ weightFactor: w.factor });
       };
-      const pairs: Array<[string, string]> = [['abs low', 'abs high'], ['rel low', 'rel high'], ['abs mid', 'abs low'],
-        ['abs mid', 'abs high'], ['today (no totals)', 'abs mid']];
+      const pairs: Array<[string, string]> = [['abs p10', 'abs p90'], ['rel p10', 'rel p90'], ['abs p50', 'abs p10'],
+        ['abs p50', 'abs p90'], ['today (no totals)', 'abs p50']];
       const agreement: Record<string, { top1: number; top5: number; n: number }> = {};
-      const midPath = builds.get('abs mid')!.path;
+      const midPath = builds.get('abs p50')!.path;
       for (const depth of [0, 4, 8]) {
         const state = midPath[depth];
         if (!state) {

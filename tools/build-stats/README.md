@@ -119,6 +119,8 @@ What it found, 2026-12, so that nobody re-runs it expecting more:
 - **Leave-one-out on 126 hand-picked builds** (forum export and DDO BuildHub gear
   lists, encoded with `gear-lists.spec.ts` at levels 28-36): MRR 0.15 for today's
   weights and for every totals level; hit@20 44% today, 42-43% with totals.
+- **Leave-one-out on 680 endgame saved builds** from D1 (8,863 slot rankings):
+  MRR 0.34 today, 0.33-0.34 with totals; hit@20 74% today, 73% with totals.
 - So a player's own totals would make the planner's displayed totals right, but
   wouldn't measurably improve suggestions. The bigger lever is the exchange rate
   between stat categories (damage % against Strength against PRR), which totals

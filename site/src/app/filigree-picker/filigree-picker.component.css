@@ -115,3 +115,19 @@
 .filigree-struck {
     text-decoration: line-through;
 }
+
+.filigree-picker-group-title .banned-badge {
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+/* In the entry's flex row, which spaces it already. */
+.filigree-picker-entry-banned .banned-badge {
+    margin-left: 0;
+}
+
+.filigree-picker-banned-note {
+    padding: 0 var(--space-4) var(--space-4);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}

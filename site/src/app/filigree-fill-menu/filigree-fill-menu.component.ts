@@ -37,6 +37,9 @@ export class FiligreeFillPreferences {
  * (planFiligreeFill) as one edit, with an Undo. A switch slots rare copies instead, whose extra
  * bonuses can change which pieces are best. Hidden while neither host holds filigree.
  *
+ * A piece with a banned affix (in the copy being slotted) is never picked, as the set ranking doesn't
+ * count it: the fill takes the set's other pieces, or a second copy of one.
+ *
  * The rows are worked out as the menu opens, and again when the switch flips: a plan per tier is
  * too much to keep for every card.
  */
@@ -140,16 +143,24 @@ export class FiligreeFillMenuComponent implements OnInit, OnDestroy {
       }
       return worthCache.get(key)!;
     };
+    const rare = this.preferences.rare;
+    const pieces = this.filigreeDb.getFiligreesInSet(set)
+      .filter(name => !this.equipped.bannedAffixesIn(this.filigreeDb.getAffixes({ name, rare })).length);
     this.options = this.filigreeDb.getAllSetTiers(set).map(tier => {
+      const bonus = describeFiligreeAffixes(tier.affixes.filter(affix => Affix.isRealType(affix.type)));
+      const reached = (setPieces.get(set) ?? 0) >= tier.threshold;
+      if (!pieces.length) {
+        return { threshold: tier.threshold, bonus, reached, plan: null, cost: 'Every piece has an affix you banned' };
+      }
       const plan = planFiligreeFill({
-        set, threshold: tier.threshold, hosts, pieces: this.filigreeDb.getFiligreesInSet(set), worth,
-        rare: this.preferences.rare,
+        set, threshold: tier.threshold, hosts, pieces, worth,
+        rare,
         setsOf: name => this.filigreeDb.getSets(name), setPieces,
         thresholdsOf: other => this.filigreeDb.getAllSetTiers(other).map(each => each.threshold),
       });
       return {
         threshold: tier.threshold,
-        bonus: describeFiligreeAffixes(tier.affixes.filter(affix => Affix.isRealType(affix.type))),
+        bonus,
         reached: plan.kind === 'reached',
         plan: plan.kind === 'fill' ? plan.changes : null,
         cost: describeFiligreeFill(plan),

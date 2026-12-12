@@ -348,6 +348,18 @@ def test_a_cell_spanning_prefix_and_suffix_columns_is_listed_under_both():
     assert trinket['Extra'][:1] == ['Insightful Wisdom']
 
 
+def test_a_suffixes_heading_split_over_two_cells_is_one_column_group():
+    split = '<tr><th>Dual Prefixes</th><th>Single Prefixes</th><th>Suff</th><th>ixes</th><th>Extra</th></tr>'
+    table = ('<h2>Trinkets [ edit ]</h2><table class="wikitable">' + split
+             + '<tr><td><ul><li>Flowing ( Speed + Dodge )</li></ul></td><td><ul><li>Strength</li></ul></td>'
+             '<td colspan="2"><ul><li>Wisdom</li></ul></td><td><ul><li>Insightful Wisdom</li></ul></td></tr></table>')
+    headings = [heading for heading in module.ESSENCE_CRAFTING_SECTIONS if heading != 'Trinkets']
+    trinket = module.get_essence_crafting_item_types_from_wiki(build_slots_soup(headings, table))['Trinket']
+    assert trinket['Prefix'][:2] == ['Flowing (Speed + Dodge)', 'Strength']
+    assert trinket['Suffix'][:1] == ['Wisdom']
+    assert trinket['Extra'][:1] == ['Insightful Wisdom']
+
+
 def test_tables_under_unknown_headings_are_all_reported_together():
     soup = build_slots_soup(['Tails', 'Wings'])
     with pytest.raises(ValueError, match=r"unknown headings: \['Tails', 'Wings'\]"):
@@ -568,3 +580,48 @@ def test_element_prefix_aliases_in_parentheses_do_not_become_part_of_the_name():
 ])
 def test_dual_prefix_naming_itself_inside_its_parentheses_is_the_same_option(listing, expected):
     assert module.expand_essence_crafting_wiki_affix(listing) == [expected]
+
+
+def cell_affixes(html):
+    cell = BeautifulSoup(f'<td>{html}</td>', 'html.parser').find('td')
+    return module.get_essence_crafting_affixes_from_cell(cell)
+
+
+def test_an_abbreviated_insightful_reads_as_insightful():
+    assert cell_affixes('<ul><li><abbr title="Insightful">Ins</abbr> <a>Diversion</a></li></ul>') == ['Insightful Diversion']
+
+
+def test_a_tooltip_that_repeats_the_name_still_reads_as_parenthesised_effects():
+    html = ('<ul><li><span class="has_tooltip">Assassin\'s<span class="tooltip">Assassin\'s ⇒ '
+            '<a>Doublestrike</a> + <a>Deception</a></span></span></li></ul>')
+    assert cell_affixes(html) == [module.get_dual_affix_option("Assassin's (Doublestrike + Deception)")]
+
+
+def test_alternatives_in_a_tooltip_are_each_an_affix():
+    html = ('<ul><li><span class="has_tooltip"><i>(range)</i> Alacrity<span class="tooltip"> ⇒ '
+            '<a>Melee Alacrity</a> <i>(Melee only)</i> or <a>Ranged Alacrity</a><i>(Range or Thrown only)</i>'
+            '</span></span></li></ul>')
+    assert cell_affixes(html) == ['Melee Alacrity', 'Ranged Alacrity']
+
+
+def test_footnote_marks_and_stray_italic_markup_are_ignored():
+    html = '<ul><li><i>(Alignment)</i> Effect* <span class="tooltip"><b>One of : \'\'</b> Chaos, Evil</span></li></ul>'
+    assert cell_affixes(html) == []
+
+
+def test_skills_left_nested_under_an_insightful_item_stay_insightful():
+    html = '<ul><li><abbr title="Insightful">Ins</abbr> Fortification<ul><li>Intimidate</li></ul></li></ul>'
+    assert cell_affixes(html) == ['Insightful Fortification', 'Insightful Intimidate']
+
+
+def test_a_cell_in_only_the_later_part_of_a_split_suffixes_heading_is_extra():
+    header = '<tr><th>Single Prefixes</th><th>Suff</th><th>ixes</th><th>Extra</th></tr>'
+    body = ('<tr><td><ul><li>Strength</li></ul></td><td colspan="2"><ul><li>Wisdom</li></ul></td>'
+            '<td rowspan="2"><ul><li>Dodge</li></ul></td></tr>'
+            '<tr><th colspan="2">Shared</th><td><ul><li>Fortification</li></ul></td></tr>')
+    table = f'<h2>Trinkets [ edit ]</h2><table>{header}{body}</table>'
+    headings = [heading for heading in module.ESSENCE_CRAFTING_SECTIONS if heading != 'Trinkets']
+    trinket = module.get_essence_crafting_item_types_from_wiki(build_slots_soup(headings, table))['Trinket']
+    assert trinket['Suffix'][:1] == ['Wisdom']
+    assert 'Fortification' not in trinket['Suffix'][:3]
+    assert trinket['Extra'][:2] == ['Dodge', 'Fortification']

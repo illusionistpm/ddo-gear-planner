@@ -96,6 +96,34 @@ SUGGESTION_EVAL_GEAR_LISTS=lists.json SUGGESTION_EVAL_GEAR_LISTS_OUT=builds.json
   npx ng test --watch=false --include src/app/suggestion-eval/gear-lists.spec.ts
 ```
 
+## Stat totals
+
+Some stats are worth less per point the more a build already has: +1 Melee
+Power is +1/(100+T) of damage at a total of T. `src/app/suggestion-eval/totals-model.ts`
+weights those stats by best/(100+T), with T the measured p10/p50/p90 endgame
+total for the build's role. The totals come from DDOBuilder forum exports of
+level 30+ characters with gear on, from forums.ddo.com's build subforums
+(2026-12: 66 with a full gear list, 131 with 2000+ HP; ranged power and
+doubleshot rest on 6 builds).
+
+`src/app/suggestion-eval/total-sensitivity.spec.ts` (`SUGGESTION_EVAL_TOTALS=1`)
+fills a build at each level and judges each under the others' weights; the
+`app v2, totals pNN` scorers run in leave-one-out like any other
+(`SUGGESTION_EVAL_POLICIES='=app v2|totals'`).
+
+What it found, 2026-12, so that nobody re-runs it expecting more:
+
+- **Synthetic**: assuming p10 instead of p90 totals changes the first pick in
+  8-17% of slots, but costs at most 2% of build value - the size of the greedy
+  fill's own noise.
+- **Leave-one-out on 126 hand-picked builds** (forum export and DDO BuildHub gear
+  lists, encoded with `gear-lists.spec.ts` at levels 28-36): MRR 0.15 for today's
+  weights and for every totals level; hit@20 44% today, 42-43% with totals.
+- So a player's own totals would make the planner's displayed totals right, but
+  wouldn't measurably improve suggestions. The bigger lever is the exchange rate
+  between stat categories (damage % against Strength against PRR), which totals
+  don't give.
+
 ## The synthetic harness
 
 `src/app/suggestion-eval/suggestion-eval.spec.ts` needs no export. It

@@ -412,14 +412,22 @@ def get_direct_text_without_nested_lists(li) -> str:
         return ''
     for nested_list in li_copy.find_all(['ul', 'ol']):
         nested_list.decompose()
+    # The wiki now writes "Insightful" as <abbr title="Insightful">Ins</abbr>.
+    for abbreviation in li_copy.find_all('abbr', title=True):
+        abbreviation.string = abbreviation['title']
     # Since 7 December 2026 the wiki shows a dual prefix's effects in a tooltip
     # ('Watchful<icon>[Heightened Awareness + Dodge]') where it printed them in
     # parentheses. Put the parentheses back; 'One of ...' tooltips have no ' + '.
     for tooltip in li_copy.select('span.has_tooltip > span.tooltip'):
-        tooltip_text = tooltip.get_text(' ', strip=True)
+        # Since December 2026 a tooltip repeats the name before its effects
+        # ("Assassin's ⇒ Doublestrike + Deception").
+        tooltip_text = re.sub(r'^[^⇒]*⇒\s*', '', tooltip.get_text(' ', strip=True))
         if re.fullmatch(r'[^+()]+ \+ [^+()]+', tooltip_text):
             tooltip.string = f'({tooltip_text})'
-    return li_copy.get_text(' ', strip=True)
+    # A '*' is the wiki's footnote mark on a choice ('(Alignment) Effect*'), and
+    # a stray "''" (unclosed italic markup) sits in some tooltips.
+    text = li_copy.get_text(' ', strip=True).replace("''", ' ')
+    return re.sub(r'\s+', ' ', re.sub(r'\s*\*', '', text)).strip()
 
 
 def normalize_essence_crafting_wiki_affix(affix: str) -> str:
@@ -475,7 +483,7 @@ WIKI_ONE_OF_NAMES = {
 }
 
 # Options no item or crafting carries, so the planner has nothing to plan.
-WIKI_ONE_OF_NOT_OFFERED = {'Divination Focus', 'Innate Attack Focus'}
+WIKI_ONE_OF_NOT_OFFERED = {'Divination Focus', 'Innate Attack Focus', 'Fire Spells Focus'}
 
 # What a choice expands to, when its options all belong to one of these: the
 # whole list, in this order, which is the order data/ and build URLs have.
@@ -533,7 +541,7 @@ WIKI_GROUP_HEADING = re.compile(r'^(Insightful )?\([^()]+\)\s*:\s*(.*)$')
 # entry: "(element) Resistant ⇒ Acid (Earth) (Acid Resistance + Resistance),
 # Flame (...), ... or Lightning (...)". Each variant is the option the wiki
 # used to list on its own: "Acid Resistant (Acid Resistance + Resistance)".
-ELEMENT_DUAL_AFFIX = re.compile(r'^\(element\)\s+(?P<suffix>[^()⇒]+?)\s+\(element\)\s+[^()⇒]+?\s*⇒\s*(?P<variants>.+)$', re.IGNORECASE)
+ELEMENT_DUAL_AFFIX = re.compile(r'^\(elem[^()]*\)\s+(?P<suffix>[^()⇒]+?)\s+\(element\)\s+[^()⇒]+?\s*⇒\s*(?P<variants>.+)$', re.IGNORECASE)
 ELEMENT_DUAL_VARIANT = re.compile(r'^(?P<element>[^\s()]+)(?:\s+\([^()+]+\))*\s+\((?P<effects>[^()]+\+[^()]+)\)$')
 # The element word the options were already named with, where the wiki's differs.
 ELEMENT_DUAL_NAMES = {'Lightning': 'Electric'}
@@ -568,6 +576,22 @@ def expand_element_dual_affix(affix: str) -> list[str] | None:
     return options
 
 
+# Since December 2026 the wiki lists some options that used to be entries of
+# their own as one, with the options in its tooltip: "Double (hit) ⇒
+# Doublestrike (Melee only), or Doubleshot (Range or Thrown only)".
+WIKI_ALTERNATIVES = re.compile(r'^[^⇒+]+?\s*⇒\s*(?P<options>[^()+⇒]+(?:\s*\([^()+]*\)[^()+⇒]*)*)$')
+
+
+def expand_wiki_alternatives(affix: str) -> list[str] | None:
+    match = WIKI_ALTERNATIVES.match(affix)
+    if match is None:
+        return None
+    options = re.sub(r'\([^()]*\)', ' ', match.group('options'))
+    names = [normalize_essence_crafting_wiki_affix(option) for option in re.split(r',|\bor\b', options, flags=re.IGNORECASE)
+             if option.strip()]
+    return list(dict.fromkeys(names))
+
+
 def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     affix = affix.replace('\xa0', ' ').strip()
     element_options = expand_element_dual_affix(affix)
@@ -587,6 +611,9 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
     one_of = expand_wiki_one_of(affix)
     if one_of is not None:
         return one_of
+    alternatives = expand_wiki_alternatives(affix)
+    if alternatives is not None:
+        return alternatives
     # Since 6 December 2026 the wiki says 'Elemental Resistance' and
     # 'Elemental Absorption' for what it called 'Resistance' and 'Absorption',
     # and names some entries' bonus type: 'Healing Amplification (competence bonus)'.
@@ -643,7 +670,13 @@ def get_essence_crafting_affixes_from_list_item(li) -> list[str]:
     if heading:
         affixes = expand_essence_crafting_wiki_affix(heading.group(2)) + nested_affixes
         return with_insightful_prefix(affixes) if heading.group(1) else affixes
-    return expand_essence_crafting_wiki_affix(text) + nested_affixes
+    affixes = expand_essence_crafting_wiki_affix(text)
+    if nested_affixes and text.startswith('Insightful ') and text.removeprefix('Insightful ') not in ('Abilities', 'Skills'):
+        # An item with a list under it that isn't a heading: the wiki lost the
+        # "Ins (Skill) :" line above the skills of Bracers' "Ins Fortification",
+        # which leaves them nested under it. They were Insightful before.
+        nested_affixes = [affix if affix.startswith('Insightful ') else f'Insightful {affix}' for affix in nested_affixes]
+    return affixes + nested_affixes
 
 
 def get_essence_crafting_affixes_from_cell(cell) -> list[str]:
@@ -683,6 +716,29 @@ def get_table_cells_by_column(table) -> list[tuple[object, list[int]]]:
     return cells
 
 
+def get_essence_crafting_header_locations(headers: list[str]) -> tuple[list[str], set[int]] | None:
+    """The location (Prefix, Suffix, Extra) of each column, with the columns
+    that are only the later part of a split heading, or None when these
+    aren't the headers of an item type table. The wiki split "Suffixes" over two
+    heading cells ("Suff" and "ixes", for a styled divider between them), so a
+    run of cells that together spell a known heading is one heading that covers
+    all of them."""
+    locations: list[str] = []
+    tails: set[int] = set()
+    index = 0
+    while index < len(headers):
+        for end in range(index + 1, len(headers) + 1):
+            name = ''.join(headers[index:end])
+            if name in ESSENCE_CRAFTING_COLUMNS:
+                locations.extend([ESSENCE_CRAFTING_COLUMNS[name]] * (end - index))
+                tails.update(range(index + 1, end))
+                index = end
+                break
+        else:
+            return None
+    return (locations, tails) if locations else None
+
+
 def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, dict[str, list[str]]]:
     item_types: dict[str, dict[str, list[str]]] = {}
     unknown_sections: list[str] = []
@@ -691,15 +747,21 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
         if not rows:
             continue
         headers = [cell.get_text(' ', strip=True) for cell in rows[0].find_all(['th', 'td'], recursive=False)]
-        if not headers or any(header not in ESSENCE_CRAFTING_COLUMNS for header in headers):
+        header_locations = get_essence_crafting_header_locations(headers)
+        if header_locations is None:
             continue
-        locations = [ESSENCE_CRAFTING_COLUMNS[header] for header in headers]
+        locations, split_tails = header_locations
 
         affixes: dict[str, list[str]] = {'Prefix': [], 'Suffix': [], 'Extra': []}
         # A cell spanning several columns (shared enchantments, which go in a
         # single prefix or a suffix) lists its affixes under each.
         for cell, columns in get_table_cells_by_column(table):
             cell_affixes = get_essence_crafting_affixes_from_cell(cell)
+            if all(column in split_tails for column in columns) and columns[-1] + 1 < len(locations):
+                # Lying in only the later part of a split heading, it is the
+                # left half of what follows: the Trinkets table's Extra
+                # enchantments carry on there, under the shared ones' row.
+                columns = [columns[-1] + 1]
             for location in dict.fromkeys(locations[column] for column in columns if column < len(locations)):
                 affixes[location].extend(affix for affix in cell_affixes if affix not in affixes[location])
 

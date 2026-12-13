@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /stats
 
 Sitemap: https://ddo-gear-planner.com/sitemap.xml

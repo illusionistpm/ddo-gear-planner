@@ -59,6 +59,14 @@ AUTH0_AUDIENCE = "https://api.ddo-gear-planner.com"
 # genuinely allowed origin too, not just production, so this can't be a
 # single fixed value. See src/cors.ts.
 ALLOWED_ORIGINS = "https://ddo-gear-planner.com,http://localhost:4200"
+# The owner's stats page (src/routes/admin.ts, SETUP.md section 4). Empty
+# leaves its Google Analytics / Search Console sections "not set up". The
+# GA4 property's numeric id (not the G-... measurement id), and the Search
+# Console property as it names itself: "sc-domain:ddo-gear-planner.com" or
+# "https://ddo-gear-planner.com/". Who may read the page is the ADMIN_SUBS
+# secret, and the service account's key the google-service-account-key one.
+GA4_PROPERTY_ID = ""
+GSC_SITE_URL = ""
 
 # Cloudflare's "Custom Domain" feature (custom_domain = true) doesn't
 # support wildcards or paths in its pattern - it maps the whole hostname to

@@ -2,6 +2,7 @@ import { AuthenticatedUser, Env, requireAuth } from './auth';
 import { parseAllowedOrigins, resolveAllowedOrigin } from './cors';
 import { errorResponse } from './http';
 import { getClientIp, isRateLimited } from './rateLimit';
+import { handleGetStats } from './routes/admin';
 import { handleGetMe } from './routes/users';
 import {
   handleCreateBuild,
@@ -102,6 +103,13 @@ async function route(request: Request, env: Env, waiter: Waiter): Promise<Respon
     const authResult = await requireAuth(request, env);
     if (authResult instanceof Response) return authResult;
     return handleGetMe(authResult, env);
+  }
+
+  // The owner's usage dashboard; 404s for everyone else (routes/admin.ts).
+  if (method === 'GET' && pathname === '/api/admin/stats') {
+    const authResult = await requireAuth(request, env);
+    if (authResult instanceof Response) return authResult;
+    return handleGetStats(request, authResult, env);
   }
 
   if (method === 'POST' && pathname === '/api/builds') {

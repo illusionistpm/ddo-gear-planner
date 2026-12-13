@@ -24,6 +24,14 @@ export interface Env {
   // still stored, just not opened as issues.
   'github-app-id'?: string;
   'github-app-private-key'?: string;
+  // The owner's stats page (routes/admin.ts). ADMIN_SUBS is a secret:
+  // comma-separated Auth0 `sub`s allowed to read it. The Google ones are
+  // optional - without them the page shows only the Worker's own numbers.
+  // See SETUP.md.
+  ADMIN_SUBS?: string;
+  GA4_PROPERTY_ID?: string;
+  GSC_SITE_URL?: string;
+  'google-service-account-key'?: string;
 }
 
 export interface AuthenticatedUser {

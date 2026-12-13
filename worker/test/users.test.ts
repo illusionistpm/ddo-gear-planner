@@ -67,3 +67,16 @@ describe('handleGetMe / upsertUser', () => {
     expect(db.users).toHaveLength(2);
   });
 });
+
+describe('handleGetMe login days', () => {
+  it('records one row per user per day however often they load the page', async () => {
+    const { env, db } = makeEnv();
+    const user: AuthenticatedUser = { sub: 'google-oauth2|1', email: 'player@example.test', emailVerified: true, name: 'Player' };
+
+    await handleGetMe(user, env);
+    await handleGetMe(user, env);
+
+    expect(db.userLogins).toHaveLength(1);
+    expect(db.userLogins[0]).toEqual({ day: new Date().toISOString().slice(0, 10), user_id: db.users[0].id });
+  });
+});

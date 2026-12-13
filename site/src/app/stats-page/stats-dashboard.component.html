@@ -1,0 +1,211 @@
+<div class="stats">
+  <header class="stats-header">
+    <div>
+      <h1>Site stats</h1>
+      @if (response) {
+        <p class="stats-subtitle">Updated {{ updatedAt }} · days are UTC</p>
+      }
+    </div>
+    @if (state === 'ready') {
+      <div class="stats-controls">
+        <div class="btn-group" role="group" aria-label="Range">
+          @for (option of rangeOptions; track option) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" [class.active]="option === days"
+                    [attr.aria-pressed]="option === days" (click)="setRange(option)">{{ option }} days</button>
+          }
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="refreshing" (click)="refresh()">
+          {{ refreshing ? 'Refreshing…' : 'Refresh' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @switch (state) {
+    @case ('loading') {
+      <p class="stats-message" aria-live="polite">Loading…</p>
+    }
+    @case ('signed-out') {
+      <div class="stats-message">
+        <p>Sign in with the site owner's account to see this page.</p>
+        <button type="button" class="btn btn-primary" (click)="signIn()">Sign in</button>
+      </div>
+    }
+    @case ('denied') {
+      <div class="stats-message" role="alert">
+        <p>This page is only for the site's owner.</p>
+        @if (accountId) {
+          <p class="stats-account">If that's you, add this account to the Worker's <code>ADMIN_SUBS</code> secret:
+            <code class="stats-account-id">{{ accountId }}</code></p>
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="stats-message" role="alert">
+        <p>Couldn't load the stats. {{ errorMessage }}</p>
+        <button type="button" class="btn btn-outline-secondary" (click)="load(false)">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      <section aria-labelledby="stats-overview">
+        <h2 id="stats-overview" class="visually-hidden">Overview</h2>
+        <div class="kpi-row">
+          @for (kpi of kpis; track kpi.label) {
+            <div class="kpi">
+              <div class="kpi-label">{{ kpi.label }}</div>
+              <div class="kpi-value">{{ kpi.value }}</div>
+              <div class="kpi-detail">{{ kpi.detail }}</div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section aria-labelledby="stats-site">
+        <h2 id="stats-site">Accounts and features</h2>
+        <div class="chart-grid">
+          @for (card of siteCharts; track card.title) {
+            <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
+          }
+        </div>
+        <details class="stats-table-toggle">
+          <summary>Show as a table</summary>
+          <div class="table-scroll">
+            <table class="table table-sm stats-table">
+              <thead>
+                <tr>
+                  <th scope="col">Day</th><th scope="col">Sign-ups</th><th scope="col">Signed in</th><th scope="col">Builds saved</th>
+                  <th scope="col">Share links</th><th scope="col">Group lists</th><th scope="col">Group builds</th><th scope="col">Reports</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of siteDaily.slice().reverse(); track row.day) {
+                  <tr>
+                    <th scope="row">{{ row.day }}</th><td>{{ row.signups }}</td><td>{{ row.signedIn }}</td><td>{{ row.buildsCreated }}</td>
+                    <td>{{ row.shortLinks }}</td><td>{{ row.groupsCreated }}</td><td>{{ row.groupBuildsAdded }}</td><td>{{ row.reports }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section aria-labelledby="stats-search">
+        <h2 id="stats-search">Google Search</h2>
+        <ng-container *ngTemplateOutlet="sourceStatus; context: { $implicit: gsc, lag: 'Search Console runs two to three days behind.' }"></ng-container>
+        @if (gsc?.status === 'ok') {
+          <div class="chart-grid">
+            @for (card of gscCharts; track card.title) {
+              <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
+            }
+          </div>
+          <div class="table-grid">
+            <div class="table-card">
+              <h3>Top searches, last 28 days</h3>
+              <div class="table-scroll">
+                <table class="table table-sm stats-table">
+                  <thead><tr><th scope="col">Query</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Position</th></tr></thead>
+                  <tbody>
+                    @for (row of gscQueries(); track row.query) {
+                      <tr><th scope="row">{{ row.query }}</th><td>{{ formatCount(row.clicks) }}</td><td>{{ formatCount(row.impressions) }}</td>
+                        <td>{{ formatPercent(row.ctr) }}</td><td>{{ formatDecimal(row.position) }}</td></tr>
+                    } @empty {
+                      <tr><td colspan="5" class="stats-empty">No searches yet.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="table-card">
+              <h3>Top pages from search, last 28 days</h3>
+              <div class="table-scroll">
+                <table class="table table-sm stats-table">
+                  <thead><tr><th scope="col">Page</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th></tr></thead>
+                  <tbody>
+                    @for (row of gscPages(); track row.page) {
+                      <tr><th scope="row" class="stats-path">{{ pagePath(row.page) }}</th><td>{{ formatCount(row.clicks) }}</td>
+                        <td>{{ formatCount(row.impressions) }}</td><td>{{ formatPercent(row.ctr) }}</td></tr>
+                    } @empty {
+                      <tr><td colspan="4" class="stats-empty">No pages yet.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section aria-labelledby="stats-ga">
+        <h2 id="stats-ga">Google Analytics</h2>
+        <ng-container *ngTemplateOutlet="sourceStatus; context: { $implicit: ga, lag: 'Today’s numbers fill in through the day.' }"></ng-container>
+        @if (ga?.status === 'ok') {
+          <div class="chart-grid">
+            @for (card of gaCharts; track card.title) {
+              <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
+            }
+          </div>
+          <div class="table-grid">
+            <div class="table-card">
+              <h3>Feature events, last 30 days</h3>
+              <div class="table-scroll">
+                <table class="table table-sm stats-table">
+                  <thead><tr><th scope="col">Event</th><th scope="col">Last 30 days</th><th scope="col">30 before</th><th scope="col">Change</th></tr></thead>
+                  <tbody>
+                    @for (row of gaEvents; track row.name) {
+                      <tr><th scope="row" class="stats-path">{{ row.name }}</th><td>{{ row.current }}</td><td>{{ row.previous }}</td><td>{{ row.change }}</td></tr>
+                    } @empty {
+                      <tr><td colspan="4" class="stats-empty">No events yet.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="table-card">
+              <h3>Where sessions come from, last 30 days</h3>
+              <div class="table-scroll">
+                <table class="table table-sm stats-table">
+                  <thead><tr><th scope="col">Channel</th><th scope="col">Last 30 days</th><th scope="col">30 before</th><th scope="col">Change</th></tr></thead>
+                  <tbody>
+                    @for (row of gaChannels; track row.name) {
+                      <tr><th scope="row">{{ row.name }}</th><td>{{ row.current }}</td><td>{{ row.previous }}</td><td>{{ row.change }}</td></tr>
+                    } @empty {
+                      <tr><td colspan="4" class="stats-empty">No sessions yet.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>
+
+<ng-template #chartCard let-card>
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <h3>{{ card.title }}</h3>
+      <div class="chart-card-summary">{{ card.summary }}</div>
+    </div>
+    <app-daily-chart [points]="card.points" [kind]="card.kind" [unit]="card.unit" [format]="card.format" [maxValue]="card.maxValue"></app-daily-chart>
+    @if (card.note) {
+      <p class="chart-card-note">{{ card.note }}</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #sourceStatus let-source let-lag="lag">
+  @switch (source?.status) {
+    @case ('ok') {
+      <p class="source-note">Fetched {{ fetchedAt(source) }}, then cached for an hour. {{ lag }}</p>
+    }
+    @case ('not-configured') {
+      <p class="source-note source-setup">Not set up yet - the Worker is missing {{ missing(source) }}. See section 4 of <code>worker/SETUP.md</code>.</p>
+    }
+    @case ('error') {
+      <p class="source-note source-error" role="alert">Google answered with an error: {{ errorOf(source) }}</p>
+    }
+  }
+</ng-template>

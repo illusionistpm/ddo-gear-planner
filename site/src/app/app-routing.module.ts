@@ -9,6 +9,7 @@ import { redirectLegacyRouteToRootGuard } from './build/redirect-legacy-route.gu
 import { unsavedChangesGuard } from './build/unsaved-changes.guard';
 import { startRedirectGuard } from './build/start-redirect.guard';
 import { StartPageComponent } from './start/start-page.component';
+import { StatsPageComponent } from './stats-page/stats-page.component';
 
 const routes: Routes = [
   { path: '', component: MainComponent, canActivate: [startRedirectGuard], canDeactivate: [unsavedChangesGuard] },
@@ -37,7 +38,9 @@ const routes: Routes = [
   // Two saved builds side by side; see build-route.ts's isCompareRoute.
   { path: 'compare', component: ComparePageComponent },
   { path: 'compare/:a', component: ComparePageComponent },
-  { path: 'compare/:a/:b', component: ComparePageComponent }
+  { path: 'compare/:a/:b', component: ComparePageComponent },
+  // The site owner's usage dashboard; the API answers only the owner.
+  { path: 'stats', component: StatsPageComponent }
 ];
 
 @NgModule({

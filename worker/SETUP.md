@@ -19,7 +19,7 @@ your actual Cloudflare and Auth0 accounts, which I can't act on myself.
    actually references as `env.BUILD_CACHE`.
 4. `npx wrangler d1 migrations apply DB --remote` - runs every pending file
    under `migrations/` (currently `0001_init.sql` through
-   `0010_data_reports.sql`) against the real (not local) database, in
+   `0011_user_logins.sql`) against the real (not local) database, in
    order, skipping any already applied. Safe to re-run.
 5. In the Cloudflare dashboard, since `ddo-gear-planner.com`'s DNS is already
    on Cloudflare, deploying the Worker (step 7 below) with the
@@ -159,6 +159,52 @@ your actual Cloudflare and Auth0 accounts, which I can't act on myself.
   call with an `Authorization` header succeeds - the CORS preflight path is
   the one thing curl can't validate for you (see `src/index.ts`'s comment on
   why).
+
+## 4. Site stats (`/stats`)
+
+The owner's usage dashboard at `https://ddo-gear-planner.com/stats`, served
+by `GET /api/admin/stats` (`src/routes/admin.ts`). Anyone else, signed in or
+not, gets a 404 from the API and a page saying it isn't theirs; the page is
+also kept out of search (`noindex`, and `robots.txt`).
+
+1. **Apply `0011_user_logins.sql`** (section 1, step 4) and deploy. It starts
+   the per-day sign-in count; `users.last_login_at` keeps only each player's
+   latest sign-in, so days before this deploy can't be filled in. Sign-ups
+   per day come from `users.created_at` and go back to the start.
+2. **Let yourself in.** Sign in on the site and open `/stats`: it shows your
+   account's id (like `google-oauth2|1234...`). Then
+   `npx wrangler secret put ADMIN_SUBS` and paste it. Several accounts
+   (another sign-in provider of yours) go comma-separated. Takes effect
+   at once; no deploy needed.
+
+That's enough for the accounts and features half. The Google half is
+optional: until it's set up, its sections say what's missing.
+
+3. **A service account** the Worker reads Google as, read-only:
+   - In the [Google Cloud console](https://console.cloud.google.com/), pick
+     or create a project, then **APIs & Services -> Library** and enable
+     both the **Google Analytics Data API** and the **Google Search Console
+     API**.
+   - **IAM & Admin -> Service accounts -> Create service account.** Any
+     name (`site-stats`); grant it no roles - its access comes from the two
+     properties below. Open it, **Keys -> Add key -> Create new key -> JSON**,
+     which downloads the key.
+   - `npx wrangler secret put google-service-account-key < path/to/key.json`,
+     then delete the downloaded file.
+4. **Google Analytics:** in GA, **Admin -> Property access management -> +**,
+   add the service account's email (`...@....iam.gserviceaccount.com`) as a
+   **Viewer**. **Admin -> Property details** shows the numeric **Property
+   ID** (not the `G-...` measurement ID): put it in `wrangler.toml` as
+   `GA4_PROPERTY_ID`.
+5. **Search Console:** **Settings -> Users and permissions -> Add user**,
+   the same email, **Restricted**. Put the property in `wrangler.toml` as
+   `GSC_SITE_URL`, exactly as Search Console names it:
+   `sc-domain:ddo-gear-planner.com` for a Domain property,
+   `https://ddo-gear-planner.com/` (with the slash) for a URL-prefix one.
+6. `npx wrangler deploy`. Google's numbers are cached in KV for an hour;
+   the page's **Refresh** fetches them again. When Google refuses (an API
+   not enabled, the account not added to a property), the section shows
+   Google's own message.
 
 None of this is needed for Phase 1 (URL compression) to keep working - it's
 only required before Phase 3 (save/My Builds) can call this backend for

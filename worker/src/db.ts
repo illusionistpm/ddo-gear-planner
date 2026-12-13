@@ -155,6 +155,19 @@ export async function upsertUser(
 }
 
 /**
+ * Notes that the user was signed in on this UTC day (YYYY-MM-DD), for the
+ * owner's stats page. Best effort: a failure here (a Worker deployed before
+ * migrations/0011_user_logins.sql was applied, say) mustn't fail the login.
+ */
+export async function recordLoginDay(db: D1Database, userId: string, day: string): Promise<void> {
+  try {
+    await db.prepare('INSERT OR IGNORE INTO user_logins (day, user_id) VALUES (?, ?)').bind(day, userId).run();
+  } catch (err) {
+    console.warn('recording the login day failed', err);
+  }
+}
+
+/**
  * Insert-if-missing, with no write at all (not even to last_login_at) when
  * the row already exists - unlike upsertUser, this never means "a login
  * just happened," so it shouldn't touch that field. Reserved for

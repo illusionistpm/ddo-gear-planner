@@ -185297,7 +185297,7 @@
             {
                 "name": "Enhancement Bonus (Weapon)",
                 "type": "Enhancement",
-                "value": "+5"
+                "value": "+16"
             },
             {
                 "name": "Unholy",
@@ -244756,7 +244756,7 @@
             },
             {
                 "name": "Resistance",
-                "type": "Quality",
+                "type": "Insight",
                 "value": "1"
             }
         ],

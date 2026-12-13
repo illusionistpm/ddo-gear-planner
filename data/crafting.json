@@ -326,7 +326,7 @@
             {
                 "affixes": [
                     {
-                        "name": "Panacea - 3 Charges",
+                        "name": "Panacea - 3 Charges (Recharged/Day:3)",
                         "type": "Bool",
                         "value": 1
                     }
@@ -1685,7 +1685,7 @@
                     {
                         "name": "Efficient Metamagic - Maximize",
                         "type": "Enhancement",
-                        "value": "4"
+                        "value": 1
                     },
                     {
                         "name": "Evocation Focus",
@@ -40454,7 +40454,7 @@
                     {
                         "name": "Efficient Metamagic - Maximize",
                         "type": "Enhancement",
-                        "value": "6"
+                        "value": 1
                     }
                 ],
                 "ml": 28,

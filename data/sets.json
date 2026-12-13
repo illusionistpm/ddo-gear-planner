@@ -111,7 +111,7 @@
                 {
                     "name": "Efficient Metamagic - Maximize",
                     "type": "Enhancement",
-                    "value": "4"
+                    "value": 1
                 },
                 {
                     "name": "Spells costs 10%/20%/30% less when you're below 50%/25%/10% hp.",
@@ -7429,7 +7429,7 @@
                 {
                     "name": "Efficient Metamagic - Maximize",
                     "type": "Enhancement",
-                    "value": "4"
+                    "value": 1
                 },
                 {
                     "name": "Efficient Metamagic - Extend",

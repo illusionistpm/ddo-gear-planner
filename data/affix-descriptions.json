@@ -436,12 +436,6 @@
                 "1@35": "7"
             }
         },
-        "Efficient Metamagic - Maximize": {
-            "*": {
-                "1": "2",
-                "2": "4"
-            }
-        },
         "Eldritch": {
             "*": {
                 "2": "8",
@@ -2208,7 +2202,7 @@
             "*": "The additional spell point cost for using the Intensify Metamagic feat is reduced by {v} SP."
         },
         "Efficient Metamagic - Maximize": {
-            "*": "The additional spell point cost for using the Maximize Metamagic feat is reduced by {0} SP."
+            "*": "The additional spell point cost for using the Maximize Metamagic feat is reduced by Expression error: Unrecognized punctuation character \"[\". SP."
         },
         "Efficient Metamagic - Quicken": {
             "*": "The additional spell point cost for using the Quicken Metamagic feat is reduced by {v} SP."

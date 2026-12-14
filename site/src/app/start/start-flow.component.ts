@@ -1,4 +1,4 @@
-import { LowerCasePipe, NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
@@ -17,8 +17,8 @@ import { PackChecklistModel } from '../filters/pack-checklist-model';
 import { GameDataService } from '../gear/game-data.service';
 import { GearDbService } from '../gear/gear-db.service';
 import {
-  BODY_ARMOR_TYPES, DOCENT_TYPE, ItemTypeFamily, MELEE_WEAPON_FAMILIES, OFFHAND_FAMILIES, RANGED_WEAPON_FAMILIES,
-  ALL_WEAPON_TYPES
+  ALL_WEAPON_TYPES, BODY_ARMOR_TYPES, DOCENT_TYPE, EXOTIC_WEAPON_TYPES, ItemTypeFamily, MELEE_WEAPONS, OFFHAND_FAMILIES,
+  RANGED_WEAPONS, WeaponFacet, WeaponGroup
 } from '../gear/item-type-groups';
 import { RankedArtifact, rankArtifacts } from '../planner/artifact-ranking';
 import { EquippedService } from '../planner/equipped.service';
@@ -51,11 +51,6 @@ const STEP_LABELS: Record<StartStep, string> = {
 
 const ALL_STEPS = Object.keys(STEP_LABELS) as StartStep[];
 const ROLE_NAMES: Record<BuildRole, string> = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', healer: 'Healer', tank: 'Tank' };
-/** Melee and ranged together, or no role ticked: every weapon family, the exotics told apart. */
-const ALL_WEAPON_FAMILIES: ItemTypeFamily[] = [
-  ...MELEE_WEAPON_FAMILIES.map(family => family.label === 'Exotic' ? { ...family, label: 'Exotic melee' } : family),
-  ...RANGED_WEAPON_FAMILIES.map(family => family.label === 'Exotic' ? { ...family, label: 'Exotic ranged' } : family)
-];
 const RECENT_BUILDS = 5;
 const ARTIFACTS_SHOWN = 5;
 
@@ -78,7 +73,7 @@ interface ArtifactRow {
   styleUrls: ['./start-flow.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LowerCasePipe, NgComponentOutlet, PackChecklistComponent]
+  imports: [NgComponentOutlet, PackChecklistComponent]
 })
 export class StartFlowComponent implements OnInit, OnDestroy {
   readonly labels = STEP_LABELS;
@@ -313,6 +308,9 @@ export class StartFlowComponent implements OnInit, OnDestroy {
 
   private update(changes: Partial<NewBuildAnswers>): void {
     this.answers = { ...this.answers, ...changes };
+    if ('weaponTypes' in changes) {
+      this.weaponChipsKeptOn = new Set();
+    }
     this.newBuild.saveAnswers(this.answers);
     this.cdr.markForCheck();
   }
@@ -462,10 +460,11 @@ export class StartFlowComponent implements OnInit, OnDestroy {
 
   // Weapons and offhand
 
-  get weaponFamilies(): ItemTypeFamily[] {
+  /** Melee, ranged or both, as the roles fight; both when no role is ticked. */
+  get weaponGroups(): WeaponGroup[] {
     const melee = fightsInMelee(this.answers.roles);
     const ranged = this.hasRole('ranged');
-    return melee && !ranged ? MELEE_WEAPON_FAMILIES : ranged && !melee ? RANGED_WEAPON_FAMILIES : ALL_WEAPON_FAMILIES;
+    return melee && !ranged ? [MELEE_WEAPONS] : ranged && !melee ? [RANGED_WEAPONS] : [MELEE_WEAPONS, RANGED_WEAPONS];
   }
 
   private get allowedWeapons(): string[] {
@@ -476,9 +475,90 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     return this.allowedWeapons.includes(type);
   }
 
-  familyState(family: ItemTypeFamily): 'all' | 'some' | 'none' {
-    const allowed = family.types.filter(type => this.isWeaponAllowed(type)).length;
-    return allowed === family.types.length ? 'all' : allowed ? 'some' : 'none';
+  isExotic(type: string): boolean {
+    return EXOTIC_WEAPON_TYPES.includes(type);
+  }
+
+  /** Any exotic allowed: the "Exotic weapons" box is ticked, and the chips add exotics too. */
+  get exoticsAllowed(): boolean {
+    return this.allowedWeapons.some(type => this.isExotic(type));
+  }
+
+  /**
+   * Chips left with no weapon by another chip, not by the player: Two-handed, once Bludgeoning goes
+   * and only piercing (which has no two-handers) is left. They stay on, so Slashing brings back its
+   * two-handers too. Any other change to the weapons forgets them: then a chip with no weapon is off.
+   */
+  private weaponChipsKeptOn = new Set<string>();
+
+  private chipKey(group: WeaponGroup, facet: WeaponFacet, family: ItemTypeFamily): string {
+    return `${group.label}/${facet.label}/${family.label}`;
+  }
+
+  private isChipOn(group: WeaponGroup, facet: WeaponFacet, family: ItemTypeFamily): boolean {
+    return family.types.some(type => this.isWeaponAllowed(type)) || this.weaponChipsKeptOn.has(this.chipKey(group, facet, family));
+  }
+
+  /** Whether `type` is in a family that's on in each of `group`'s facets but `except`. */
+  private passesFacets(group: WeaponGroup, type: string, except?: WeaponFacet): boolean {
+    return group.facets.every(facet => facet === except || facet.families.some(family =>
+      family.types.includes(type) && this.isChipOn(group, facet, family)));
+  }
+
+  /**
+   * What turning a chip on adds: its types that pass the group's other chips and the exotics box. If
+   * that's nothing (Piercing, with only Two-handed on), it adds them all, the other chips aside.
+   */
+  private chipTypes(group: WeaponGroup, facet: WeaponFacet, family: ItemTypeFamily, fallBack = true): string[] {
+    const exotics = this.exoticsAllowed;
+    const eligible = family.types.filter(type => exotics || !this.isExotic(type));
+    const passing = eligible.filter(type => this.passesFacets(group, type, facet));
+    return passing.length || !fallBack ? passing : eligible;
+  }
+
+  chipState(group: WeaponGroup, facet: WeaponFacet, family: ItemTypeFamily): 'all' | 'some' | 'none' {
+    if (!family.types.some(type => this.isWeaponAllowed(type))) {
+      return this.weaponChipsKeptOn.has(this.chipKey(group, facet, family)) ? 'all' : 'none';
+    }
+    return this.chipTypes(group, facet, family, false).every(type => this.isWeaponAllowed(type)) ? 'all' : 'some';
+  }
+
+  /** On, a chip adds its weapons that fit the other chips; off, it takes away every weapon of its kind. */
+  toggleChip(group: WeaponGroup, facet: WeaponFacet, family: ItemTypeFamily): void {
+    const allowed = this.allowedWeapons;
+    if (this.chipState(group, facet, family) !== 'all') {
+      const kept = this.weaponChipsKeptOn;
+      this.update({ weaponTypes: [...allowed, ...this.chipTypes(group, facet, family).filter(type => !allowed.includes(type))] });
+      this.weaponChipsKeptOn = kept;
+      return;
+    }
+    const kept = new Set(this.weaponChipsKeptOn);
+    kept.delete(this.chipKey(group, facet, family));
+    const remaining = allowed.filter(type => !family.types.includes(type));
+    for (const other of group.facets.filter(candidate => candidate !== facet)) {
+      for (const otherFamily of other.families) {
+        const had = otherFamily.types.some(type => allowed.includes(type));
+        if (had && !otherFamily.types.some(type => remaining.includes(type))) {
+          kept.add(this.chipKey(group, other, otherFamily));
+        }
+      }
+    }
+    this.update({ weaponTypes: remaining });
+    this.weaponChipsKeptOn = kept;
+  }
+
+  /** Ticked, adds the exotics that fit the chips, in the groups that have any weapon on (all of them, if none has). */
+  toggleExotics(): void {
+    const allowed = this.allowedWeapons;
+    if (this.exoticsAllowed) {
+      this.update({ weaponTypes: allowed.filter(type => !this.isExotic(type)) });
+    } else {
+      const groups = this.weaponGroups;
+      const inUse = groups.filter(group => group.types.some(type => allowed.includes(type)));
+      const added = (inUse.length ? inUse : groups).flatMap(group => group.types.filter(type =>
+        this.isExotic(type) && (!inUse.length || this.passesFacets(group, type))));
+      this.update({ weaponTypes: [...allowed, ...added.filter(type => !allowed.includes(type))] });
+    }
   }
 
   toggleWeapon(type: string): void {
@@ -486,18 +566,25 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     this.update({ weaponTypes: allowed.includes(type) ? allowed.filter(t => t !== type) : [...allowed, type] });
   }
 
-  toggleFamily(family: ItemTypeFamily): void {
-    const allowed = this.allowedWeapons;
-    this.update({
-      weaponTypes: this.familyState(family) === 'all'
-        ? allowed.filter(type => !family.types.includes(type))
-        : [...allowed, ...family.types.filter(type => !allowed.includes(type))]
-    });
+  /** The weapon types offered, and how many of them are allowed, for the fold's "7 of 32". */
+  get weaponCounts(): { allowed: number; offered: number } {
+    const offered = this.weaponGroups.flatMap(group => group.types);
+    return { allowed: offered.filter(type => this.isWeaponAllowed(type)).length, offered: offered.length };
   }
 
-  /** Just this family: the quick way to say "I use two-handers". */
-  onlyFamily(family: ItemTypeFamily): void {
-    this.update({ weaponTypes: [...family.types] });
+  /** The allowed weapons in a line, so the chips' effect shows without opening the fold. */
+  get weaponSummary(): string {
+    const offered = this.weaponGroups.flatMap(group => group.types);
+    const allowed = offered.filter(type => this.isWeaponAllowed(type));
+    if (!allowed.length) {
+      return 'No weapons';
+    }
+    if (allowed.length === offered.length) {
+      return 'Every weapon';
+    }
+    const shown = 6;
+    return allowed.length <= shown + 1 ? allowed.join(', ')
+      : `${allowed.slice(0, shown).join(', ')} and ${allowed.length - shown} more`;
   }
 
   /** Only two-handed weapons allowed: the off hand stays empty, so there's nothing to ask. */

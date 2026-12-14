@@ -161,22 +161,43 @@
         @case ('weapons') {
           @if (isMartial) {
             <h2>Which weapons?</h2>
-            <p class="start-hint">Gear lists only show these. Tap a group to switch all of it, or "only" to use just that group.</p>
-            @for (family of weaponFamilies; track family.label) {
-              <div class="start-family">
-                <div class="start-family-header">
-                  <button type="button" class="start-chip start-family-toggle" [attr.aria-pressed]="familyState(family) === 'all'"
-                    [class.partial]="familyState(family) === 'some'" (click)="toggleFamily(family)">{{family.label}}</button>
-                  <button type="button" class="start-link" (click)="onlyFamily(family)">only {{family.label | lowercase}}</button>
+            <p class="start-hint">Gear lists only show these. Pick what you fight with, or choose single weapons below.</p>
+            @for (group of weaponGroups; track group.label) {
+              @if (weaponGroups.length > 1) {
+                <h3 class="start-weapon-group">{{group.label}}</h3>
+              }
+              @for (facet of group.facets; track facet.label) {
+                <div class="start-weapon-facet" role="group" [attr.aria-label]="group.label + ' ' + facet.label">
+                  <span class="start-weapon-facet-label">{{facet.label}}</span>
+                  <div class="start-chips">
+                    @for (family of facet.families; track family.label) {
+                      <button type="button" class="start-chip start-weapon-chip" [attr.aria-pressed]="chipState(group, facet, family) === 'all'"
+                        [class.partial]="chipState(group, facet, family) === 'some'" (click)="toggleChip(group, facet, family)">{{family.label}}</button>
+                    }
+                  </div>
                 </div>
-                <div class="start-chips">
-                  @for (type of family.types; track type) {
-                    <button type="button" class="start-chip start-chip-small start-weapon-type" [attr.aria-pressed]="isWeaponAllowed(type)"
-                      (click)="toggleWeapon(type)">{{type}}</button>
-                  }
-                </div>
-              </div>
+              }
             }
+            <label class="start-check start-weapon-exotics">
+              <input type="checkbox" class="start-exotics" [checked]="exoticsAllowed" (change)="toggleExotics()">
+              <strong>Exotic weapons</strong> <span class="start-check-note">need a feat to use well</span>
+            </label>
+            <p class="start-weapon-summary" aria-live="polite">{{weaponSummary}}</p>
+            <details class="start-advanced start-weapon-details">
+              <summary>Choose individual weapons ({{weaponCounts.allowed}} of {{weaponCounts.offered}})</summary>
+              @for (group of weaponGroups; track group.label) {
+                @for (family of group.facets[0].families; track family.label) {
+                  <h3>{{family.label}}</h3>
+                  <div class="start-chips">
+                    @for (type of family.types; track type) {
+                      <button type="button" class="start-chip start-chip-small start-weapon-type" [attr.aria-pressed]="isWeaponAllowed(type)"
+                        [attr.title]="isExotic(type) ? 'Exotic: needs a feat' : null" (click)="toggleWeapon(type)">{{type}}@if (isExotic(type)) {<span class="start-exotic-mark" aria-hidden="true">*</span>}</button>
+                    }
+                  </div>
+                }
+              }
+              <p class="start-hint">* Exotic: needs a feat.</p>
+            </details>
           }
           <h2 [class.start-subheading]="isMartial">What goes in your off hand?</h2>
           @if (twoHandedOnly) {

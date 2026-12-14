@@ -419,15 +419,47 @@ h3 {
   width: 5rem;
 }
 
-.start-family {
-  margin-bottom: var(--space-16);
+/* Weapons: a row of chips per facet, its label in a column of its own when there's room. */
+.start-weapon-group {
+  margin-top: var(--space-16);
 }
 
-.start-family-header {
-  align-items: center;
+.start-weapon-facet {
+  align-items: baseline;
   display: flex;
-  gap: var(--space-12);
-  margin-bottom: var(--space-8);
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+  margin-bottom: var(--space-12);
+}
+
+.start-weapon-facet-label {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  min-width: 5rem;
+}
+
+.start-weapon-exotics {
+  margin-top: var(--space-16);
+}
+
+.start-check-note {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.start-weapon-summary {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin: var(--space-12) 0 0;
+}
+
+.start-weapon-details h3 {
+  margin-top: var(--space-16);
+}
+
+.start-exotic-mark {
+  margin-left: 0.1em;
 }
 
 .start-wiki-link {

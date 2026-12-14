@@ -9366,11 +9366,6 @@
             {
                 "affixes": [
                     {
-                        "name": "Evil Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
-                    {
                         "name": "Corroding",
                         "type": "Untyped",
                         "value": "6"
@@ -9684,11 +9679,6 @@
             {
                 "affixes": [
                     {
-                        "name": "Chaotic Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
-                    {
                         "name": "Freezing",
                         "type": "Bool",
                         "value": 1
@@ -9735,11 +9725,6 @@
             },
             {
                 "affixes": [
-                    {
-                        "name": "Good Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
                     {
                         "name": "Flaming",
                         "type": "Bool",
@@ -9816,11 +9801,6 @@
             {
                 "affixes": [
                     {
-                        "name": "Lawful Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
-                    {
                         "name": "Jolting",
                         "type": "Bool",
                         "value": 1
@@ -9857,11 +9837,6 @@
         "*": [
             {
                 "affixes": [
-                    {
-                        "name": "Evil Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
                     {
                         "name": "Corroding",
                         "type": "Untyped",
@@ -10176,11 +10151,6 @@
             {
                 "affixes": [
                     {
-                        "name": "Chaotic Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
-                    {
                         "name": "Freezing",
                         "type": "Bool",
                         "value": 1
@@ -10227,11 +10197,6 @@
             },
             {
                 "affixes": [
-                    {
-                        "name": "Good Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
                     {
                         "name": "Flaming",
                         "type": "Bool",
@@ -10339,11 +10304,6 @@
             },
             {
                 "affixes": [
-                    {
-                        "name": "Lawful Aligned",
-                        "type": "Bool",
-                        "value": 1
-                    },
                     {
                         "name": "Jolting",
                         "type": "Bool",

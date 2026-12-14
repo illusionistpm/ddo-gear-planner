@@ -112,7 +112,7 @@ describe('StartFlowComponent', () => {
     expect(router.url).toBe('/start#sources');
     await click('.start-next');
     expect(router.url).toBe('/start#weapons');
-    await click('.start-link', 'only two-handed');
+    await click('.start-weapon-chip', 'One-handed');
     // Two-handers leave the off hand empty: nothing to ask, and no offhand filter.
     expect(el().querySelector('.start-offhand-two-handed')).not.toBeNull();
     expect(el().querySelector('.start-offhand-any')).toBeNull();
@@ -201,13 +201,91 @@ describe('StartFlowComponent', () => {
     expect(hidden).not.toContain('Kukris');
   });
 
-  it('lists exotic weapons in their own group, with no group of light ones', async () => {
+  it('sorts melee weapons by damage type and hands, with exotics a box of their own', async () => {
     await click('.start-guided');
     await click('.start-role-melee');
     await click('.start-progress-step', 'Weapons');
 
-    const groups = Array.from(el().querySelectorAll('.start-family-toggle')).map(toggle => toggle.textContent?.trim());
-    expect(groups).toEqual(['One-handed', 'Two-handed', 'Exotic']);
+    expect(Array.from(el().querySelectorAll('.start-weapon-chip')).map(chip => chip.textContent?.trim())).toEqual(['Slashing', 'Piercing', 'Bludgeoning', 'One-handed', 'Two-handed']);
+    expect(el().querySelector<HTMLInputElement>('.start-exotics')?.checked).toBe(true);
+    expect(el().querySelector('.start-weapon-summary')?.textContent).toContain('Every weapon');
+    // The single weapons are folded away.
+    expect(el().querySelector('.start-weapon-details')?.hasAttribute('open')).toBe(false);
+  });
+
+  describe('the weapon chips', () => {
+    const allowed = () => Array.from(el().querySelectorAll('.start-weapon-type[aria-pressed="true"]'))
+      .map(chip => chip.textContent?.replace('*', '').trim());
+    const chip = (label: string) => Array.from(el().querySelectorAll('.start-weapon-chip'))
+      .find(candidate => candidate.textContent?.trim() === label)!;
+
+    beforeEach(async () => {
+      await click('.start-guided');
+      await click('.start-role-melee');
+      await click('.start-progress-step', 'Weapons');
+    });
+
+    it('narrow to the weapons that fit every row: slashing two-handers', async () => {
+      await click('.start-weapon-chip', 'Piercing');
+      await click('.start-weapon-chip', 'Bludgeoning');
+      await click('.start-weapon-chip', 'One-handed');
+
+      expect(allowed()).toEqual(['Falchions', 'Great Axes', 'Great Swords']);
+      expect(el().querySelector('.start-weapon-summary')?.textContent?.trim()).toBe('Falchions, Great Axes, Great Swords');
+      expect(el().querySelector('.start-weapon-details summary')?.textContent).toContain('3 of 28');
+    });
+
+    it('add back only what fits the other rows, and leave exotics out when the box is clear', async () => {
+      await click('.start-exotics');
+      await click('.start-weapon-chip', 'Slashing');
+      await click('.start-weapon-chip', 'Bludgeoning');
+      await click('.start-weapon-chip', 'Slashing');
+
+      expect(allowed()).toEqual(['Battle Axes', 'Falchions', 'Great Axes', 'Great Swords', 'Hand Axes', 'Long Swords',
+        'Scimitars', 'Sickles', 'Daggers', 'Heavy Picks', 'Light Picks', 'Rapiers', 'Short Swords']);
+      // Two-handed lost its last weapon to Bludgeoning, not to the player: it stayed on.
+      expect(chip('Two-handed').getAttribute('aria-pressed')).toBe('true');
+      expect(chip('Slashing').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('keep a damage type on when the hands chosen have none of it, and bring it back with them', async () => {
+      await click('.start-weapon-chip', 'One-handed');
+      expect(chip('Piercing').getAttribute('aria-pressed')).toBe('true');
+      await click('.start-weapon-chip', 'One-handed');
+
+      expect(allowed()).toEqual(expect.arrayContaining(['Daggers', 'Rapiers', 'Long Swords']));
+    });
+
+    it('add a damage type the other chips leave nothing of, regardless of them: piercing, with only Two-handed on', async () => {
+      await click('.start-weapon-chip', 'Piercing');
+      await click('.start-weapon-chip', 'One-handed');
+      expect(chip('Piercing').getAttribute('aria-pressed')).toBe('false');
+      await click('.start-weapon-chip', 'Piercing');
+
+      expect(allowed()).toEqual(expect.arrayContaining(['Daggers', 'Rapiers', 'Great Swords']));
+      expect(allowed()).not.toContain('Long Swords');
+      expect(chip('One-handed').classList).toContain('partial');
+    });
+
+    it('show a single weapon switched off in the fold as a part-way chip', async () => {
+      await click('.start-weapon-type', 'Rapiers');
+
+      expect(chip('Piercing').classList).toContain('partial');
+      expect(chip('Piercing').getAttribute('aria-pressed')).toBe('false');
+      expect(chip('Slashing').classList).not.toContain('partial');
+      await click('.start-weapon-chip', 'Piercing');
+      expect(allowed()).toContain('Rapiers');
+    });
+
+    it('take the exotics back when the box is ticked again, as the chips allow', async () => {
+      await click('.start-weapon-chip', 'Two-handed');
+      await click('.start-exotics');
+      expect(allowed()).not.toContain('Khopeshes');
+      await click('.start-exotics');
+
+      expect(allowed()).toEqual(expect.arrayContaining(['Khopeshes', 'Kukris', 'Bastard Swords']));
+      expect(allowed()).not.toContain('Great Axes');
+    });
   });
 
   it('starts levelling at 1-20', async () => {
@@ -433,8 +511,9 @@ describe('StartFlowComponent', () => {
     await click('.start-guided');
 
     await click('.start-progress-step', 'Weapons');
-    expect(Array.from(el().querySelectorAll('.start-family-toggle')).map(toggle => toggle.textContent?.trim()))
-      .toEqual(['One-handed', 'Two-handed', 'Exotic melee', 'Bows', 'Crossbows', 'Thrown', 'Exotic ranged']);
+    expect(Array.from(el().querySelectorAll('.start-weapon-group')).map(heading => heading.textContent)).toEqual(['Melee', 'Ranged']);
+    expect(Array.from(el().querySelectorAll('.start-weapon-chip')).map(chip => chip.textContent?.trim()))
+      .toEqual(['Slashing', 'Piercing', 'Bludgeoning', 'One-handed', 'Two-handed', 'Bows', 'Crossbows', 'Thrown']);
     await click('.start-progress-step', 'Stats');
     expect(el().textContent).toContain('Spell power');
     expect(el().textContent).toContain('Tactics');
@@ -450,8 +529,8 @@ describe('StartFlowComponent', () => {
     expect(el().querySelectorAll('.start-choice[aria-checked="true"]').length).toBe(2);
 
     await click('.start-progress-step', 'Weapons');
-    expect(Array.from(el().querySelectorAll('.start-family-toggle')).map(toggle => toggle.textContent?.trim()))
-      .toEqual(['One-handed', 'Two-handed', 'Exotic']);
+    expect(Array.from(el().querySelectorAll('.start-weapon-chip')).map(chip => chip.textContent?.trim()))
+      .toEqual(['Slashing', 'Piercing', 'Bludgeoning', 'One-handed', 'Two-handed']);
     await click('.start-progress-step', 'Stats');
     expect(el().textContent).toContain('Spell power');
     expect(el().textContent).toContain('Tactics');

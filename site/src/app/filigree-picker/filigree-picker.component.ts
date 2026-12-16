@@ -2,7 +2,7 @@ import {
   afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Injector, Input, OnChanges,
   SimpleChanges, ViewChild
 } from '@angular/core';
-import { NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 
 import { Affix } from '../affixes/affix';
 import { AffixService } from '../affixes/affix.service';
@@ -29,7 +29,7 @@ import { hasFinePointer } from '../shared/fine-pointer';
   templateUrl: './filigree-picker.component.html',
   styleUrls: ['./filigree-picker.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass]
+  imports: [NgClass, NgTemplateOutlet]
 })
 export class FiligreePickerComponent implements OnChanges {
   @Input() host: FiligreeHost = 'weapon';
@@ -50,8 +50,13 @@ export class FiligreePickerComponent implements OnChanges {
   mode: FiligreeGroupMode = getStoredFiligreeGroupMode();
   groups: FiligreeGroup[] = [];
   hiddenCount = 0;
+  /** Filigrees held back by the bans, listed after the rest once asked for. */
+  banned: FiligreeEntry[] = [];
+  showBanned = false;
 
   private facts: FiligreeFacts[] | null = null;
+  /** Each set's banned bonuses, worked out with the facts: the bans can't change while the picker is open. */
+  private bannedSetBonuses: Map<string, string[]> | null = null;
 
   constructor(
     private filigreeDb: FiligreeDbService,
@@ -121,7 +126,11 @@ export class FiligreePickerComponent implements OnChanges {
     const inHost = new Set(this.filigree.getLoadout()[this.host]
       .filter((_, slot) => slot !== this.index)
       .map(choice => choice.name));
-    const { groups, hiddenCount } = buildFiligreeGroups(this.facts, {
+    const banned = this.equipped.getBannedAffixes();
+    this.bannedSetBonuses ??= new Map(this.filigreeDb.getSetNames()
+      .map(set => [set, this.equipped.bannedAffixesIn(this.filigreeDb.getFullSetBonus(set))] as const)
+      .filter(([, names]) => names.length));
+    const { groups, hiddenCount, banned: heldBack } = buildFiligreeGroups(this.facts, {
       mode: this.mode,
       isTracked: name => this.equipped.isImportantAffix(name),
       inHost,
@@ -129,9 +138,12 @@ export class FiligreePickerComponent implements OnChanges {
       hideIrrelevant: this.hideIrrelevant,
       rare: this.rare,
       current: this.current?.name,
+      banned,
+      bannedSetBonuses: this.bannedSetBonuses,
     });
     this.groups = groups;
     this.hiddenCount = hiddenCount;
+    this.banned = heldBack;
     this.changeDetector.markForCheck();
   }
 

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Affix } from '../affixes/affix';
 import { FiligreeDbService } from '../gear/filigree-db.service';
 import {
-  filigreeSetValue, FiligreeSetNeedLookup, GEAR_TYPE_FACTOR, makeFiligreeSetNeedLookup, PIECE_BONUS_FACTOR, rankFiligreeSets
+  filigreeSetBans, filigreeSetValue, FiligreeSetNeedLookup, GEAR_TYPE_FACTOR, makeFiligreeSetNeedLookup, PIECE_BONUS_FACTOR, rankFiligreeSets
 } from './filigree-set-ranking';
 
 const noGroups = (affixes: Affix[]) => affixes;
@@ -24,7 +24,43 @@ function fakeDb(sets: Record<string, { tiers: Record<number, Affix[]>; pieces: R
 const tracking = (affixes: string[], best = 1000): FiligreeSetNeedLookup =>
   name => affixes.includes(name) ? { best, scale: 1, current: 0, summed: true } : null;
 
+/** Bans by name, as EquippedService.bannedAffixesIn does without affix groups. */
+const banning = (names: string[]) => (affixes: ReadonlyArray<Affix>) =>
+  [...new Set(affixes.map(a => a.name).filter(name => names.includes(name)))];
+
 describe('filigree set ranking', () => {
+  it('weighs a set as worn without its banned pieces, as the scorer skips banned crafting options', () => {
+    const db = fakeDb({
+      Treachery: {
+        tiers: { 2: [affix('Melee Power', 5, 'Filigree Set')] },
+        pieces: {
+          'Treachery: Threat Reduction': [affix('Melee Power', 9), affix('Diversion', 50)],
+          'Treachery: Melee Power': [affix('Melee Power', 3)],
+          'Treachery: Dexterity': [affix('Melee Power', 1)],
+        },
+      },
+    });
+
+    expect(filigreeSetValue('Treachery', db, noGroups, tracking(['Melee Power']))).toBe((5 + PIECE_BONUS_FACTOR * (9 + 3)) / 2);
+    expect(filigreeSetValue('Treachery', db, noGroups, tracking(['Melee Power']), banning(['Diversion'])))
+      .toBe((5 + PIECE_BONUS_FACTOR * (3 + 1)) / 2);
+  });
+
+  it('holds a set back when its bonuses give a banned affix, or every piece does; a banned piece alone only marks it', () => {
+    const db = fakeDb({
+      Bonus: { tiers: { 2: [affix('Diversion', 10, 'Filigree Set')] }, pieces: { 'Bonus: A': [affix('Wisdom', 1)] } },
+      Piece: { tiers: { 2: [affix('Wisdom', 1, 'Filigree Set')] }, pieces: { 'Piece: A': [affix('Diversion', 50)], 'Piece: B': [affix('Wisdom', 1)] } },
+      Every: { tiers: { 2: [affix('Wisdom', 1, 'Filigree Set')] }, pieces: { 'Every: A': [affix('Diversion', 50)] } },
+      Clean: { tiers: { 2: [affix('Wisdom', 1, 'Filigree Set')] }, pieces: { 'Clean: A': [affix('Wisdom', 1)] } },
+    });
+    const bans = (set: string) => filigreeSetBans(set, db, banning(['Diversion']));
+
+    expect(bans('Bonus')).toEqual({ bonuses: ['Diversion'], pieces: new Map(), heldBack: true });
+    expect(bans('Piece')).toEqual({ bonuses: [], pieces: new Map([['Piece: A', ['Diversion']]]), heldBack: false });
+    expect(bans('Every').heldBack).toBe(true);
+    expect(bans('Clean')).toEqual({ bonuses: [], pieces: new Map(), heldBack: false });
+  });
+
   it('counts the tiers reached and the best pieces to reach them, per slot, at the best place to stop', () => {
     const db = fakeDb({
       Lunar: {

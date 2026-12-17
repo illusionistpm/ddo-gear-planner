@@ -133,15 +133,15 @@ def build_data(clearSnapshot, previewDir=None, offline=False):
     # Not failures: an unresolved source shows as free on the site until
     # source_packs.json names its pack.
     problems = describe_problems(oldIssues, audit_data(), get_unresolved_sources_in_data())
-    for problem in problems:
-        print(problem)
 
     # The Mythic Boost rules are written out in parse_item_bonuses; a change
     # to the page they came from, or a Reaper bonus it can't place, needs a
     # person to look.
     if itemBonusWarnings:
-        diffStr += 'Item bonuses to check (data-builder/parse_item_bonuses.py):\n'
-        diffStr += ''.join(f" - {warning}\n" for warning in itemBonusWarnings)
+        problems.append('Item bonuses to check (data-builder/parse_item_bonuses.py):\n'
+                        + ''.join(f" - {warning}\n" for warning in itemBonusWarnings))
+    for problem in problems:
+        print(problem)
 
     # Before the threshold check, so a build it aborts still leaves its
     # output to inspect.

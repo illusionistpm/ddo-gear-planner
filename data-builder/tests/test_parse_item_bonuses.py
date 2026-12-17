@@ -221,3 +221,15 @@ def test_every_item_bonus_affix_is_one_the_planner_knows():
     known |= {group['name'] for group in _load('affix-groups')}
 
     assert sorted(_affix_names(_load('item-bonuses'), set()) - known) == []
+
+
+def test_an_abbreviation_inside_a_word_does_not_split_it(tmp_path):
+    page = tmp_path / 'reaper.html'
+    page.write_text(
+        '<ul><li><b>Reaper Ring Boost (1)</b>: +1 Reaper Bonus to Spell, Tactical, and Assassinate '
+        '<abbr title="Difficulty Class">DC</abbr>s</li></ul>', encoding='utf-8')
+    by_slot, unmapped = module.parse_reaper_bonuses(module._load_soup(str(page)))
+    option = by_slot['Ring'][0]
+    assert option['name'] == 'Reaper Ring Boost: +1 Spell, Tactical, and Assassinate DCs'
+    assert [a['name'] for a in option['affixes']] == ['Spell Focus Mastery', 'Combat Mastery', 'Assassinate']
+    assert unmapped == {}

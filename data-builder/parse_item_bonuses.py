@@ -252,7 +252,12 @@ def parse_effect(text, bonus_type, synonyms=None):
 
 def _load_soup(path):
     with open(path, 'r', encoding='utf-8') as fh:
-        return BeautifulSoup(fh.read(), 'html.parser')
+        soup = BeautifulSoup(fh.read(), 'html.parser')
+    # "<abbr>DC</abbr>s" is one word; get_text(' ') would split it into "DC s".
+    for abbr in soup.find_all('abbr'):
+        abbr.unwrap()
+    soup.smooth()  # merge the split text nodes, or get_text(' ') still separates them
+    return soup
 
 
 def _find_curse_table(soup):

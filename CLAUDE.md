@@ -235,6 +235,11 @@ on filled buttons - the only literals left in the tree.
 
 - **`trackBy` functions run unbound** - a `this.` reference inside one throws at
   render time. One such change broke 16 specs in a single commit.
+- **No `@HostListener('document:...')` on a component that repeats.** Under
+  zone.js each document listener is its own change detection pass, so one per
+  affix name made a tap in the filigree set list check the whole page 258 times
+  (seconds on a phone). Listen only while open, from one place, as
+  `TapTooltipPanelComponent` does for outside clicks.
 - **`OnPush` components** here mutate state from async callbacks, so they call
   `cdr.markForCheck()` explicitly. Keep that up in new async paths.
 - **`AppModule` is eager**: everything it declares or imports lands in the

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Input, OnDestroy, TemplateRef } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, Renderer2, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 
 /**
@@ -11,6 +11,24 @@ export interface TapTooltipOwner {
   readonly anchor?: HTMLElement | null;
   readonly content?: TemplateRef<unknown> | null;
   readonly contentContext?: object;
+  /** Whether `node` is part of the trigger: a click there is the trigger's own, not one outside. */
+  contains(node: Node): boolean;
+  /** The panel opened or closed for it: an OnPush trigger checks its aria-expanded again. */
+  markForCheck(): void;
+}
+
+/**
+ * Calls `onOutside` on a click anywhere but `inside`, until the returned function is called. Only an
+ * open tooltip listens: under zone.js each document listener is its own change detection pass, and a
+ * @HostListener('document:click') on every trigger made one tap check the page once per affix name
+ * on it - 258 times over in the filigree set list.
+ */
+function listenForOutsideClick(renderer: Renderer2, inside: (node: Node) => boolean, onOutside: () => void): () => void {
+  return renderer.listen('document', 'click', (event: Event) => {
+    if (!inside(event.target as Node)) {
+      onOutside();
+    }
+  });
 }
 
 /**
@@ -38,8 +56,9 @@ export class TapTooltipComponent implements TapTooltipOwner, OnDestroy {
   @Input() label = 'Show details';
   @Input() panel?: TapTooltipPanelComponent;
   private openInline = false;
+  private stopListening?: () => void;
 
-  constructor(private elementRef: ElementRef<HTMLElement>) {
+  constructor(private elementRef: ElementRef<HTMLElement>, private renderer: Renderer2, private cdr: ChangeDetectorRef) {
   }
 
   get isOpen(): boolean {
@@ -55,28 +74,31 @@ export class TapTooltipComponent implements TapTooltipOwner, OnDestroy {
     if (this.panel) {
       this.panel.toggle(this);
     } else {
-      this.openInline = !this.openInline;
+      this.setOpenInline(!this.openInline);
     }
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event) {
-    const target = event.target as Node;
-    if (this.isOpen && !this.elementRef.nativeElement.contains(target) && !this.panel?.contains(target)) {
-      this.close();
-    }
+  contains(node: Node): boolean {
+    return this.elementRef.nativeElement.contains(node);
+  }
+
+  markForCheck() {
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy() {
     this.panel?.close(this);
+    this.stopListening?.();
   }
 
-  private close() {
-    if (this.panel) {
-      this.panel.close(this);
-    } else {
-      this.openInline = false;
-    }
+  /** The inline bubble; a panel listens for outside clicks itself. */
+  private setOpenInline(open: boolean) {
+    this.openInline = open;
+    this.stopListening?.();
+    this.stopListening = open
+      ? listenForOutsideClick(this.renderer, node => this.contains(node), () => this.setOpenInline(false))
+      : undefined;
+    this.cdr.markForCheck();
   }
 }
 
@@ -99,12 +121,13 @@ const CARET_MAX_INSET = 16;
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { style: 'display: contents' }
 })
-export class TapTooltipPanelComponent {
+export class TapTooltipPanelComponent implements OnDestroy {
   owner: TapTooltipOwner | null = null;
   /** Where the caret sits along the bubble's top edge, under the trigger; null for none. */
   caretX: number | null = null;
+  private stopListening?: () => void;
 
-  constructor(private elementRef: ElementRef<HTMLElement>, private cdr: ChangeDetectorRef) {
+  constructor(private elementRef: ElementRef<HTMLElement>, private renderer: Renderer2, private cdr: ChangeDetectorRef) {
   }
 
   isOpenFor(tooltip: TapTooltipOwner): boolean {
@@ -116,8 +139,23 @@ export class TapTooltipPanelComponent {
   }
 
   toggle(tooltip: TapTooltipOwner) {
-    this.owner = this.owner === tooltip ? null : tooltip;
-    this.caretX = this.owner ? this.caretOffset(this.owner) : null;
+    this.setOwner(this.owner === tooltip ? null : tooltip);
+  }
+
+  ngOnDestroy() {
+    this.stopListening?.();
+  }
+
+  /** Opens the bubble for `owner`, or closes it with null; while open, a click outside both closes it. */
+  private setOwner(owner: TapTooltipOwner | null) {
+    this.owner?.markForCheck();
+    owner?.markForCheck();
+    this.owner = owner;
+    this.caretX = owner ? this.caretOffset(owner) : null;
+    this.stopListening?.();
+    this.stopListening = owner
+      ? listenForOutsideClick(this.renderer, node => owner.contains(node) || this.contains(node), () => this.setOwner(null))
+      : undefined;
     this.cdr.markForCheck();
   }
 
@@ -141,8 +179,7 @@ export class TapTooltipPanelComponent {
 
   close(tooltip: TapTooltipOwner) {
     if (this.owner === tooltip) {
-      this.owner = null;
-      this.cdr.markForCheck();
+      this.setOwner(null);
     }
   }
 }

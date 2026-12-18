@@ -350,6 +350,29 @@ describe('GearDescriptionComponent', () => {
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
     });
 
+    // Under zone.js every document listener is a change detection pass of its own: one per name,
+    // a tap in the filigree set list checked the page 258 times over.
+    it('listens for a click outside only while a name\'s details are open, and closes them on one', () => {
+      const listen = vi.spyOn(document, 'addEventListener');
+      const clickListeners = () => listen.mock.calls.filter(([type]) => type === 'click').length;
+      showAffixes([
+        new Affix({ name: 'Deadly', type: 'Competence', value: 7 }),
+        new Affix({ name: 'Strength', type: 'Enhancement', value: 7 }),
+      ]);
+      expect(clickListeners()).toBe(0);
+
+      const trigger = affixRow('Deadly').querySelector<HTMLButtonElement>('.affix-name-trigger')!;
+      trigger.click();
+      fixture.detectChanges();
+      expect(clickListeners()).toBe(1);
+      expect(affixRow('Deadly').querySelector('.tap-tooltip-bubble')).not.toBeNull();
+
+      document.body.click();
+      fixture.detectChanges();
+      expect(affixRow('Deadly').querySelector('.tap-tooltip-bubble')).toBeNull();
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('tracks and bans from the details, with no heart on the row', () => {
       const equipped = TestBed.inject(EquippedService);
       equipped.setImportantAffixes([]);

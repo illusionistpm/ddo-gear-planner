@@ -49,6 +49,13 @@ let nextPickerId = 0;
  * grants (AffixUiService.getCraftingOptionDetails) in a popover, as an affix's
  * underlined name does - nothing is added to the control itself, of which a
  * gear card has many.
+ *
+ * A slot with something in it clears two ways: an x on the control (shown on
+ * hover where the device can hover) and a Clear slot link pinned above the
+ * open list, which no search or filter hides. The empty option is left out of
+ * the list itself, where it read as one more option rather than a way out.
+ * An empty option that names something (Upgrade Tier's "Tier 1") is a real
+ * choice, not a clear, so it stays listed and gets neither.
  */
 @Component({
   selector: 'app-crafting-option-picker',
@@ -105,6 +112,9 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
   readonly hover = new HoverPopover(() => this.selectedPopover);
   private readonly descriptions = new WeakMap<CraftableOption, string>();
 
+  /** The option that leaves the slot empty, if the list has one; see `clear`. */
+  clearOption: CraftableOption | null = null;
+
   private groupedOptions: CraftableOption[] | null = null;
   private groups: CraftingOptionFamily[] = [];
   private visibleFamilies: FamilyRow[] = [];
@@ -117,6 +127,7 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
   ) { }
 
   ngOnChanges() {
+    this.clearOption = this.options.find(option => !option.describe()) ?? null;
     this.selectedDetails = this.affixUi.getCraftingOptionDetails(this.selected, this.context?.item.ml);
     if (this.isOpen) {
       this.loadList();
@@ -136,6 +147,20 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
   get selectedLabel(): string {
     // '' when nothing is chosen: the toggle then shows "Empty", from its CSS.
     return this.selected?.describe() ?? '';
+  }
+
+  /** Whether the slot holds something the empty option would clear. */
+  get canClear(): boolean {
+    return !!this.clearOption && !!this.selected && this.selected !== this.clearOption;
+  }
+
+  /** Empties the slot, from the control's x or the open list's Clear slot. */
+  clear() {
+    this.dropdown?.close();
+    this.hover.closeNow();
+    if (this.clearOption && this.canClear) {
+      this.selectedChange.emit(this.clearOption);
+    }
   }
 
   get useStaticMenu(): boolean {
@@ -245,7 +270,9 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
   /** Ranks the list against the build as it is now, and opens it at the selected option. */
   private loadList() {
     if (this.options !== this.groupedOptions) {
-      this.groups = this.compact ? ungroupedCraftingOptions(this.options) : groupCraftingOptions(this.options);
+      // The empty option is the Clear slot link above the list, not an entry in it.
+      const listed = this.options.filter(option => option !== this.clearOption);
+      this.groups = this.compact ? ungroupedCraftingOptions(listed) : groupCraftingOptions(listed);
       this.groupedOptions = this.options;
     }
     this.families = buildFamilyRows(this.groups,

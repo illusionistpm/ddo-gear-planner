@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
 import { NgbPopover } from '@ng-bootstrap/ng-bootstrap';
 import { AffixDetails } from '../affixes/affix-ui.service';
 import { AffixDetailsComponent } from '../affix-details/affix-details.component';
@@ -45,7 +45,7 @@ export class AffixNameComponent implements TapTooltipOwner, OnDestroy {
   /** Opened by a click: stays open until another click, Escape or a click elsewhere. */
   private pinned = false;
 
-  constructor(private elementRef: ElementRef<HTMLElement>) {
+  constructor(private elementRef: ElementRef<HTMLElement>, private cdr: ChangeDetectorRef) {
   }
 
   get anchor(): HTMLElement | null {
@@ -93,12 +93,13 @@ export class AffixNameComponent implements TapTooltipOwner, OnDestroy {
     this.pinned = false;
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event) {
-    const target = event.target as Node;
-    if (this.panelOpen && !this.elementRef.nativeElement.contains(target) && !this.panel!.contains(target)) {
-      this.panel!.close(this);
-    }
+  /** A click outside closes the panel: the panel listens for it while open. */
+  contains(node: Node): boolean {
+    return this.elementRef.nativeElement.contains(node);
+  }
+
+  markForCheck() {
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy() {

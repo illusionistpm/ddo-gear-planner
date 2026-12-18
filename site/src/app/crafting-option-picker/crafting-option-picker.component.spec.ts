@@ -117,11 +117,69 @@ describe('CraftingOptionPickerComponent', () => {
     expect(toggleText()).toBe('Diamond of Charisma +3');
   });
 
-  it('is the only control, with no separate value select', () => {
+  it('is the only control, with no separate value select - beside it only the x that clears it', () => {
     fixture.componentRef.setInput('selected', charisma[1]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelectorAll('select, button').length).toBe(1);
+    expect(Array.from(fixture.nativeElement.querySelectorAll('select, button') as NodeListOf<HTMLElement>)
+      .map(control => control.className.includes('crafting-picker-toggle') ? 'toggle' : control.getAttribute('aria-label')))
+      .toEqual(['toggle', 'Clear Diamond of Charisma +3']);
+  });
+
+  describe('clearing the slot', () => {
+    const clearX = () => fixture.nativeElement.querySelector('.crafting-picker-clear-x') as HTMLButtonElement | null;
+    const clearLink = () => document.body.querySelector('.crafting-picker-clear') as HTMLButtonElement | null;
+
+    it('chooses the empty option from the x on the control, without opening the list', () => {
+      fixture.componentRef.setInput('selected', charisma[1]);
+      fixture.detectChanges();
+
+      clearX()!.click();
+      fixture.detectChanges();
+
+      expect(emitted).toEqual([empty]);
+      expect(document.body.querySelector('.crafting-picker-menu.show')).toBeNull();
+    });
+
+    it('chooses the empty option from Clear slot above the list, which a search can\'t hide, and closes the list', async () => {
+      fixture.componentRef.setInput('selected', charisma[1]);
+      fixture.detectChanges();
+      await open();
+
+      type('no such option');
+      expect(clearLink()!.textContent!.trim()).toBe('Clear slot');
+      clearLink()!.click();
+      fixture.detectChanges();
+
+      expect(emitted).toEqual([empty]);
+      expect(document.body.querySelector('.crafting-picker-menu.show')).toBeNull();
+    });
+
+    it('offers neither on an empty slot, and never lists the empty option as an entry', async () => {
+      await open();
+
+      expect(clearX()).toBeNull();
+      expect(clearLink()).toBeNull();
+      hideCheckbox().click();
+      fixture.detectChanges();
+      expect(familyLabels()).not.toContain('Empty');
+      expect(familyLabels()).not.toContain('');
+    });
+
+    it('offers neither where the empty option names a choice of its own (an Upgrade Tier\'s Tier 1)', async () => {
+      const tier1 = new CraftableOption(null, 'Tier 1');
+      const tier2 = new CraftableOption({ name: 'Tier 2', ml: 10, affixes: [{ name: 'Charisma', type: 'Enhancement', value: 1 }] });
+      rankOf = () => 'Irrelevant';
+      fixture.componentRef.setInput('options', [tier1, tier2]);
+      fixture.componentRef.setInput('selected', tier2);
+      fixture.componentRef.setInput('compact', true);
+      fixture.detectChanges();
+      await open();
+
+      expect(clearX()).toBeNull();
+      expect(clearLink()).toBeNull();
+      expect(familyLabels()).toEqual(['Tier 1', 'Charisma']);
+    });
   });
 
   it('caps the menu to the room beside the toggle, so it never runs past the viewport', async () => {
@@ -144,7 +202,7 @@ describe('CraftingOptionPickerComponent', () => {
   it('lists one entry per family, coloured by its best tier, with irrelevant ones hidden by default', async () => {
     await open();
 
-    expect(familyLabels()).toEqual(['Empty', 'Charisma', 'Helpful set']);
+    expect(familyLabels()).toEqual(['Charisma', 'Helpful set']);
     expect(familyButton('Charisma').querySelector('.crafting-picker-family-name')!.classList).toContain('Best');
     expect(Array.from(familyButton('Charisma').querySelectorAll('.crafting-picker-entry-detail')).map(part => part.textContent!.trim()))
       .toEqual(['Enhancement', '+1 to +7']);
@@ -197,7 +255,7 @@ describe('CraftingOptionPickerComponent', () => {
     hideCheckbox().click();
     fixture.detectChanges();
 
-    expect(familyLabels()).toEqual(['Empty', 'Acid Absorption', 'Bluff', 'Charisma', 'Helpful set', 'Unhelpful set']);
+    expect(familyLabels()).toEqual(['Acid Absorption', 'Bluff', 'Charisma', 'Helpful set', 'Unhelpful set']);
     expect(localStorage.getItem(HIDE_KEY)).toBe('off');
   });
 
@@ -205,7 +263,7 @@ describe('CraftingOptionPickerComponent', () => {
     rankOf = () => 'Irrelevant';
     await open();
 
-    expect(familyLabels()).toEqual(['Empty', 'Acid Absorption', 'Bluff', 'Charisma', 'Helpful set', 'Unhelpful set']);
+    expect(familyLabels()).toEqual(['Acid Absorption', 'Bluff', 'Charisma', 'Helpful set', 'Unhelpful set']);
   });
 
   it('filters by family label and by option name', async () => {
@@ -314,9 +372,10 @@ describe('CraftingOptionPickerComponent', () => {
     hideCheckbox().click();
     fixture.detectChanges();
 
+    // Acid Absorption, Bluff, Charisma, Helpful set, Unhelpful set: the empty option isn't an entry.
     press('ArrowDown');
     press('ArrowDown');
-    press('ArrowDown');
+    press('ArrowUp');
     press('ArrowUp');
     press('ArrowUp');
     press('Enter');
@@ -376,23 +435,23 @@ describe('CraftingOptionPickerComponent', () => {
     beforeEach(() => {
       localStorage.setItem(HIDE_KEY, 'true');
       fixture.componentRef.setInput('compact', true);
-      // Out of order, the empty option last: the list puts it first and keeps the rest as given.
+      // Out of order, the empty option last: the list leaves it out (it's Clear slot) and keeps the rest as given.
       fixture.componentRef.setInput('options', [charisma[2], charisma[3], acid, empty]);
       fixture.detectChanges();
     });
 
-    it('lists every option as its own entry, empty first, with no search box or hide toggle', async () => {
+    it('lists every option but the empty one as its own entry, with no search box or hide toggle', async () => {
       await open();
 
       expect(searchBox()).toBeNull();
       expect(hideCheckbox()).toBeNull();
-      expect(familyLabels()).toEqual(['Empty', 'Charisma', 'Charisma', 'Acid Absorption']);
+      expect(familyLabels()).toEqual(['Charisma', 'Charisma', 'Acid Absorption']);
     });
 
     it('picks an option in one click, where a full list would expand its family first', async () => {
       await open();
 
-      Array.from(document.body.querySelectorAll<HTMLButtonElement>('.crafting-picker-family'))[2].click();
+      Array.from(document.body.querySelectorAll<HTMLButtonElement>('.crafting-picker-family'))[1].click();
 
       expect(emitted).toEqual([charisma[3]]);
     });
@@ -404,7 +463,7 @@ describe('CraftingOptionPickerComponent', () => {
       list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
-      expect(emitted).toEqual([charisma[2]]);
+      expect(emitted).toEqual([charisma[3]]);
     });
   });
 });

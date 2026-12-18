@@ -167,7 +167,6 @@ describe('EquipmentSlotCardComponent', () => {
       const [mythic, reaper] = bonusRows(card);
 
       expect(optionClass(mythic, 'Mythic +3: PRR/MRR')).toBe('BetterThanBest');
-      expect(optionClass(mythic, '')).toBe('Irrelevant');
       expect(optionClass(reaper, 'Reaper Enchantment: PRR')).toBe('BetterThanBest');
       expect(optionClass(reaper, 'Reaper Enchantment: Power')).toBe('Irrelevant');
     });

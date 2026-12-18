@@ -1,6 +1,37 @@
 .crafting-picker {
     min-width: 0;
+    position: relative;
     width: 100%;
+}
+
+/* Room for the x, which sits just left of the caret. */
+.crafting-picker-toggle.crafting-picker-toggle-clearable {
+    padding-right: 2.75rem;
+}
+
+/* The shared overlay x, revealed by hovering the whole control (it stays dimly visible on touch). */
+.crafting-picker-clear-x {
+    right: 1.6rem;
+}
+
+.crafting-picker:hover .crafting-picker-clear-x {
+    opacity: 1;
+}
+
+/* Pinned at the top of the open list, outside its scrolling. */
+.crafting-picker-clear {
+    align-items: center;
+    align-self: flex-start;
+    display: inline-flex;
+    font-size: 0.8125rem;
+    gap: var(--space-4);
+    padding: 0 var(--space-2);
+    text-decoration: none;
+}
+
+.crafting-picker-clear .x-glyph {
+    height: 0.875rem;
+    width: 0.875rem;
 }
 
 .SmallFont {

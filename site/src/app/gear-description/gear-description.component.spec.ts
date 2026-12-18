@@ -400,7 +400,7 @@ describe('GearDescriptionComponent', () => {
       const row = Array.from(fixture.nativeElement.querySelectorAll('.row') as NodeListOf<HTMLElement>)
         .find(element => element.querySelector('.crafting-picker-toggle') && element.textContent?.includes('Colorless Augment Slot'));
       expect(row).toBeTruthy();
-      return (await pickerOptionNames(fixture, row!)).filter(label => label !== 'Empty');
+      return pickerOptionNames(fixture, row!);
     }
 
     it('offers options up to the maximum level, however far below the minimum', async () => {
@@ -510,7 +510,7 @@ describe('GearDescriptionComponent', () => {
       const row = Array.from(fixture.nativeElement.querySelectorAll('.row') as NodeListOf<HTMLElement>)
         .find(element => element.querySelector('.crafting-picker-toggle') && element.textContent?.includes('Colorless Augment Slot'));
       expect(row).toBeTruthy();
-      return (await pickerOptionNames(fixture, row!)).filter(label => label !== 'Empty');
+      return pickerOptionNames(fixture, row!);
     }
 
     it('leaves out an augment only from hidden packs, keeping sourceless and partly-shown ones', async () => {
@@ -645,12 +645,12 @@ describe('GearDescriptionComponent', () => {
       await show(item);
       const row = (system: string) => craftingRows().find(candidate => candidate.textContent!.includes(system))!;
 
-      expect(await pickerOptionNames(fixture, row('Legendary Alchemical Tier 3'))).toEqual(['Empty', 'Air: Three', 'Earth: Three']);
+      expect(await pickerOptionNames(fixture, row('Legendary Alchemical Tier 3'))).toEqual(['Air: Three', 'Earth: Three']);
 
       await choosePickerOption(fixture, row('Legendary Alchemical Tier 1'), 'Fire: One');
 
       expect(lastEquipped().getCraftingByName('Legendary Alchemical Tier 3')!.selected.name).toBe('');
-      expect(await pickerOptionNames(fixture, row('Legendary Alchemical Tier 3'))).toEqual(['Empty', 'Earth: Three', 'Fire: Three']);
+      expect(await pickerOptionNames(fixture, row('Legendary Alchemical Tier 3'))).toEqual(['Earth: Three', 'Fire: Three']);
     });
 
     it('uses the full picker for a long list and the compact one, with no search, for a short list', async () => {

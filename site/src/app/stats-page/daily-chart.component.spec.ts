@@ -130,6 +130,40 @@ describe('DailyChartComponent', () => {
     }
   });
 
+  it('marks an event\'s day with a labeled line, and says what it was in that day\'s tooltip', () => {
+    const fixture = TestBed.createComponent(DailyChartComponent);
+    fixture.componentRef.setInput('points', POINTS);
+    fixture.componentRef.setInput('unit', 'sign-ups');
+    fixture.componentRef.setInput('events', [
+      { day: '2026-12-12', label: 'Forum post', detail: 'Posted on the forum' },
+      { day: '2026-11-01', label: 'Too early', detail: 'Outside the range' }
+    ]);
+    fixture.detectChanges();
+
+    const labels = [...fixture.nativeElement.querySelectorAll('.event-label')].map((label: Element) => label.textContent);
+    expect(labels).toEqual(['Forum post']);
+    expect(fixture.nativeElement.querySelectorAll('line.event-line')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.chart-frame').getAttribute('aria-label')).toContain('Marked Dec 12: Posted on the forum.');
+
+    key(fixture, 'End');
+    expect(fixture.nativeElement.querySelector('.tooltip-event')).toBeNull();
+    key(fixture, 'ArrowLeft');
+    expect(fixture.nativeElement.querySelector('.tooltip-event').textContent.trim()).toBe('Posted on the forum');
+  });
+
+  it('keeps its usual height when no marked day is in range', () => {
+    const plain = render(POINTS);
+    const plainHeight = plain.nativeElement.querySelector('svg').getAttribute('height');
+
+    plain.componentRef.setInput('events', [{ day: '2026-12-12', label: 'Forum post', detail: 'Posted' }]);
+    plain.detectChanges();
+
+    expect(Number(plain.nativeElement.querySelector('svg').getAttribute('height'))).toBeGreaterThan(Number(plainHeight));
+    plain.componentRef.setInput('events', [{ day: '2025-01-01', label: 'Old', detail: 'Long ago' }]);
+    plain.detectChanges();
+    expect(plain.nativeElement.querySelector('svg').getAttribute('height')).toBe(plainHeight);
+  });
+
   it('says so when there is nothing to draw', () => {
     const fixture = render([]);
 

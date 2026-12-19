@@ -125,6 +125,15 @@ describe('StatsDashboardComponent', () => {
     expect(cards[0].textContent).toContain('Counted since Dec 12');
   });
 
+  it('puts the shopping list after accounts and features', () => {
+    const fixture = render();
+    http.expectOne(`${STATS_URL}?days=90`).flush(response());
+    fixture.detectChanges();
+
+    const sections = [...fixture.nativeElement.querySelectorAll('section h2')].map((heading: Element) => heading.textContent);
+    expect(sections).toEqual(['Overview', 'Accounts and features', 'Shopping list']);
+  });
+
   it('says the shopping list isn\'t counted yet before its log has a day', () => {
     const fixture = render();
     const base = response();

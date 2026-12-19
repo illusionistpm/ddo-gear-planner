@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { DailyChartComponent, niceMax } from './daily-chart.component';
+import { DailyChartComponent, movingAverage, niceMax } from './daily-chart.component';
 import { DailyPoint } from './stats.model';
 
 const POINTS: DailyPoint[] = [
@@ -54,10 +54,40 @@ describe('DailyChartComponent', () => {
     expect(fixture.nativeElement.querySelector('circle.marker')).not.toBeNull();
   });
 
+  it('draws a 7-day average over two weeks or more, and reads it out with the day', () => {
+    const fortnight = Array.from({ length: 14 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, '0')}`, value: i < 7 ? 1 : 2 }));
+    const fixture = render(fortnight);
+
+    // From the seventh day on: eight points.
+    expect(fixture.nativeElement.querySelector('path.trend').getAttribute('d').match(/[ML]/g)).toHaveLength(8);
+    expect(fixture.nativeElement.querySelector('.chart-key').textContent).toContain('7-day average');
+
+    key(fixture, 'End');
+    expect(fixture.nativeElement.querySelector('.tooltip-trend').textContent.trim()).toBe('2 7-day average');
+    key(fixture, 'ArrowLeft');
+    expect(fixture.nativeElement.querySelector('.tooltip-trend').textContent.trim()).toBe('1.9 7-day average');
+    key(fixture, 'Home');
+    expect(fixture.nativeElement.querySelector('.tooltip-trend')).toBeNull();
+  });
+
+  it('leaves the average off a range shorter than two weeks', () => {
+    const fixture = render(POINTS);
+
+    expect(fixture.nativeElement.querySelector('path.trend')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.chart-key')).toBeNull();
+  });
+
   it('says so when there is nothing to draw', () => {
     const fixture = render([]);
 
     expect(fixture.nativeElement.textContent).toContain('No data for this range yet.');
+  });
+});
+
+describe('movingAverage', () => {
+  it('averages each trailing window, null until the first is full', () => {
+    expect(movingAverage([1, 2, 3, 4, 5], 3)).toEqual([null, null, 2, 3, 4]);
+    expect(movingAverage([4], 3)).toEqual([null]);
   });
 });
 

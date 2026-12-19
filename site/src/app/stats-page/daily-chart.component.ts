@@ -17,6 +17,8 @@ const MAX_BAR_WIDTH = 24;
 const BAR_GAP = 2;
 const CORNER = 4;
 const FALLBACK_WIDTH = 560;
+/** The trend line's window, in days: a week, so weekday and weekend swings cancel out. */
+export const TREND_WINDOW = 7;
 
 interface Bar {
   path: string;
@@ -43,6 +45,21 @@ function longDay(day: string): string {
 }
 
 /**
+ * The trailing mean of each `window` values: null until a full window has
+ * passed, so the line doesn't start with a day or two standing for a week.
+ */
+export function movingAverage(values: number[], window: number): (number | null)[] {
+  let total = 0;
+  return values.map((value, i) => {
+    total += value;
+    if (i >= window) {
+      total -= values[i - window];
+    }
+    return i >= window - 1 ? total / window : null;
+  });
+}
+
+/**
  * A round number at or above `max`, for the top of the axis. With
  * `integers`, one whose half is whole too, as a count's middle gridline must
  * be: 30 rather than 25 (a 12.5 midpoint), 2 rather than 1.
@@ -63,8 +80,10 @@ export function niceMax(max: number, integers = false): number {
 
 /**
  * One daily series, as columns (counts) or a line (rates and averages), on
- * the owner's stats page. A single hue, so no legend: the card's title names
- * it. Hovering, or the arrow keys once focused, reads out a day.
+ * the owner's stats page. A single hue, so no legend for the series: the
+ * card's title names it. Once the range holds two full windows, a 7-day
+ * moving average is drawn over it as a trend line, with a key. Hovering, or
+ * the arrow keys once focused, reads out a day and its average.
  */
 @Component({
   selector: 'app-daily-chart',
@@ -81,6 +100,8 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
   @Input() format: (value: number) => string = value => value.toLocaleString('en-US');
   /** For a line whose axis reads best from a fixed top (a CTR's 100% is no use; a position's is). */
   @Input() maxValue?: number;
+  /** Draws the 7-day moving average over the series, when the range is long enough. */
+  @Input() trend = true;
 
   @ViewChild('frame', { static: true }) frame!: ElementRef<HTMLElement>;
 
@@ -89,6 +110,10 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
   width = FALLBACK_WIDTH;
   bars: Bar[] = [];
   linePath = '';
+  trendPath = '';
+  /** Each day's moving average, or null where it isn't drawn. */
+  trendValues: (number | null)[] = [];
+  readonly trendWindow = TREND_WINDOW;
   ticks: Tick[] = [];
   xLabels: XLabel[] = [];
   band = 0;
@@ -130,6 +155,24 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
 
   get activeX(): number {
     return this.active === null ? 0 : MARGIN.left + (this.active + 0.5) * this.band;
+  }
+
+  get showTrend(): boolean {
+    return this.trendPath !== '';
+  }
+
+  get activeTrend(): number | null {
+    return this.active === null ? null : this.trendValues[this.active] ?? null;
+  }
+
+  /**
+   * A count's average to one decimal, as 0.4 a day would otherwise round to
+   * 0; a rate or a position in the card's own format.
+   */
+  formatTrend(value: number): string {
+    return this.points.every(point => Number.isInteger(point.value))
+      ? value.toLocaleString('en-US', { maximumFractionDigits: 1 })
+      : this.format(value);
   }
 
   get activeY(): number {
@@ -244,6 +287,16 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
         .map((point, i) => `${i === 0 ? 'M' : 'L'}${MARGIN.left + (i + 0.5) * this.band},${this.yFor(point.value)}`)
         .join('');
     }
+
+    // Two full windows, or the line is too short to say anything.
+    this.trendValues = this.trend && n >= 2 * TREND_WINDOW
+      ? movingAverage(this.points.map(point => point.value), TREND_WINDOW)
+      : this.points.map(() => null);
+    this.trendPath = this.trendValues
+      .map((value, i) => value === null ? '' : `${MARGIN.left + (i + 0.5) * this.band},${this.yFor(value)}`)
+      .filter(point => point !== '')
+      .map((point, i) => `${i === 0 ? 'M' : 'L'}${point}`)
+      .join('');
 
     this.xLabels = n === 0 ? [] : [
       { x: MARGIN.left, label: shortDay(this.points[0].day), anchor: 'start' as const },

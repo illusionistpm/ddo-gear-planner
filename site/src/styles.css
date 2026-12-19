@@ -7,6 +7,8 @@
   /* The one series hue of the owner's stats page's charts (stats-page/). Its own token because
      dark mode's --primary-color is too light for a filled mark on the dark surface. */
   --chart-series-color: #2563eb;
+  /* The stats charts' 7-day trend line: an ink, not a second hue, since it is the same series averaged. */
+  --chart-trend-color: #0f172a;
   --primary-dark: #1d4ed8;
   --secondary-color: #64748b;
   --accent-color: #f59e0b;
@@ -236,6 +238,7 @@
   --primary-color: #60a5fa;
   --primary-color-rgb: 96, 165, 250;
   --chart-series-color: #4b8ff7;
+  --chart-trend-color: #e2e8f0;
   --primary-dark: #3b82f6;
   /* Fills that carry white text: see :root. */
   --primary-fill-color: #2563eb;

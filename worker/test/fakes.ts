@@ -139,6 +139,7 @@ export class FakeD1 {
   groupBuilds: FakeGroupBuildRow[] = [];
   dataReports: FakeDataReportRow[] = [];
   userLogins: { day: string; user_id: string }[] = [];
+  shoppingDays: { day: string; build_id: string; user_id: string }[] = [];
 
   prepare(sql: string): FakeD1PreparedStatement {
     return new FakeD1PreparedStatement(this, sql);
@@ -339,6 +340,15 @@ export class FakeD1 {
   }
 
   _write(sql: string, args: unknown[]): { meta: { changes: number } } {
+    if (sql.startsWith('INSERT OR IGNORE INTO shopping_days')) {
+      const [day, buildId, userId] = args as [string, string, string];
+      if (this.shoppingDays.some(d => d.day === day && d.build_id === buildId)) {
+        return { meta: { changes: 0 } };
+      }
+      this.shoppingDays.push({ day, build_id: buildId, user_id: userId });
+      return { meta: { changes: 1 } };
+    }
+
     if (sql.startsWith('INSERT OR IGNORE INTO user_logins')) {
       const [day, userId] = args as [string, string];
       if (this.userLogins.some(l => l.day === day && l.user_id === userId)) {

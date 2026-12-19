@@ -1,12 +1,4 @@
 import { AuthenticatedUser, Env } from '../auth';
-import {
-  fetchGaReport,
-  fetchGscReport,
-  GaReport,
-  getGoogleAccessToken,
-  GscReport,
-  parseServiceAccountKey
-} from '../google';
 import { errorResponse, jsonResponse } from '../http';
 
 // GET /api/admin/stats: the site owner's usage dashboard (the site's /stats
@@ -14,15 +6,13 @@ import { errorResponse, jsonResponse } from '../http';
 // may read it; anyone else, signed in or not, gets the same 404 as a path
 // that doesn't exist. Counts only - no emails, names or ids leave here.
 //
-// D1's numbers are read live on every request (a handful of indexed
-// COUNTs). Google's are cached in KV for an hour: they lag a day or more
-// anyway, and each fetch costs a token exchange and four API calls.
+// Every number is read live from D1 on each request: a handful of indexed
+// COUNTs. (It also read Google Analytics and Search Console once; that
+// never got working credentials and was taken out.)
 
 export const DEFAULT_DAYS = 90;
 export const MIN_DAYS = 7;
 export const MAX_DAYS = 365;
-export const GOOGLE_CACHE_TTL_SECONDS = 3600;
-const GOOGLE_CACHE_KEY_PREFIX = 'admin-stats:google:v1:';
 
 export function isAdmin(user: AuthenticatedUser, env: Env): boolean {
   const admins = (env.ADMIN_SUBS ?? '').split(',').map(sub => sub.trim()).filter(sub => sub.length > 0);
@@ -38,6 +28,9 @@ export interface DailyRow {
   groupsCreated: number;
   groupBuildsAdded: number;
   reports: number;
+  /** Saved builds whose shopping list had progress saved that day, and the players they belong to. */
+  shoppingBuilds: number;
+  shoppingPlayers: number;
 }
 
 export interface SiteStats {
@@ -59,20 +52,15 @@ export interface SiteStats {
   };
   /** The first day user_logins has a row for, or null - the signed-in series starts there. */
   loginsTrackedSince: string | null;
+  /** The first day shopping_days has a row for, or null - the shopping series start there. */
+  shoppingTrackedSince: string | null;
   daily: DailyRow[];
 }
-
-export type SourceResult<T> =
-  | { status: 'ok'; fetchedAt: string; data: T }
-  | { status: 'not-configured'; missing: string[] }
-  | { status: 'error'; message: string };
 
 export interface StatsResponse {
   generatedAt: string;
   days: number;
   site: SiteStats;
-  googleAnalytics: SourceResult<GaReport>;
-  searchConsole: SourceResult<GscReport>;
 }
 
 function isoDay(date: Date): string {
@@ -108,7 +96,8 @@ export async function readSiteStats(db: D1Database, days: number, now: Date = ne
   const [
     signups, signedIn, buildsCreated, shortLinks, groupsCreated, groupBuildsAdded, reports,
     users, usersWithBuilds, builds, shortLinkTotal, groups, buildsWithProgress, reportTotal,
-    signedIn7d, signedIn30d, buildsUpdated7d, shoppingListsTicked7d, firstLogin
+    signedIn7d, signedIn30d, buildsUpdated7d, shoppingListsTicked7d, firstLogin,
+    shoppingBuilds, shoppingPlayers, firstShoppingDay
   ] = await Promise.all([
     countByDay(db, 'SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM users WHERE created_at >= ? GROUP BY day', since),
     countByDay(db, 'SELECT day, COUNT(*) AS n FROM user_logins WHERE day >= ? GROUP BY day', since),
@@ -128,13 +117,17 @@ export async function readSiteStats(db: D1Database, days: number, now: Date = ne
     count(db, 'SELECT COUNT(*) AS n FROM users WHERE last_login_at >= ?', since30),
     count(db, 'SELECT COUNT(*) AS n FROM builds WHERE updated_at >= ?', since7),
     count(db, 'SELECT COUNT(*) AS n FROM build_progress WHERE updated_at >= ?', since7),
-    db.prepare('SELECT MIN(day) AS day FROM user_logins').first<{ day: string | null }>()
+    db.prepare('SELECT MIN(day) AS day FROM user_logins').first<{ day: string | null }>(),
+    countByDay(db, 'SELECT day, COUNT(*) AS n FROM shopping_days WHERE day >= ? GROUP BY day', since),
+    countByDay(db, 'SELECT day, COUNT(DISTINCT user_id) AS n FROM shopping_days WHERE day >= ? GROUP BY day', since),
+    db.prepare('SELECT MIN(day) AS day FROM shopping_days').first<{ day: string | null }>()
   ]);
 
   return {
     totals: { users, usersWithBuilds, builds, shortLinks: shortLinkTotal, groups, buildsWithProgress, reports: reportTotal },
     recent: { signedIn7d, signedIn30d, buildsUpdated7d, shoppingListsTicked7d },
     loginsTrackedSince: firstLogin?.day ?? null,
+    shoppingTrackedSince: firstShoppingDay?.day ?? null,
     daily: dayRange(since, today).map(day => ({
       day,
       signups: signups.get(day) ?? 0,
@@ -143,74 +136,11 @@ export async function readSiteStats(db: D1Database, days: number, now: Date = ne
       shortLinks: shortLinks.get(day) ?? 0,
       groupsCreated: groupsCreated.get(day) ?? 0,
       groupBuildsAdded: groupBuildsAdded.get(day) ?? 0,
-      reports: reports.get(day) ?? 0
+      reports: reports.get(day) ?? 0,
+      shoppingBuilds: shoppingBuilds.get(day) ?? 0,
+      shoppingPlayers: shoppingPlayers.get(day) ?? 0
     }))
   };
-}
-
-interface GoogleStats {
-  googleAnalytics: SourceResult<GaReport>;
-  searchConsole: SourceResult<GscReport>;
-}
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
-export async function readGoogleStats(env: Env, days: number, fetcher: typeof fetch = fetch, now: Date = new Date()): Promise<GoogleStats> {
-  const key = parseServiceAccountKey(env['google-service-account-key']);
-  const propertyId = env.GA4_PROPERTY_ID?.trim();
-  const siteUrl = env.GSC_SITE_URL?.trim();
-  const keyMissing = key ? [] : ['google-service-account-key (secret)'];
-  const gaMissing = [...keyMissing, ...(propertyId ? [] : ['GA4_PROPERTY_ID'])];
-  const gscMissing = [...keyMissing, ...(siteUrl ? [] : ['GSC_SITE_URL'])];
-  if (gaMissing.length > 0 && gscMissing.length > 0) {
-    return {
-      googleAnalytics: { status: 'not-configured', missing: gaMissing },
-      searchConsole: { status: 'not-configured', missing: gscMissing }
-    };
-  }
-
-  let token: string;
-  try {
-    token = await getGoogleAccessToken(key!, fetcher);
-  } catch (err) {
-    const failed = { status: 'error', message: errorMessage(err) } as const;
-    return { googleAnalytics: failed, searchConsole: failed };
-  }
-
-  const fetchedAt = now.toISOString();
-  const [googleAnalytics, searchConsole] = await Promise.all([
-    gaMissing.length > 0
-      ? { status: 'not-configured', missing: gaMissing } as const
-      : fetchGaReport(propertyId!, days, token, fetcher).then(
-        data => ({ status: 'ok', fetchedAt, data }) as const,
-        err => ({ status: 'error', message: errorMessage(err) }) as const
-      ),
-    gscMissing.length > 0
-      ? { status: 'not-configured', missing: gscMissing } as const
-      : fetchGscReport(siteUrl!, days, token, fetcher, now).then(
-        data => ({ status: 'ok', fetchedAt, data }) as const,
-        err => ({ status: 'error', message: errorMessage(err) }) as const
-      )
-  ]);
-  return { googleAnalytics, searchConsole };
-}
-
-/** Google's numbers from KV when fresh, else fetched - and cached only when nothing failed. */
-async function cachedGoogleStats(env: Env, days: number, refresh: boolean, fetcher: typeof fetch): Promise<GoogleStats> {
-  const cacheKey = `${GOOGLE_CACHE_KEY_PREFIX}${days}`;
-  if (!refresh) {
-    const cached = await env.BUILD_CACHE.get(cacheKey, 'json') as GoogleStats | null;
-    if (cached) {
-      return cached;
-    }
-  }
-  const stats = await readGoogleStats(env, days, fetcher);
-  if (stats.googleAnalytics.status !== 'error' && stats.searchConsole.status !== 'error') {
-    await env.BUILD_CACHE.put(cacheKey, JSON.stringify(stats), { expirationTtl: GOOGLE_CACHE_TTL_SECONDS });
-  }
-  return stats;
 }
 
 export function parseDays(value: string | null): number {
@@ -221,17 +151,12 @@ export function parseDays(value: string | null): number {
   return Math.min(MAX_DAYS, Math.max(MIN_DAYS, days));
 }
 
-export async function handleGetStats(request: Request, user: AuthenticatedUser, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
+export async function handleGetStats(request: Request, user: AuthenticatedUser, env: Env): Promise<Response> {
   if (!isAdmin(user, env)) {
     return errorResponse(404, 'Not found.');
   }
   const url = new URL(request.url);
   const days = parseDays(url.searchParams.get('days'));
-  const refresh = url.searchParams.get('refresh') === '1';
-  const [site, google] = await Promise.all([
-    readSiteStats(env.DB, days),
-    cachedGoogleStats(env, days, refresh, fetcher)
-  ]);
-  const body: StatsResponse = { generatedAt: new Date().toISOString(), days, site, ...google };
+  const body: StatsResponse = { generatedAt: new Date().toISOString(), days, site: await readSiteStats(env.DB, days) };
   return jsonResponse(body, { headers: { 'Cache-Control': 'no-store' } });
 }

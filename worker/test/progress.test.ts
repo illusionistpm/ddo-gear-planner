@@ -113,6 +113,35 @@ describe('owner progress', () => {
       })]);
     });
 
+    it('notes the day the build\'s list was used, once a day, for the stats page', async () => {
+      const pending: Promise<unknown>[] = [];
+      const waiter = { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } };
+      const write = async (patch: Record<string, 1>) => {
+        expect((await handlePutProgress(put({ patch }), 'build-1', owner, env, waiter)).status).toBe(200);
+        await Promise.all(pending);
+      };
+
+      await write({ a: 1 });
+      advance(sharedConstants.progressMinWriteIntervalMs);
+      await write({ b: 1 });
+      advance(24 * 3600_000);
+      await write({ c: 1 });
+
+      expect(db.shoppingDays).toEqual([
+        { day: '2026-11-02', build_id: 'build-1', user_id: 'user-1' },
+        { day: '2026-11-03', build_id: 'build-1', user_id: 'user-1' }
+      ]);
+    });
+
+    it('notes no day for a write it refuses', async () => {
+      await putJson(env, { patch: { a: 1 } });
+      db.shoppingDays = [];
+      advance(500);
+
+      expect((await putJson(env, { patch: { b: 1 } })).status).toBe(429);
+      expect(db.shoppingDays).toEqual([]);
+    });
+
     it('merges patches into what is stored: a value sets, null forgets, anything unmentioned stays', async () => {
       await putJson(env, { patch: { a: 1, b: 0, c: 1 }, picksPatch: { X: ['Q1'], Y: ['Q2'] } });
       advance(2000);

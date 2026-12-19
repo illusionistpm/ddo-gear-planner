@@ -13,6 +13,7 @@ import {
   BuildSummaryRow,
   getBuildProgress,
   listGroupShortIdsForBuild,
+  recordShoppingDay,
   updateBuildStatement
 } from '../db';
 import { errorResponse, jsonResponse, readJsonBody } from '../http';
@@ -359,6 +360,9 @@ export async function handleUpdateBuild(
     throw err;
   }
   const progressSaved = write !== null && (results[1]?.meta.changes ?? 0) > 0;
+  if (progressSaved) {
+    waiter.waitUntil(recordShoppingDay(env.DB, id, ownerUserId, write.row.write_day));
+  }
   // Write-through: invalidate rather than pre-populate, since the next
   // GET /api/build/:shortId will repopulate it and this keeps the update
   // path from needing to duplicate the cache payload shape.

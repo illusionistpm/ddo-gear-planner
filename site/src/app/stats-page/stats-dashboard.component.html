@@ -14,7 +14,7 @@
                     [attr.aria-pressed]="option === days" (click)="setRange(option)">{{ option }} days</button>
           }
         </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="refreshing" (click)="refresh()">
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="refreshing" (click)="load()">
           {{ refreshing ? 'Refreshing…' : 'Refresh' }}
         </button>
       </div>
@@ -43,7 +43,7 @@
     @case ('error') {
       <div class="stats-message" role="alert">
         <p>Couldn't load the stats. {{ errorMessage }}</p>
-        <button type="button" class="btn btn-outline-secondary" (click)="load(false)">Try again</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="load()">Try again</button>
       </div>
     }
     @case ('ready') {
@@ -56,6 +56,17 @@
               <div class="kpi-value">{{ kpi.value }}</div>
               <div class="kpi-detail">{{ kpi.detail }}</div>
             </div>
+          }
+        </div>
+      </section>
+
+      <section aria-labelledby="stats-shopping">
+        <h2 id="stats-shopping">Shopping list</h2>
+        <p class="section-note">Lists are counted when their progress is saved, so only signed-in players' saved builds show here.
+          A list on an unsaved build stays in the player's browser.</p>
+        <div class="chart-grid">
+          @for (card of shoppingCharts; track card.title) {
+            <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
           }
         </div>
       </section>
@@ -75,6 +86,7 @@
                 <tr>
                   <th scope="col">Day</th><th scope="col">Sign-ups</th><th scope="col">Signed in</th><th scope="col">Builds saved</th>
                   <th scope="col">Share links</th><th scope="col">Group lists</th><th scope="col">Group builds</th><th scope="col">Reports</th>
+                  <th scope="col">Players shopping</th><th scope="col">Lists in use</th>
                 </tr>
               </thead>
               <tbody>
@@ -82,6 +94,7 @@
                   <tr>
                     <th scope="row">{{ row.day }}</th><td>{{ row.signups }}</td><td>{{ row.signedIn }}</td><td>{{ row.buildsCreated }}</td>
                     <td>{{ row.shortLinks }}</td><td>{{ row.groupsCreated }}</td><td>{{ row.groupBuildsAdded }}</td><td>{{ row.reports }}</td>
+                    <td>{{ row.shoppingPlayers }}</td><td>{{ row.shoppingBuilds }}</td>
                   </tr>
                 }
               </tbody>
@@ -90,95 +103,6 @@
         </details>
       </section>
 
-      <section aria-labelledby="stats-search">
-        <h2 id="stats-search">Google Search</h2>
-        <ng-container *ngTemplateOutlet="sourceStatus; context: { $implicit: gsc, lag: 'Search Console runs two to three days behind.' }"></ng-container>
-        @if (gsc?.status === 'ok') {
-          <div class="chart-grid">
-            @for (card of gscCharts; track card.title) {
-              <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
-            }
-          </div>
-          <div class="table-grid">
-            <div class="table-card">
-              <h3>Top searches, last 28 days</h3>
-              <div class="table-scroll">
-                <table class="table table-sm stats-table">
-                  <thead><tr><th scope="col">Query</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Position</th></tr></thead>
-                  <tbody>
-                    @for (row of gscQueries(); track row.query) {
-                      <tr><th scope="row">{{ row.query }}</th><td>{{ formatCount(row.clicks) }}</td><td>{{ formatCount(row.impressions) }}</td>
-                        <td>{{ formatPercent(row.ctr) }}</td><td>{{ formatDecimal(row.position) }}</td></tr>
-                    } @empty {
-                      <tr><td colspan="5" class="stats-empty">No searches yet.</td></tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div class="table-card">
-              <h3>Top pages from search, last 28 days</h3>
-              <div class="table-scroll">
-                <table class="table table-sm stats-table">
-                  <thead><tr><th scope="col">Page</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th></tr></thead>
-                  <tbody>
-                    @for (row of gscPages(); track row.page) {
-                      <tr><th scope="row" class="stats-path">{{ pagePath(row.page) }}</th><td>{{ formatCount(row.clicks) }}</td>
-                        <td>{{ formatCount(row.impressions) }}</td><td>{{ formatPercent(row.ctr) }}</td></tr>
-                    } @empty {
-                      <tr><td colspan="4" class="stats-empty">No pages yet.</td></tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        }
-      </section>
-
-      <section aria-labelledby="stats-ga">
-        <h2 id="stats-ga">Google Analytics</h2>
-        <ng-container *ngTemplateOutlet="sourceStatus; context: { $implicit: ga, lag: 'Today’s numbers fill in through the day.' }"></ng-container>
-        @if (ga?.status === 'ok') {
-          <div class="chart-grid">
-            @for (card of gaCharts; track card.title) {
-              <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
-            }
-          </div>
-          <div class="table-grid">
-            <div class="table-card">
-              <h3>Feature events, last 30 days</h3>
-              <div class="table-scroll">
-                <table class="table table-sm stats-table">
-                  <thead><tr><th scope="col">Event</th><th scope="col">Last 30 days</th><th scope="col">30 before</th><th scope="col">Change</th></tr></thead>
-                  <tbody>
-                    @for (row of gaEvents; track row.name) {
-                      <tr><th scope="row" class="stats-path">{{ row.name }}</th><td>{{ row.current }}</td><td>{{ row.previous }}</td><td>{{ row.change }}</td></tr>
-                    } @empty {
-                      <tr><td colspan="4" class="stats-empty">No events yet.</td></tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div class="table-card">
-              <h3>Where sessions come from, last 30 days</h3>
-              <div class="table-scroll">
-                <table class="table table-sm stats-table">
-                  <thead><tr><th scope="col">Channel</th><th scope="col">Last 30 days</th><th scope="col">30 before</th><th scope="col">Change</th></tr></thead>
-                  <tbody>
-                    @for (row of gaChannels; track row.name) {
-                      <tr><th scope="row">{{ row.name }}</th><td>{{ row.current }}</td><td>{{ row.previous }}</td><td>{{ row.change }}</td></tr>
-                    } @empty {
-                      <tr><td colspan="4" class="stats-empty">No sessions yet.</td></tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        }
-      </section>
     }
   }
 </div>
@@ -194,18 +118,4 @@
       <p class="chart-card-note">{{ card.note }}</p>
     }
   </div>
-</ng-template>
-
-<ng-template #sourceStatus let-source let-lag="lag">
-  @switch (source?.status) {
-    @case ('ok') {
-      <p class="source-note">Fetched {{ fetchedAt(source) }}, then cached for an hour. {{ lag }}</p>
-    }
-    @case ('not-configured') {
-      <p class="source-note source-setup">Not set up yet - the Worker is missing {{ missing(source) }}. See section 4 of <code>worker/SETUP.md</code>.</p>
-    }
-    @case ('error') {
-      <p class="source-note source-error" role="alert">Google answered with an error: {{ errorOf(source) }}</p>
-    }
-  }
 </ng-template>

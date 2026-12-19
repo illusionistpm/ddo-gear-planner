@@ -4,6 +4,7 @@ import {
   BuildRow,
   countProgressWritesOnDay,
   getBuildProgress,
+  recordShoppingDay,
   upsertBuildProgressStatement
 } from '../db';
 import { errorResponse, jsonResponse, readJsonBody } from '../http';
@@ -105,6 +106,7 @@ export async function handlePutProgress(
   if (plan.friendsSeeChange) {
     tellFriends(env, waiter, owned.build, friendListOf(owned.build, plan.row));
   }
+  waiter.waitUntil(recordShoppingDay(env.DB, owned.build.id, owned.ownerUserId, plan.row.write_day));
   return jsonResponse(toOwnerProgress({ ...plan.row, writes_today: 0 }));
 }
 

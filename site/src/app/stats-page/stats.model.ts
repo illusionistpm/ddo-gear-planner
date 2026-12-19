@@ -1,5 +1,5 @@
-// GET /api/admin/stats's answer - mirrors worker/src/routes/admin.ts and
-// worker/src/google.ts, which own the shape.
+// GET /api/admin/stats's answer - mirrors worker/src/routes/admin.ts, which
+// owns the shape.
 
 export interface SiteDailyRow {
   day: string;
@@ -10,6 +10,9 @@ export interface SiteDailyRow {
   groupsCreated: number;
   groupBuildsAdded: number;
   reports: number;
+  /** Saved builds whose shopping list had progress saved that day, and the players they belong to. */
+  shoppingBuilds: number;
+  shoppingPlayers: number;
 }
 
 export interface SiteStats {
@@ -29,53 +32,14 @@ export interface SiteStats {
     shoppingListsTicked7d: number;
   };
   loginsTrackedSince: string | null;
+  shoppingTrackedSince: string | null;
   daily: SiteDailyRow[];
 }
-
-export interface GaDay {
-  day: string;
-  activeUsers: number;
-  newUsers: number;
-  sessions: number;
-  pageViews: number;
-}
-
-export interface GaCount {
-  name: string;
-  current: number;
-  previous: number;
-}
-
-export interface GaReport {
-  daily: GaDay[];
-  events: GaCount[];
-  channels: GaCount[];
-}
-
-export interface SearchMetrics {
-  clicks: number;
-  impressions: number;
-  ctr: number;
-  position: number;
-}
-
-export interface GscReport {
-  daily: (SearchMetrics & { day: string })[];
-  topQueries: (SearchMetrics & { query: string })[];
-  topPages: (SearchMetrics & { page: string })[];
-}
-
-export type SourceResult<T> =
-  | { status: 'ok'; fetchedAt: string; data: T }
-  | { status: 'not-configured'; missing: string[] }
-  | { status: 'error'; message: string };
 
 export interface StatsResponse {
   generatedAt: string;
   days: number;
   site: SiteStats;
-  googleAnalytics: SourceResult<GaReport>;
-  searchConsole: SourceResult<GscReport>;
 }
 
 /** One point of a daily chart. */

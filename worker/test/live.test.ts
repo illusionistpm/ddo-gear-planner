@@ -290,6 +290,8 @@ describe('telling friends', () => {
       expect(response.status).toBe(200);
       expect(response.body['progressSaved']).toBe(true);
       expect(db.builds[0].blob).toBe('z1.new');
+      // The list's use that day, for the stats page.
+      expect(db.shoppingDays).toEqual([{ day: '2026-11-02', build_id: 'build-1', user_id: 'user-1' }]);
       expect(db.buildProgress[0]).toMatchObject({
         needed: '["g|Neck|New Necklace"]',
         route: '{"New Necklace":["New Quest"]}',
@@ -311,6 +313,7 @@ describe('telling friends', () => {
       expect(response.status).toBe(200);
       expect(response.body['progressSaved']).toBe(false);
       expect(db.builds[0].blob).toBe('z1.new');
+      expect(db.shoppingDays).toEqual([]);
       expect(db.buildProgress[0].needed).toBe('["g|Neck|Needed Necklace"]');
       expect(sent().map(message => [message.blob, message.needed])).toEqual([['z1.new', ['g|Neck|Needed Necklace']]]);
     });

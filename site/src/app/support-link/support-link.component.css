@@ -52,29 +52,12 @@
     z-index: 40;
 }
 
+/* The look is the shared .overlay-close (styles.css); this places it over the form's corner. */
 .support-popover-close {
-    align-items: center;
-    background: var(--surface-elevated-color);
-    border: 0;
-    border-radius: 999px;
-    box-shadow: var(--shadow-sm);
-    color: var(--text-secondary);
-    cursor: pointer;
-    display: inline-flex;
-    font-size: 1.1rem;
-    height: 1.8rem;
-    justify-content: center;
-    line-height: 1;
     position: absolute;
     right: 0.4rem;
     top: 0.4rem;
-    width: 1.8rem;
     z-index: 1;
-}
-
-.support-popover-close:hover,
-.support-popover-close:focus {
-    color: var(--primary-color);
 }
 
 .support-iframe {

@@ -1,7 +1,7 @@
 .save-dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--modal-backdrop-bg);
+  background: var(--overlay-scrim-bg);
   z-index: 1290;
 }
 

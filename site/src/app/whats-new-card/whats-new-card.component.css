@@ -43,16 +43,6 @@
   color: var(--primary-color);
 }
 
-.whats-new-card-close {
-  background: none;
-  border: 0;
-  border-radius: 6px;
-  color: var(--text-secondary);
-  font-size: 1.2rem;
-  line-height: 1;
-  min-height: 2rem;
-  min-width: 2rem;
-}
 
 /*
  * The head and the actions keep their height; the notes between them scroll,
@@ -114,12 +104,7 @@
   padding: 0 var(--space-16);
 }
 
-.whats-new-card-close:hover,
-.whats-new-card-close:focus-visible {
-  color: var(--primary-color);
-}
 
-.whats-new-card-close:focus-visible,
 .whats-new-card-link:focus-visible,
 .whats-new-card-ok:focus-visible {
   outline: 3px solid var(--focus-ring-color);

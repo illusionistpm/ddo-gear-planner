@@ -11,7 +11,7 @@ export const WHATS_NEW_CARD_LIMIT = 3;
  * "New since your last visit", in the planner's corner: the What's new items
  * added since the newest one this browser was shown (WhatsNewService), until
  * the player closes it or follows it to the full page. Held back while a drawer,
- * dialog or sheet is open, so it never lands on top of what the player opened.
+ * dialog, sheet or popup is open, so it never lands on top of what the player opened.
  */
 @Component({
   selector: 'app-whats-new-card',

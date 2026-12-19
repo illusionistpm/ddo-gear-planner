@@ -1,10 +1,12 @@
-import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, AfterViewInit, AfterViewChecked, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, AfterViewInit, AfterViewChecked, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
+import { NgbDropdown } from '@ng-bootstrap/ng-bootstrap';
 import { Subscription } from 'rxjs';
 import { GearDbService } from '../gear/gear-db.service';
 import { EquippedService, VisibleSetBonus } from '../planner/equipped.service';
 import { Affix } from '../affixes/affix';
 import { AffixUiService } from '../affixes/affix-ui.service';
 import { AnalyticsService } from '../shared/analytics.service';
+import { TapShieldRelease, TapShieldService } from '../shared/tap-shield.service';
 import { perfAfterFrames, perfStart } from '../shared/perf-trace';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 import { PlannerOnboardingService } from '../planner/planner-onboarding.service';
@@ -60,8 +62,10 @@ export class GearListComponent implements OnInit, AfterViewInit, AfterViewChecke
 
   @ViewChild('jumpBar') private jumpBar?: ElementRef<HTMLElement>;
   setMenuOpen = false;
-  /** Where the sets menu's right edge goes: under the right edge of the chip that opened it. */
-  setMenuRight = 0;
+  @ViewChild('setsDropdown') private setsDropdown?: NgbDropdown;
+  private readonly tapShield = inject(TapShieldService);
+  /** While the sets menu is open, a tap outside closes it without reaching the page under it. */
+  private releaseSetMenuShield?: TapShieldRelease;
   private jumpBarObserver?: ResizeObserver;
   /** How many set chips the bar was last fitted with; a change means fitting again. */
   private fittedSetCount = -1;
@@ -132,6 +136,7 @@ export class GearListComponent implements OnInit, AfterViewInit, AfterViewChecke
   }
 
   ngOnDestroy() {
+    this.releaseSetMenuShield?.();
     this.onboardingSubscription?.unsubscribe();
     this.introStepSubscription?.unsubscribe();
     this.chosenAffixesSubscription?.unsubscribe();
@@ -231,31 +236,15 @@ export class GearListComponent implements OnInit, AfterViewInit, AfterViewChecke
     // The sets menu belongs to the merged chip; with the sets back as their own
     // chips it has nothing to hang off. Deferred, as this can run mid change detection.
     if (this.setMenuOpen && (!bar.classList.contains('merge-sets') || !fits)) {
-      queueMicrotask(() => this.setMenuOpen = false);
+      queueMicrotask(() => this.setsDropdown?.close());
     }
   }
 
-  /** The merged sets chip is always the bar's last, so the menu opens leftwards from it. */
-  toggleSetMenu(chip: HTMLElement) {
-    this.setMenuOpen = !this.setMenuOpen;
-    const wrap = chip.closest<HTMLElement>('.slot-jump-bar-wrap');
-    if (this.setMenuOpen && wrap) {
-      this.setMenuRight = Math.max(0, wrap.getBoundingClientRect().right - chip.getBoundingClientRect().right);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  closeSetMenu() {
-    this.setMenuOpen = false;
-  }
-
-  /** Closes the sets menu on a click anywhere but the menu or the chip that opens it. */
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent) {
-    const target = event.target as Element | null;
-    if (this.setMenuOpen && !target?.closest('.slot-jump-set-menu, .is-set-merged')) {
-      this.setMenuOpen = false;
-    }
+  /** Escape, the back gesture and a tap outside close it, through the shield (TapShieldService). */
+  onSetMenuOpenChange(open: boolean, dropdown: NgbDropdown) {
+    this.setMenuOpen = open;
+    this.releaseSetMenuShield?.();
+    this.releaseSetMenuShield = open ? this.tapShield.raise(() => dropdown.close()) : undefined;
   }
 
   getSetsJumpLabel(): string {

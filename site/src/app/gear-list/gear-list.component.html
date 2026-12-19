@@ -72,33 +72,35 @@
           </button>
         }
         @if (activeSets.length) {
-          <button type="button" class="slot-jump-chip is-equipped is-set is-set-merged"
-            [class.is-source]="isAnySetSource()"
-            aria-haspopup="menu"
-            [attr.aria-expanded]="setMenuOpen"
-            [attr.aria-label]="getSetsJumpLabel()"
-            [title]="getSetsJumpLabel()"
-            (click)="toggleSetMenu(setsChip)" #setsChip>
-            <app-slot-icon icon="linked-rings"></app-slot-icon>
-            <span class="slot-jump-number" aria-hidden="true">{{activeSets.length}}</span>
-          </button>
+          <!-- A popup in <body>, like the pickers: the bar is sticky, and a menu inside it sits
+               under the planner's top bar, which a tap outside would then still reach. -->
+          <div ngbDropdown #setsDropdown="ngbDropdown" class="slot-jump-sets-dropdown" container="body"
+              dropdownClass="slot-jump-set-container" placement="bottom-end bottom-start" autoClose="outside"
+              (openChange)="onSetMenuOpenChange($event, setsDropdown)">
+            <button type="button" ngbDropdownToggle class="slot-jump-chip is-equipped is-set is-set-merged"
+              [class.is-source]="isAnySetSource()"
+              aria-haspopup="menu"
+              [attr.aria-label]="getSetsJumpLabel()"
+              [title]="getSetsJumpLabel()">
+              <app-slot-icon icon="linked-rings"></app-slot-icon>
+              <span class="slot-jump-number" aria-hidden="true">{{activeSets.length}}</span>
+            </button>
+            <div ngbDropdownMenu class="slot-jump-set-menu" role="menu" aria-label="Jump to a set">
+              @if (setMenuOpen) {
+                @for (setBonus of activeSets; track setTarget(setBonus)) {
+                  <button type="button" class="slot-jump-set-item" role="menuitem"
+                    [class.is-source]="sourceTargets.has(setTarget(setBonus))"
+                    (click)="setsDropdown.close(); jumpTo(setTarget(setBonus), jumpBar)">
+                    <app-slot-icon [icon]="setBonus.filigree ? 'cut-diamond' : 'linked-rings'"></app-slot-icon>
+                    <span class="slot-jump-set-name">{{setBonus.setName}}</span>
+                    <span class="slot-jump-set-pieces">{{setBonus.pieces}} pc</span>
+                  </button>
+                }
+              }
+            </div>
+          </div>
         }
       </nav>
-
-      @if (setMenuOpen && activeSets.length) {
-        <app-menu-backdrop label="Close the sets menu" (dismiss)="closeSetMenu()"></app-menu-backdrop>
-        <div class="slot-jump-set-menu" role="menu" aria-label="Jump to a set" [style.right.px]="setMenuRight">
-          @for (setBonus of activeSets; track setTarget(setBonus)) {
-            <button type="button" class="slot-jump-set-item" role="menuitem"
-              [class.is-source]="sourceTargets.has(setTarget(setBonus))"
-              (click)="setMenuOpen = false; jumpTo(setTarget(setBonus), jumpBar)">
-              <app-slot-icon [icon]="setBonus.filigree ? 'cut-diamond' : 'linked-rings'"></app-slot-icon>
-              <span class="slot-jump-set-name">{{setBonus.setName}}</span>
-              <span class="slot-jump-set-pieces">{{setBonus.pieces}} pc</span>
-            </button>
-          }
-        </div>
-      }
     </div>
 
     <div class="equipment-grid" [attr.inert]="gearDimmed ? '' : null">

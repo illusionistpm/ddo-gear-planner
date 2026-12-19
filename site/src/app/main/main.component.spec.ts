@@ -715,7 +715,7 @@ describe('MainComponent', () => {
       let showRaidItems = true;
       const subscription = filters.getItemFilters().subscribe(value => showRaidItems = value.showRaidItems);
 
-      for (const selector of ['.planner-filter-sheet-header .custom-close', '.planner-filter-done']) {
+      for (const selector of ['.planner-filter-sheet-header .overlay-close', '.planner-filter-done']) {
         component.toggleFilters();
         fixture.detectChanges();
         const sheet: HTMLElement = fixture.nativeElement.querySelector('.planner-filter-sheet');

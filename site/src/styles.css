@@ -143,12 +143,8 @@
   --selected-row-bg: rgba(var(--primary-color-rgb), 0.1);
   /* Hover/focus colour for a destructive text button. Same in both themes for now. */
   --danger-strong-text-color: #b91c1c;
-  /* The light theme's overlay scrim, as rgb: see --overlay-scrim-bg. */
-  --backdrop-rgb: 15, 23, 42;
   /* The support (Ko-fi) button's own brand blue - not a theme colour. */
   --support-brand-color: #5f7fff;
-  /* Scrim behind a modal dialog: the same one every blocking overlay has. */
-  --modal-backdrop-bg: var(--overlay-scrim-bg);
   --bs-body-bg: var(--background-color);
   --bs-body-color: var(--text-primary);
   --bs-border-color: var(--border-color);
@@ -164,7 +160,7 @@
   /* A floating layer's edge: a step darker than --border-color, which cards use. */
   --overlay-border-color: #94a3b8;
   /* Behind anything that blocks the page until it's closed: dialogs, drawers, the filters sheet. */
-  --overlay-scrim-bg: rgba(var(--backdrop-rgb), 0.5);
+  --overlay-scrim-bg: rgba(15, 23, 42, 0.5);
   /* Text on a filled accent/danger/primary surface - white in both themes. */
   --on-accent-text-color: #ffffff;
   /*
@@ -320,12 +316,8 @@
   --highlight-outline-color: rgba(147, 197, 253, 0.9);
   --selected-row-bg: rgba(var(--primary-color-rgb), 0.18);
   --danger-strong-text-color: #b91c1c;
-  /* The light theme's overlay scrim, as rgb: see --overlay-scrim-bg. */
-  --backdrop-rgb: 15, 23, 42;
   /* The support (Ko-fi) button's own brand blue - not a theme colour. */
   --support-brand-color: #5f7fff;
-  /* Scrim behind a modal dialog: the same one every blocking overlay has. */
-  --modal-backdrop-bg: var(--overlay-scrim-bg);
   --chip-border-color: #64748b;
   --progress-track-color: #475569;
   --selected-bg: rgba(34, 197, 94, 0.18);
@@ -993,7 +985,8 @@ select.form-control {
 .crafting-picker-container,
 .filigree-picker-container,
 .filigree-fill-container,
-.rank-legend-container {
+.rank-legend-container,
+.slot-jump-set-container {
   z-index: 1300 !important;
 }
 
@@ -1024,12 +1017,6 @@ select.form-control {
   to {
     opacity: 1;
   }
-}
-
-/* One prompt at a time: the What's new card waits while a picker is open (it waits for the
-   drawers, dialogs and sheets in its own template, through CloseRequestService). */
-body:has(.crafting-picker-container, .filigree-picker-container, .filigree-fill-container, .tap-shield) .whats-new-card {
-  display: none;
 }
 
 /* The pickers' phone header (title and close), in their templates: hidden where the menu is a dropdown. */
@@ -1103,10 +1090,11 @@ code {
 }
 
 /*
- * An overlay's close button, at the right of its header: the drawers, the filters sheet,
- * the phone crafting pickers. One look, so the way out is the same everywhere.
+ * Every overlay's close button: the drawers, the filters sheet, the phone pickers, the item and
+ * set previews, the list dialogs, the What's new card and the support form. One look, so the way
+ * out is the same everywhere; a component's own class on the button only places it.
  */
-.custom-close {
+.overlay-close {
   align-items: center;
   background: var(--surface-subtle-color);
   border: 1px solid var(--border-color);
@@ -1122,25 +1110,25 @@ code {
   width: 2rem;
 }
 
-.custom-close:hover,
-.custom-close:focus {
+.overlay-close:hover,
+.overlay-close:focus {
   background: var(--surface-muted-color);
   color: var(--text-primary);
 }
 
-.custom-close:focus-visible {
+.overlay-close:focus-visible {
   outline: 3px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
 @media (pointer: coarse) {
-  .custom-close {
+  .overlay-close {
     height: 44px;
     width: 44px;
   }
 }
 
-.suggestion-drawer .custom-close {
+.suggestion-drawer .overlay-close {
   position: sticky;
   top: 0.75rem;
   z-index: 1;
@@ -1159,7 +1147,7 @@ code {
   overflow-wrap: anywhere;
 }
 
-.suggestion-drawer .drawer-heading-row .custom-close {
+.suggestion-drawer .drawer-heading-row .overlay-close {
   flex: none;
 }
 
@@ -1227,7 +1215,7 @@ code {
 }
 
 /* Custom close button */
-.custom-close {
+.overlay-close {
   font-size: 2rem;
   padding: var(--space-4) var(--space-8);
   border: none;
@@ -1237,7 +1225,7 @@ code {
   transition: all 0.2s ease-in-out;
 }
 
-.custom-close:hover {
+.overlay-close:hover {
   background-color: rgba(0, 0, 0, 0.1);
 }
 

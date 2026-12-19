@@ -2,8 +2,8 @@
   <section class="list-dialog">
     <div class="list-dialog-header">
       <strong>{{heading}}</strong>
-      <button type="button" class="list-dialog-close" aria-label="Close" (click)="closed.emit()">
-        <i class="fas fa-xmark" aria-hidden="true"></i>
+      <button type="button" class="overlay-close list-dialog-close" aria-label="Close" (click)="closed.emit()">
+        <span aria-hidden="true">&times;</span>
       </button>
     </div>
     <ng-content></ng-content>

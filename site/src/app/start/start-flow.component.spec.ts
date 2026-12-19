@@ -231,7 +231,7 @@ describe('StartFlowComponent', () => {
       await click('.start-weapon-chip', 'One-handed');
 
       expect(allowed()).toEqual(['Falchions', 'Great Axes', 'Great Swords']);
-      expect(el().querySelector('.start-weapon-summary')?.textContent?.trim()).toBe('Falchions, Great Axes, Great Swords');
+      expect(el().querySelector('.start-weapon-summary')?.textContent?.trim()).toBe('Chosen: Falchions, Great Axes, Great Swords');
       expect(el().querySelector('.start-weapon-details summary')?.textContent).toContain('3 of 28');
     });
 

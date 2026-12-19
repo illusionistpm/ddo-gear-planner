@@ -161,7 +161,6 @@
         @case ('weapons') {
           @if (isMartial) {
             <h2>Which weapons?</h2>
-            <p class="start-hint">Gear lists only show these. Pick what you fight with, or choose single weapons below.</p>
             @for (group of weaponGroups; track group.label) {
               @if (weaponGroups.length > 1) {
                 <h3 class="start-weapon-group">{{group.label}}</h3>
@@ -180,9 +179,8 @@
             }
             <label class="start-check start-weapon-exotics">
               <input type="checkbox" class="start-exotics" [checked]="exoticsAllowed" (change)="toggleExotics()">
-              <strong>Exotic weapons</strong> <span class="start-check-note">need a feat to use well</span>
+              <strong>Exotic weapons</strong>
             </label>
-            <p class="start-weapon-summary" aria-live="polite">{{weaponSummary}}</p>
             <details class="start-advanced start-weapon-details">
               <summary>Choose individual weapons ({{weaponCounts.allowed}} of {{weaponCounts.offered}})</summary>
               @for (group of weaponGroups; track group.label) {
@@ -198,6 +196,7 @@
               }
               <p class="start-hint">* Exotic: needs a feat.</p>
             </details>
+            <p class="start-weapon-summary" aria-live="polite"><span class="start-weapon-summary-label">Chosen:</span> {{weaponSummary}}</p>
           }
           <h2 [class.start-subheading]="isMartial">What goes in your off hand?</h2>
           @if (twoHandedOnly) {

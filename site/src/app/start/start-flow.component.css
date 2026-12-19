@@ -443,15 +443,14 @@ h3 {
   margin-top: var(--space-16);
 }
 
-.start-check-note {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
 .start-weapon-summary {
   color: var(--text-secondary);
   font-size: 0.9rem;
-  margin: var(--space-12) 0 0;
+  margin: var(--space-8) 0 0;
+}
+
+.start-weapon-summary-label {
+  font-weight: 700;
 }
 
 .start-weapon-details h3 {

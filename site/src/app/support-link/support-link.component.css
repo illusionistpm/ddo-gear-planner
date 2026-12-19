@@ -40,7 +40,7 @@
 .support-popover {
     animation: support-in 0.16s ease-out;
     background: var(--surface-elevated-color);
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--overlay-border-color);
     border-radius: var(--border-radius);
     box-shadow: var(--shadow-lg);
     max-height: calc(100svh - var(--planner-chrome-height, 4.5rem) - 0.5rem);

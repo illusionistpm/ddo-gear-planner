@@ -1,5 +1,5 @@
 .suggestion-drawer-backdrop {
-  background: rgba(var(--backdrop-rgb), 0.28);
+  background: var(--overlay-scrim-bg);
   border: 0;
   bottom: 0;
   cursor: default;
@@ -13,7 +13,7 @@
 
 .suggestion-drawer {
   background: var(--surface-elevated-color);
-  border-left: 1px solid var(--border-color);
+  border-left: 1px solid var(--overlay-border-color);
   box-shadow: var(--shadow-lg);
   color: var(--text-primary);
   display: block;

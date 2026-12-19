@@ -710,6 +710,30 @@ describe('MainComponent', () => {
       subscription.unsubscribe();
     });
 
+    it('gives the sheet a title and two ways out that both apply the held changes', async () => {
+      const filters = TestBed.inject(FiltersService);
+      let showRaidItems = true;
+      const subscription = filters.getItemFilters().subscribe(value => showRaidItems = value.showRaidItems);
+
+      for (const selector of ['.planner-filter-sheet-header .custom-close', '.planner-filter-done']) {
+        component.toggleFilters();
+        fixture.detectChanges();
+        const sheet: HTMLElement = fixture.nativeElement.querySelector('.planner-filter-sheet');
+        expect(sheet.getAttribute('role')).toBe('dialog');
+        expect(sheet.querySelector('#' + sheet.getAttribute('aria-labelledby'))?.textContent?.trim()).toBe('Filters');
+
+        filters.setShowRaidItems(!showRaidItems);
+        const expected = !showRaidItems;
+        sheet.querySelector<HTMLButtonElement>(selector)!.click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.planner-filter-sheet')).toBeNull();
+
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(showRaidItems).toBe(expected);
+      }
+      subscription.unsubscribe();
+    });
+
     it('has a wordmark that can be dropped for the icon alone', () => {
       expect(fixture.nativeElement.querySelector('.planner-brand-name')?.textContent)
         .toContain('DDO Gear Planner');

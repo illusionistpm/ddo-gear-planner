@@ -268,7 +268,8 @@
                 <!-- What the gear colors mean: a one-line key where there's room, "Colors" where there isn't.
                      Either opens the full list. A dropdown rather than a popover: AppModule loads only
                      ng-bootstrap's dropdown and typeahead, and this needs nothing more. -->
-                <div ngbDropdown class="rank-legend-dropdown" placement="bottom-start bottom-end top-start" autoClose="outside">
+                <div ngbDropdown #rankLegend="ngbDropdown" class="rank-legend-dropdown" placement="bottom-start bottom-end top-start" autoClose="outside"
+                    container="body" dropdownClass="rank-legend-container" (openChange)="onRankLegendOpenChange($event, rankLegend)">
                     <button type="button" class="rank-legend-toggle" title="What the colors on your gear mean" ngbDropdownToggle>
                         <span class="fas fa-circle-info" aria-hidden="true"></span>
                         <span class="rank-legend-short">Colors</span>

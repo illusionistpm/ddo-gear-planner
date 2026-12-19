@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Injectable, Input, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Injectable, Input, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { NgbDropdown } from '@ng-bootstrap/ng-bootstrap';
 import { Subscription } from 'rxjs';
 
 import { Affix } from '../affixes/affix';
@@ -12,6 +13,7 @@ import { describeFiligreeFill, FiligreeFillChange, planFiligreeFill } from '../p
 import { FiligreeLoadoutService } from '../planner/filigree-loadout.service';
 import { filigreeWorth, makeFiligreeSetNeedLookup } from '../planner/filigree-set-ranking';
 import { AnalyticsService } from '../shared/analytics.service';
+import { TapShieldRelease, TapShieldService } from '../shared/tap-shield.service';
 import { UndoService } from '../undo/undo.service';
 
 /** One row of the menu: a tier, and what reaching it takes. */
@@ -58,6 +60,10 @@ export class FiligreeFillMenuComponent implements OnInit, OnDestroy {
   options: FiligreeFillOption[] = [];
   private withdrawUndo?: () => void;
   private subscription?: Subscription;
+  @ViewChild('dropdown') private dropdown?: NgbDropdown;
+  private readonly tapShield = inject(TapShieldService);
+  /** While open, a tap outside closes the menu without reaching the set drawer under it. */
+  private releaseShield?: TapShieldRelease;
 
   constructor(
     public preferences: FiligreeFillPreferences,
@@ -83,10 +89,13 @@ export class FiligreeFillMenuComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subscription?.unsubscribe();
+    this.releaseShield?.();
   }
 
   onOpenChange(open: boolean) {
     this.open = open;
+    this.releaseShield?.();
+    this.releaseShield = open ? this.tapShield.raise(() => this.dropdown?.close()) : undefined;
     if (open) {
       this.plan();
     }

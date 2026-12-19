@@ -162,7 +162,7 @@
      enough that a white popup doesn't read as one more white card. */
   --shadow-lg: 0 16px 36px -6px rgb(15 23 42 / 0.26), 0 4px 10px -4px rgb(15 23 42 / 0.14);
   /* A floating layer's edge: a step darker than --border-color, which cards use. */
-  --overlay-border-color: #cbd5e1;
+  --overlay-border-color: #94a3b8;
   /* Behind anything that blocks the page until it's closed: dialogs, drawers, the filters sheet. */
   --overlay-scrim-bg: rgba(var(--backdrop-rgb), 0.5);
   /* Text on a filled accent/danger/primary surface - white in both themes. */
@@ -865,6 +865,12 @@ select.form-control {
   color: var(--text-primary);
 }
 
+/* Every dropdown floats: Bootstrap draws its menus flat unless shadows are on site-wide, which
+   left the crafting pickers reading as part of the card under them. */
+.dropdown-menu {
+  box-shadow: var(--shadow-lg);
+}
+
 /* A typeahead's results on a touch screen: no taller than the room between the
    field and the on-screen keyboard (TypeaheadComponent sets --typeahead-room
    while the field has focus), scrolling for the rest. Here, not in the
@@ -986,13 +992,43 @@ select.form-control {
  */
 .crafting-picker-container,
 .filigree-picker-container,
-.filigree-fill-container {
+.filigree-fill-container,
+.rank-legend-container {
   z-index: 1300 !important;
+}
+
+/*
+ * TapShieldService's layer: under the pickers and popovers in <body> (1300), over the drawers,
+ * the item preview, the undo strip and the dialogs. A tap on it closes the popup and goes no further.
+ */
+.tap-shield {
+  inset: 0;
+  position: fixed;
+  z-index: 1299;
+}
+
+/* On a phone the pickers are panels across the screen: the page behind dims, as it does behind
+   the other overlays that cover it. */
+@media (max-width: 575.98px) {
+  .tap-shield-dim-phone {
+    animation: tap-shield-in 0.12s ease-out;
+    background: var(--overlay-scrim-bg);
+  }
+}
+
+@keyframes tap-shield-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* One prompt at a time: the What's new card waits while a picker is open (it waits for the
    drawers, dialogs and sheets in its own template, through CloseRequestService). */
-body:has(.crafting-picker-container, .filigree-picker-container, .filigree-fill-container) .whats-new-card {
+body:has(.crafting-picker-container, .filigree-picker-container, .filigree-fill-container, .tap-shield) .whats-new-card {
   display: none;
 }
 
@@ -1008,10 +1044,6 @@ body:has(.crafting-picker-container, .filigree-picker-container, .filigree-fill-
     left: 8px !important;
     right: 8px !important;
     top: 10dvh !important;
-    /* The page behind dims, as it does behind the other overlays that cover it. A
-       shadow rather than an element: ngbDropdown owns the wrapper's markup. */
-    box-shadow: 0 0 0 100vmax var(--overlay-scrim-bg);
-    border-radius: var(--border-radius);
   }
 
   .picker-sheet-header {

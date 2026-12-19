@@ -1,6 +1,6 @@
 import {
   afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Injector, Input,
-  OnChanges, OnDestroy, Output, ViewChild
+  inject, OnChanges, OnDestroy, Output, ViewChild
 } from '@angular/core';
 import { NgbDropdown, NgbPopover } from '@ng-bootstrap/ng-bootstrap';
 
@@ -14,6 +14,7 @@ import { craftSystemName } from '../gear/crafting-acquisition';
 import { UserGearService } from '../planner/user-gear.service';
 import { masterworksLevels } from '../gear/item-bonus';
 import { hasFinePointer } from '../shared/fine-pointer';
+import { TapShieldRelease, TapShieldService } from '../shared/tap-shield.service';
 
 /** Lists shorter than this get the compact picker: every option its own entry, with no search box. */
 export const CRAFTING_PICKER_MIN_OPTIONS = 16;
@@ -111,6 +112,9 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
   readonly hoverCapable = canHover();
   readonly hover = new HoverPopover(() => this.selectedPopover);
   private readonly descriptions = new WeakMap<CraftableOption, string>();
+  private readonly tapShield = inject(TapShieldService);
+  /** While open, a tap outside closes the picker without reaching the page under it. */
+  private releaseShield?: TapShieldRelease;
 
   /** The option that leaves the slot empty, if the list has one; see `clear`. */
   clearOption: CraftableOption | null = null;
@@ -136,6 +140,7 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy() {
     this.hover.destroy();
+    this.releaseShield?.();
   }
 
   onToggleEnter() {
@@ -207,6 +212,8 @@ export class CraftingOptionPickerComponent implements OnChanges, OnDestroy {
 
   onOpenChange(open: boolean) {
     this.isOpen = open;
+    this.releaseShield?.();
+    this.releaseShield = open ? this.tapShield.raise(() => this.dropdown?.close(), { dimOnPhone: true }) : undefined;
     if (open) {
       this.hover.closeNow();
       this.fitMenuToViewport();

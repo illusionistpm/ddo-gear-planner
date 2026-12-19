@@ -359,7 +359,8 @@
     position: absolute;
     right: 0;
     top: calc(100% - var(--space-2));
-    z-index: 6;
+    /* Above its app-menu-backdrop (30). */
+    z-index: 31;
 }
 
 .slot-jump-set-item {

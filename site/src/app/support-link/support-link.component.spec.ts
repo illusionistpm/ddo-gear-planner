@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { MenuBackdropComponent } from '../menu-backdrop/menu-backdrop.component';
 import { SupportLinkComponent } from './support-link.component';
 
 describe('SupportLinkComponent', () => {
@@ -9,7 +10,7 @@ describe('SupportLinkComponent', () => {
   const popover = () => el().querySelector('.support-popover');
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ declarations: [SupportLinkComponent] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [SupportLinkComponent], imports: [MenuBackdropComponent] }).compileComponents();
     fixture = TestBed.createComponent(SupportLinkComponent);
     document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
@@ -47,6 +48,14 @@ describe('SupportLinkComponent', () => {
     open();
     document.body.click();
     fixture.detectChanges();
+    expect(popover()).toBeNull();
+  });
+
+  it('takes a click outside it on its backdrop, so the click only closes it', () => {
+    open();
+    el().querySelector<HTMLButtonElement>('.menu-backdrop')!.click();
+    fixture.detectChanges();
+
     expect(popover()).toBeNull();
   });
 

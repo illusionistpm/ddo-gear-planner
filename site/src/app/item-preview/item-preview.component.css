@@ -4,7 +4,7 @@
 
 .item-preview-panel {
     background: var(--surface-elevated-color);
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--overlay-border-color);
     border-right-color: var(--primary-color);
     box-shadow: var(--shadow-lg);
     color: var(--text-primary);

@@ -15,7 +15,7 @@
   gap: var(--space-12);
   width: min(28rem, calc(100vw - 2rem));
   padding: var(--space-16);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--overlay-border-color);
   border-radius: 6px;
   background: var(--surface-elevated-color);
   color: var(--text-primary);

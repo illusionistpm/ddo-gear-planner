@@ -389,7 +389,7 @@ app-admin-link {
 
 .planner-filter-peek-panel {
   background: var(--surface-elevated-color);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--overlay-border-color);
   border-radius: var(--border-radius);
   box-shadow: var(--shadow-lg);
   max-width: min(28rem, calc(100vw - 2rem));
@@ -507,7 +507,7 @@ app-admin-link {
 
 .planner-filter-backdrop {
   animation: planner-filter-backdrop-in 0.12s ease-out;
-  background: rgba(var(--backdrop-rgb), 0.34);
+  background: var(--overlay-scrim-bg);
   border: 0;
   bottom: 0;
   cursor: default;
@@ -519,20 +519,93 @@ app-admin-link {
   z-index: 25;
 }
 
+/*
+ * A header (title, F hint, close), a body that scrolls, and a footer whose
+ * button applies the held changes - so the way out never scrolls away.
+ */
 .planner-filter-sheet {
   animation: planner-filter-sheet-in 0.16s ease-out;
   background: var(--surface-elevated-color);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--overlay-border-color);
   border-radius: var(--border-radius);
   box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
   left: 0;
   max-height: calc(100svh - var(--planner-chrome-height, 4.5rem) - 0.5rem);
-  overflow: auto;
-  padding: var(--space-12);
+  overflow: hidden;
   position: absolute;
   right: 0;
   top: calc(100% + 0.35rem);
   z-index: 35;
+}
+
+.planner-filter-sheet-header {
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+}
+
+.planner-filter-sheet-title {
+  color: var(--text-primary);
+  flex: 1 1 auto;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.planner-filter-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-12);
+}
+
+.planner-filter-sheet-footer {
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  padding: var(--space-8) var(--space-12);
+}
+
+.planner-filter-done {
+  font-weight: 700;
+  min-width: 8rem;
+}
+
+/* A phone: the whole screen, as the sheet already nearly took, with its own edges
+   rather than a sliver of the page round it that you had to know to tap. */
+@media (max-width: 575.98px) {
+  .planner-filter-sheet {
+    border: 0;
+    border-radius: 0;
+    bottom: 0;
+    left: 0;
+    max-height: none;
+    position: fixed;
+    right: 0;
+    top: 0;
+  }
+
+  .planner-filter-sheet-header,
+  .planner-filter-sheet-footer {
+    padding: var(--space-8) var(--space-12);
+  }
+
+  .planner-filter-sheet-footer {
+    padding-bottom: max(var(--space-8), env(safe-area-inset-bottom));
+  }
+
+  .planner-filter-done {
+    min-height: 44px;
+    width: 100%;
+  }
 }
 
 .planner-onboarding-hint {
@@ -1042,7 +1115,3 @@ app-admin-link {
   margin: 0;
 }
 
-/* The sheet's own shortcut, at the far end of its active-filters row. */
-.planner-filter-kbd {
-  margin-left: auto;
-}

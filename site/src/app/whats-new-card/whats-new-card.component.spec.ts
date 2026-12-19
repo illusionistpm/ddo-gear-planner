@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { CloseRequestService } from '../shared/close-request.service';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_SOURCE } from '../shared/whats-new.service';
 import { WHATS_NEW_CARD_LIMIT, WhatsNewCardComponent } from './whats-new-card.component';
 
@@ -13,11 +14,12 @@ function page(count: number): string {
 describe('WhatsNewCardComponent', () => {
   let fixture: ComponentFixture<WhatsNewCardComponent>;
 
-  async function render(html: string): Promise<HTMLElement> {
+  async function render(html: string, beforeCreate?: () => void): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [WhatsNewCardComponent],
       providers: [{ provide: WHATS_NEW_SOURCE, useValue: () => Promise.resolve(html) }]
     }).compileComponents();
+    beforeCreate?.();
     fixture = TestBed.createComponent(WhatsNewCardComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -48,6 +50,18 @@ describe('WhatsNewCardComponent', () => {
 
     expect(item.textContent?.replace(/\s+/g, ' ').trim()).toBe('Report it. Click the flag.');
     expect(item.querySelector('i.fas.fa-flag.whats-new-card-icon')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('waits while a drawer, dialog or sheet is open, and shows once it closes', async () => {
+    localStorage.setItem(WHATS_NEW_SEEN_KEY, '2026-12-01|Feature 1');
+    let release = () => { };
+    const el = await render(page(2), () => release = TestBed.inject(CloseRequestService).listen(() => undefined));
+
+    expect(el.querySelector('.whats-new-card')).toBeNull();
+
+    release();
+    fixture.detectChanges();
+    expect(el.querySelector('.whats-new-card')).not.toBeNull();
   });
 
   it('lists a few, and counts the rest', async () => {

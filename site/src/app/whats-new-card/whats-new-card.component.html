@@ -1,5 +1,5 @@
 @if (whatsNew.unseen$ | async; as unseen) {
-  @if (unseen.length) {
+  @if (unseen.length && !closeRequests.anyOpen()) {
     <aside class="whats-new-card" aria-labelledby="whatsNewCardHeading">
       <div class="whats-new-card-head">
         <h2 id="whatsNewCardHeading" class="whats-new-card-heading">

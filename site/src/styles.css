@@ -143,12 +143,12 @@
   --selected-row-bg: rgba(var(--primary-color-rgb), 0.1);
   /* Hover/focus colour for a destructive text button. Same in both themes for now. */
   --danger-strong-text-color: #b91c1c;
-  /* Scrim behind the filters panel and the suggestion drawer. */
+  /* The light theme's overlay scrim, as rgb: see --overlay-scrim-bg. */
   --backdrop-rgb: 15, 23, 42;
   /* The support (Ko-fi) button's own brand blue - not a theme colour. */
   --support-brand-color: #5f7fff;
-  /* Scrim behind a modal dialog - darker than the drawer/filters scrim. */
-  --modal-backdrop-bg: rgba(0, 0, 0, 0.35);
+  /* Scrim behind a modal dialog: the same one every blocking overlay has. */
+  --modal-backdrop-bg: var(--overlay-scrim-bg);
   --bs-body-bg: var(--background-color);
   --bs-body-color: var(--text-primary);
   --bs-border-color: var(--border-color);
@@ -158,7 +158,13 @@
   --bs-secondary-color: var(--text-secondary);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  /* Anything floating over the page - menus, popovers, sheets, drawers, dialogs. Strong
+     enough that a white popup doesn't read as one more white card. */
+  --shadow-lg: 0 16px 36px -6px rgb(15 23 42 / 0.26), 0 4px 10px -4px rgb(15 23 42 / 0.14);
+  /* A floating layer's edge: a step darker than --border-color, which cards use. */
+  --overlay-border-color: #cbd5e1;
+  /* Behind anything that blocks the page until it's closed: dialogs, drawers, the filters sheet. */
+  --overlay-scrim-bg: rgba(var(--backdrop-rgb), 0.5);
   /* Text on a filled accent/danger/primary surface - white in both themes. */
   --on-accent-text-color: #ffffff;
   /*
@@ -314,12 +320,12 @@
   --highlight-outline-color: rgba(147, 197, 253, 0.9);
   --selected-row-bg: rgba(var(--primary-color-rgb), 0.18);
   --danger-strong-text-color: #b91c1c;
-  /* Scrim behind the filters panel and the suggestion drawer. */
+  /* The light theme's overlay scrim, as rgb: see --overlay-scrim-bg. */
   --backdrop-rgb: 15, 23, 42;
   /* The support (Ko-fi) button's own brand blue - not a theme colour. */
   --support-brand-color: #5f7fff;
-  /* Scrim behind a modal dialog - darker than the drawer/filters scrim. */
-  --modal-backdrop-bg: rgba(0, 0, 0, 0.35);
+  /* Scrim behind a modal dialog: the same one every blocking overlay has. */
+  --modal-backdrop-bg: var(--overlay-scrim-bg);
   --chip-border-color: #64748b;
   --progress-track-color: #475569;
   --selected-bg: rgba(34, 197, 94, 0.18);
@@ -374,7 +380,9 @@
   --bs-secondary-color: var(--text-secondary);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
   --shadow-md: 0 5px 14px -3px rgb(0 0 0 / 0.5);
-  --shadow-lg: 0 18px 32px -12px rgb(0 0 0 / 0.65);
+  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.8), 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  --overlay-border-color: #64748b;
+  --overlay-scrim-bg: rgba(0, 0, 0, 0.6);
 }
 
 @keyframes onboarding-pulse {
@@ -844,7 +852,7 @@ select.form-control {
 .list-group-item,
 .table {
   --bs-dropdown-bg: var(--surface-elevated-color);
-  --bs-dropdown-border-color: var(--border-color);
+  --bs-dropdown-border-color: var(--overlay-border-color);
   --bs-dropdown-link-color: var(--text-primary);
   --bs-dropdown-link-hover-bg: var(--surface-muted-color);
   --bs-dropdown-link-hover-color: var(--text-primary);
@@ -982,6 +990,17 @@ select.form-control {
   z-index: 1300 !important;
 }
 
+/* One prompt at a time: the What's new card waits while a picker is open (it waits for the
+   drawers, dialogs and sheets in its own template, through CloseRequestService). */
+body:has(.crafting-picker-container, .filigree-picker-container, .filigree-fill-container) .whats-new-card {
+  display: none;
+}
+
+/* The pickers' phone header (title and close), in their templates: hidden where the menu is a dropdown. */
+.picker-sheet-header {
+  display: none;
+}
+
 @media (max-width: 575.98px) {
   .crafting-picker-container,
   .filigree-picker-container {
@@ -989,6 +1008,27 @@ select.form-control {
     left: 8px !important;
     right: 8px !important;
     top: 10dvh !important;
+    /* The page behind dims, as it does behind the other overlays that cover it. A
+       shadow rather than an element: ngbDropdown owns the wrapper's markup. */
+    box-shadow: 0 0 0 100vmax var(--overlay-scrim-bg);
+    border-radius: var(--border-radius);
+  }
+
+  .picker-sheet-header {
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    flex: 0 0 auto;
+    gap: var(--space-8);
+    justify-content: space-between;
+    margin: calc(-1 * var(--space-8)) calc(-1 * var(--space-8)) var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
+  }
+
+  .picker-sheet-title {
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 800;
   }
 }
 
@@ -1030,28 +1070,48 @@ code {
   font-weight: 800;
 }
 
-.suggestion-drawer .custom-close {
+/*
+ * An overlay's close button, at the right of its header: the drawers, the filters sheet,
+ * the phone crafting pickers. One look, so the way out is the same everywhere.
+ */
+.custom-close {
   align-items: center;
   background: var(--surface-subtle-color);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   color: var(--text-secondary);
   display: inline-flex;
+  flex: none;
   font-size: 1.4rem;
   height: 2rem;
   justify-content: center;
   line-height: 1;
   padding: 0;
-  position: sticky;
-  top: 0.75rem;
   width: 2rem;
-  z-index: 1;
 }
 
-.suggestion-drawer .custom-close:hover,
-.suggestion-drawer .custom-close:focus {
+.custom-close:hover,
+.custom-close:focus {
   background: var(--surface-muted-color);
   color: var(--text-primary);
+}
+
+.custom-close:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .custom-close {
+    height: 44px;
+    width: 44px;
+  }
+}
+
+.suggestion-drawer .custom-close {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 1;
 }
 
 .suggestion-drawer .drawer-heading-row {
@@ -1850,7 +1910,7 @@ code {
    popover lives on <body>, so its frame is themed here. */
 .affix-details-popover.popover {
   --bs-popover-bg: var(--surface-elevated-color);
-  --bs-popover-border-color: var(--border-color);
+  --bs-popover-border-color: var(--overlay-border-color);
   /* The details pad themselves, so their header band can reach the edges. */
   --bs-popover-body-padding-x: 0;
   --bs-popover-body-padding-y: 0;

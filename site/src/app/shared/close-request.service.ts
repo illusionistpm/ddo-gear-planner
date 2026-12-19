@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
 
 /**
  * The browser's CloseWatcher API, which TypeScript's DOM lib doesn't declare
@@ -44,7 +44,11 @@ export class CloseRequestService implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
   private readonly stack: Entry[] = [];
+  private readonly openSize = signal(0);
   private keydownAttached = false;
+
+  /** Whether any overlay is open, as a signal: a prompt that would land on top of one waits instead. */
+  readonly anyOpen = computed(() => this.openSize() > 0);
 
   private readonly onKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented) {
@@ -75,6 +79,7 @@ export class CloseRequestService implements OnDestroy {
   listen(onClose: () => boolean | void): CloseRequestRelease {
     const entry: Entry = { onClose, watcher: null, released: false };
     this.stack.push(entry);
+    this.openSize.set(this.stack.length);
     if (this.CloseWatcher) {
       this.arm(entry);
     } else {
@@ -133,6 +138,7 @@ export class CloseRequestService implements OnDestroy {
     if (index >= 0) {
       this.stack.splice(index, 1);
     }
+    this.openSize.set(this.stack.length);
     if (this.stack.length === 0) {
       this.detachKeydown();
     }

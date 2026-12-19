@@ -12,6 +12,8 @@ describe('EffectsTableComponent', () => {
   let fixture: ComponentFixture<EffectsTableComponent>;
   const onboardingStateKey = 'ddo-planner-onboarding-state-v1';
   const legacyOnboardingKey = 'ddo-planner-onboarding-affix-type-opened';
+  /** The chip cue waits for gear: before that, "Start by choosing one item" is the step. */
+  const buildHasGear = () => vi.spyOn(component.equipped, 'isBuildEmpty').mockReturnValue(false);
 
   beforeEach(async () => {
     localStorage.removeItem(onboardingStateKey);
@@ -76,6 +78,7 @@ describe('EffectsTableComponent', () => {
 
   it('holds the bonus-chip step back until the start card is answered', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = true;
     component.affixNames = ['Strength'];
     component.affixMap.set('Strength', [{ bonusType: 'Enhancement', value: 0 }]);
@@ -123,6 +126,7 @@ describe('EffectsTableComponent', () => {
 
     it('is kept out of the intro, and out of an empty list', () => {
       component.onboardingActive = true;
+    buildHasGear();
       fixture.detectChanges();
       expect(button('Clear build goals')).toBeUndefined();
 
@@ -169,6 +173,7 @@ describe('EffectsTableComponent', () => {
 
   it('holds the bonus-chip step back while the intro\'s goals step is showing', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = false;
     component.introOpen = true;
     component.affixNames = ['Strength'];
@@ -180,6 +185,7 @@ describe('EffectsTableComponent', () => {
 
   it('targets the first missing-value chip in the first non-utility onboarding group', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = false;
     component.affixNames = ['Speed', 'Strength'];
     component.affixMap.set('Speed', [
@@ -200,6 +206,7 @@ describe('EffectsTableComponent', () => {
 
   it('falls back to a covered chip when every onboarding chip already has value', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = false;
     component.affixNames = ['Strength'];
     component.affixMap.set('Strength', [
@@ -213,6 +220,7 @@ describe('EffectsTableComponent', () => {
 
   it('falls back to the first utility checklist chip when it is the only onboarding group', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = false;
     component.boolAffixNames = ['Feather Falling'];
     component.boolAffixMap.set('Feather Falling', [{ bonusType: 'Bool', value: 1 }]);
@@ -221,8 +229,23 @@ describe('EffectsTableComponent', () => {
     expect(component.isOnboardingTargetChip('Feather Falling', 'Bool')).toBe(true);
   });
 
+  it('leaves the chip cue to the gear\'s first step while the build is empty', () => {
+    component.onboardingActive = true;
+    component.needsStart = false;
+    component.affixNames = ['Strength'];
+    component.affixMap.set('Strength', [
+      { bonusType: 'Equipment', value: 13 },
+    ]);
+    vi.spyOn(component.equipped, 'isBuildEmpty').mockReturnValue(true);
+    vi.spyOn(component.gearDB, 'getAllLevelTypesForAffix').mockReturnValue([]);
+    (component as any).refreshTrackedAffixDisplay();
+
+    expect(component.shouldShowAffixTypeHint()).toBe(false);
+  });
+
   it('pairs the tracked affix chip tutorial cue with intro text and a skip action', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = false;
     component.affixNames = ['Strength'];
     component.affixMap.set('Strength', [
@@ -237,6 +260,7 @@ describe('EffectsTableComponent', () => {
 
   it('completes onboarding when a tracked affix chip opens item suggestions', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = false;
     component.affixNames = ['Strength'];
     component.affixMap.set('Strength', [
@@ -254,6 +278,7 @@ describe('EffectsTableComponent', () => {
 
   it('hides the tracked affix onboarding cue when dismissed', () => {
     component.onboardingActive = true;
+    buildHasGear();
     component.needsStart = false;
     component.affixNames = ['Strength'];
     component.affixMap.set('Strength', [

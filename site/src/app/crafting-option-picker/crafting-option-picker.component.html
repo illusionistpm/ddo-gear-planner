@@ -14,6 +14,13 @@
     </button>
     <div #menu ngbDropdownMenu class="crafting-picker-menu">
       @if (isOpen) {
+        <!-- On a phone the menu is a panel across the screen: it says what it is and how to leave. -->
+        <div class="picker-sheet-header">
+          <span class="picker-sheet-title">Choose an option</span>
+          <button type="button" class="custom-close" aria-label="Close options" (click)="dropdown?.close()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
         <!-- Above the search box, so no search or filter can hide the way out. -->
         @if (canClear) {
           <button type="button" class="crafting-picker-clear" (click)="clear()">

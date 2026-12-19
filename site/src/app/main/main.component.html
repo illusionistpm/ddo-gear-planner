@@ -118,22 +118,35 @@
         </div>
 
         @if (filtersOpen) {
-            <section id="filtersPanel" class="planner-filter-sheet" aria-label="Filters">
-                <!-- Always there, so the first filter doesn't push the sheet down. -->
-                <div class="planner-filter-active" role="group" aria-label="Active filters">
-                    @if (hasAnyActiveFilter()) {
-                        <ng-container *ngTemplateOutlet="activeFilterChips"></ng-container>
-                    } @else {
-                        <span class="planner-filter-chip planner-filter-chip-none">No filters: showing all gear</span>
-                        <ng-container *ngTemplateOutlet="bonusSystemChipList"></ng-container>
-                        <!-- Disabled rather than missing, so the row keeps its height. -->
-                        <button type="button" class="planner-filter-reset-all" disabled>Reset all</button>
-                    }
+            <section id="filtersPanel" class="planner-filter-sheet" role="dialog" aria-labelledby="filtersPanelTitle">
+                <!-- The same header every overlay has: what it is, and the way out. -->
+                <div class="planner-filter-sheet-header">
+                    <h2 id="filtersPanelTitle" class="planner-filter-sheet-title">Filters</h2>
                     <!-- Not a tooltip on the toggle: that would cover the peek. -->
                     <span class="kbd-hint planner-filter-kbd" aria-hidden="true"><kbd>F</kbd> to close</span>
+                    <button type="button" class="custom-close" aria-label="Close filters" (click)="closeFilters()">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
                 </div>
-                <app-filters (troveFileSelected)="onTroveFileSelected($event)"
-                    (sortOwnedToTopChanged)="onSortOwnedToTopChanged($event)"></app-filters>
+                <div class="planner-filter-sheet-body">
+                    <!-- Always there, so the first filter doesn't push the sheet down. -->
+                    <div class="planner-filter-active" role="group" aria-label="Active filters">
+                        @if (hasAnyActiveFilter()) {
+                            <ng-container *ngTemplateOutlet="activeFilterChips"></ng-container>
+                        } @else {
+                            <span class="planner-filter-chip planner-filter-chip-none">No filters: showing all gear</span>
+                            <ng-container *ngTemplateOutlet="bonusSystemChipList"></ng-container>
+                            <!-- Disabled rather than missing, so the row keeps its height. -->
+                            <button type="button" class="planner-filter-reset-all" disabled>Reset all</button>
+                        }
+                    </div>
+                    <app-filters (troveFileSelected)="onTroveFileSelected($event)"
+                        (sortOwnedToTopChanged)="onSortOwnedToTopChanged($event)"></app-filters>
+                </div>
+                <!-- Changes are held until the sheet closes: this says so, and is the obvious way out on a phone. -->
+                <div class="planner-filter-sheet-footer">
+                    <button type="button" class="btn btn-primary planner-filter-done" (click)="closeFilters()">Show gear</button>
+                </div>
             </section>
         }
     </header>
@@ -307,8 +320,8 @@
 
     <app-suggestion-drawer></app-suggestion-drawer>
     <app-undo-strip></app-undo-strip>
-    <!-- Not over the first-run intro: there everything is new, and the intro has the corner. -->
-    @if (!onboardingActive) {
+    <!-- Not over the first-run intro, nor beside its "You're all set": one prompt at a time. -->
+    @if (!onboardingActive && !wrapUpShown) {
         <app-whats-new-card></app-whats-new-card>
     }
     @if (shortcutsOpen) {

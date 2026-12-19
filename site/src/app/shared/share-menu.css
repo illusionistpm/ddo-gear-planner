@@ -9,7 +9,7 @@
 
 .share-menu {
   background: var(--surface-elevated-color);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--overlay-border-color);
   border-radius: var(--border-radius);
   box-shadow: var(--shadow-lg);
   min-width: 14rem;

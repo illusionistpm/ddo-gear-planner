@@ -965,8 +965,11 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     this.trackedAffixDisplaySignature = signature;
     this.trackedAffixGroups = this.buildTrackedAffixGroups();
     // One next step at a time: not before a focus is chosen, nor while the
-    // intro's goals step above it is still showing.
-    this.showAffixTypeHint = this.onboardingActive && !this.needsStart && !this.introOpen && this.trackedAffixGroups.some(group => this.getAffixGroupCount(group) > 0);
+    // intro's goals step above it is still showing, nor while the build is
+    // empty - the gear's "Start by choosing one item" is the step then, and
+    // side by side the two read as rival instructions.
+    this.showAffixTypeHint = this.onboardingActive && !this.needsStart && !this.introOpen && !this.equipped.isBuildEmpty()
+      && this.trackedAffixGroups.some(group => this.getAffixGroupCount(group) > 0);
     this.refreshOnboardingTarget();
   }
 
@@ -988,6 +991,7 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
 
     return [
       this.onboardingActive ? '1' : '0',
+      this.equipped.isBuildEmpty() ? '1' : '0',
       this.needsStart ? '1' : '0',
       this.introOpen ? '1' : '0',
       Array.from(this.collapsedAffixGroups).sort().join(','),

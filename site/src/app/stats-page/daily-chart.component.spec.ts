@@ -77,6 +77,59 @@ describe('DailyChartComponent', () => {
     expect(fixture.nativeElement.querySelector('.chart-key')).toBeNull();
   });
 
+  function pointer(fixture: ReturnType<typeof render>, type: string, pointerType: string, clientX = 0): Event {
+    const event = Object.assign(new Event(type, { cancelable: true }), { pointerType, clientX });
+    fixture.nativeElement.querySelector('.chart-frame').dispatchEvent(event);
+    fixture.detectChanges();
+    return event;
+  }
+
+  it('reads out the day a finger presses, and keeps it once the finger lifts', () => {
+    const fixture = render(POINTS);
+    const frame = fixture.nativeElement.querySelector('.chart-frame') as HTMLElement;
+    frame.getBoundingClientRect = () => ({ left: 0, width: 560 }) as DOMRect;
+    const lastDayX = 560 - 10;
+
+    pointer(fixture, 'pointerdown', 'touch', lastDayX);
+    expect(fixture.nativeElement.querySelector('.tooltip-day').textContent).toBe('Sun, Dec 13, 2026');
+
+    pointer(fixture, 'pointerleave', 'touch');
+    expect(fixture.nativeElement.querySelector('.chart-tooltip')).not.toBeNull();
+    expect(pointer(fixture, 'contextmenu', 'touch').defaultPrevented).toBe(true);
+  });
+
+  it('clears the day when a mouse leaves, and leaves its right-click menu alone', () => {
+    const fixture = render(POINTS);
+    key(fixture, 'End');
+
+    pointer(fixture, 'pointerleave', 'mouse');
+    expect(fixture.nativeElement.querySelector('.chart-tooltip')).toBeNull();
+    expect(pointer(fixture, 'contextmenu', 'mouse').defaultPrevented).toBe(false);
+  });
+
+  it('redraws at its card\'s width as soon as it is measured, without waiting for an event', () => {
+    let resized: () => void = () => undefined;
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(callback: () => void) { resized = callback; }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const fixture = render(POINTS);
+      const frame = fixture.nativeElement.querySelector('.chart-frame') as HTMLElement;
+      Object.defineProperty(frame, 'clientWidth', { value: 309 });
+
+      // The observer's callback runs outside Angular: no fixture.detectChanges() here.
+      resized();
+
+      expect(fixture.nativeElement.querySelector('svg').getAttribute('width')).toBe('309');
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
+
   it('says so when there is nothing to draw', () => {
     const fixture = render([]);
 

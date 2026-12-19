@@ -255,6 +255,10 @@ on filled buttons - the only literals left in the tree.
   `TapTooltipPanelComponent` does for outside clicks.
 - **`OnPush` components** here mutate state from async callbacks, so they call
   `cdr.markForCheck()` explicitly. Keep that up in new async paths.
+  Except in a `ResizeObserver` callback: zone.js doesn't patch it, so
+  `markForCheck()` there schedules no render and the change waits for the next
+  click or hover. Call `detectChanges()`. The stats charts overflowed their
+  cards at a fallback width until hovered because of this.
 - **`AppModule` is eager**: everything it declares or imports lands in the
   initial bundle, so a dependency one feature needs (drag-drop, for the
   shopping list's Arrange mode) would cost every page load. Put it in a

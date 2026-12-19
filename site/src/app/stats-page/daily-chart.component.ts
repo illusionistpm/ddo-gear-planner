@@ -128,7 +128,7 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
   }
 
   ngAfterViewInit(): void {
-    this.measure();
+    // The observer also fires once on observe(), which takes the first measurement.
     this.resizeObserver = new ResizeObserver(() => this.measure());
     this.resizeObserver.observe(this.frame.nativeElement);
   }
@@ -204,8 +204,19 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
     this.setActiveFromX((event.clientX - rect.left) * scale);
   }
 
-  onPointerLeave(): void {
-    this.active = null;
+  /** A tap or a press picks the day under it; dragging sideways then moves along the days. */
+  onPointerDown(event: PointerEvent): void {
+    this.onPointerMove(event);
+  }
+
+  /**
+   * A mouse leaving clears the day; a finger lifting doesn't, so a tapped
+   * day stays read out until the next tap or a tap elsewhere (onBlur).
+   */
+  onPointerLeave(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') {
+      this.active = null;
+    }
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -225,6 +236,13 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
     }
   }
 
+  /** A long press is a press on a day, not a call for the browser's menu. A mouse's right-click is left alone. */
+  onContextMenu(event: Event): void {
+    if ((event as PointerEvent).pointerType === 'touch') {
+      event.preventDefault();
+    }
+  }
+
   onBlur(): void {
     this.active = null;
   }
@@ -238,12 +256,18 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
     this.active = Math.min(this.points.length - 1, Math.max(0, index));
   }
 
+  /**
+   * Runs in the ResizeObserver's callback, which zone.js doesn't patch, so
+   * nothing re-renders after it on its own: markForCheck() alone left every
+   * chart at FALLBACK_WIDTH, overflowing its card, until a hover ran change
+   * detection. detectChanges() renders the new width there and then.
+   */
   private measure(): void {
     const width = this.frame.nativeElement.clientWidth || FALLBACK_WIDTH;
     if (width !== this.width) {
       this.width = width;
       this.layout();
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 

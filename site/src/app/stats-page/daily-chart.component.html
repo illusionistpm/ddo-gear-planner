@@ -2,8 +2,10 @@
      tabindex="0"
      role="img"
      [attr.aria-label]="ariaLabel"
+     (pointerdown)="onPointerDown($event)"
      (pointermove)="onPointerMove($event)"
-     (pointerleave)="onPointerLeave()"
+     (pointerleave)="onPointerLeave($event)"
+     (contextmenu)="onContextMenu($event)"
      (keydown)="onKeydown($event)"
      (blur)="onBlur()">
   @if (points.length === 0) {

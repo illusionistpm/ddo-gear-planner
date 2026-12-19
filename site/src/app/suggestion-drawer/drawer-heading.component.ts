@@ -13,7 +13,7 @@ import { SuggestionDrawerService } from './suggestion-drawer.service';
         </button>
       }
       <h1 class="drawer-heading-title">{{title}}</h1>
-      <button type="button" class="custom-close" aria-label="Close" (click)="drawer.close()">
+      <button type="button" class="overlay-close" aria-label="Close" (click)="drawer.close()">
         <span aria-hidden="true">&times;</span>
       </button>
     </div>

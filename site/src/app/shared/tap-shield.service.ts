@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 
+import { CloseRequestService } from './close-request.service';
+
 /** Returned by {@link TapShieldService.raise}: takes the shield down. Safe to call more than once. */
 export type TapShieldRelease = () => void;
 
@@ -16,11 +18,16 @@ export interface TapShieldOptions {
  * whatever is underneath. Without it, ngbDropdown's "close on an outside click" let the click
  * through, so tapping away from a picker also opened a drawer or chose an item.
  *
+ * The popup is also an open overlay to CloseRequestService, as MenuBackdropComponent's are: the
+ * back gesture and Escape close it before anything under it, page shortcuts stay out of its way,
+ * and the What's new card waits for it.
+ *
  * Popups that live inside the page use MenuBackdropComponent instead, under their own z-index.
  */
 @Injectable({ providedIn: 'root' })
 export class TapShieldService {
   private readonly document = inject(DOCUMENT);
+  private readonly closeRequests = inject(CloseRequestService);
 
   /** Covers the page until the returned function is called; a tap on it calls `onTap`, which should close the popup. */
   raise(onTap: () => void, options: TapShieldOptions = {}): TapShieldRelease {
@@ -38,6 +45,10 @@ export class TapShieldService {
       onTap();
     });
     this.document.body.appendChild(shield);
-    return () => shield.remove();
+    const releaseCloseRequest = this.closeRequests.listen(onTap);
+    return () => {
+      shield.remove();
+      releaseCloseRequest();
+    };
   }
 }

@@ -202,13 +202,26 @@ in a narrower column - that was the equipment grid's "cards get tiny before a
 column drops" bug. The grid is intrinsic now (`--gear-card-min`); don't
 reintroduce `col-sm-*`/`col-md-*`/`col-lg-*` for layout.
 
-**Overlays attached to `<body>` that can open from inside a drawer** - the
-crafting pickers (`.crafting-picker-container`), a filigree set's Auto fill menu
-(`.filigree-fill-container`) and an affix's details popover
+**Popups in `<body>`** - the crafting and filigree pickers, a filigree set's
+Auto fill menu, the colors key, the gear's sets menu (their ngbDropdown
+`dropdownClass` wrappers) and an affix's details popover
 (`.affix-details-popover`) - sit at `z-index: 1300`: above the suggestion drawer
 (1210), the item preview (1220), the undo strip (1250) and the dialogs (1290).
 Lower, they open behind the drawer and look like nothing happened; the details
 popover shipped at 1200 and did.
+
+**A tap outside a popup closes it and goes no further.** ngbDropdown's
+`autoClose="outside"` lets that tap through to whatever is underneath (another
+picker, a drawer's chip), so every popup also puts a layer under itself that
+takes it. A popup in `<body>` raises `TapShieldService` (1299, just under the
+popups) from its `openChange`; a popup inside the page renders
+`<app-menu-backdrop>` in its `@if`, above which it needs its own z-index. A
+backdrop inside the page sits in its ancestors' stacking context, so a popup
+whose ancestors are below the top bar (1100) belongs in `<body>` - the sets menu
+was in the sticky jump bar and let clicks on the top bar through. Both register
+with `CloseRequestService`: that's what closes the popup, rather than a drawer
+under it, on the back gesture, keeps page shortcuts out of its way, and holds
+back the What's new card. A new popup without either breaks all three.
 
 **Colours live in `site/src/styles.css` as tokens**, defined per theme. Never put
 a colour literal in component CSS: a hardcoded value is a light-mode colour that
@@ -298,10 +311,12 @@ Things that behave differently from the Jasmine/Chrome days, and cost real time:
 ## Conventions
 
 - Commit messages: say plainly when a commit changes behaviour, and why.
-- **A change players will notice adds an entry to `site/src/whats-new.html`** in
-  the same PR: at the very top, with a `data-date` and a bold title. The
-  planner's "New since your last visit" card shows each player the entries
-  above the newest one they were shown, so one added lower down is never seen.
+- **What's new (`site/src/whats-new.html`) is for new features and fixes for
+  serious issues**, which add an entry in the same PR: at the very top, with a
+  `data-date` and a bold title. The planner's "New since your last visit" card
+  shows each player the entries above the newest one they were shown, so one
+  added lower down is never seen. UI tweaks and ordinary bug fixes get no entry
+  by default; when it's unclear which a change is, ask before adding one.
   A new, renamed or removed capability also updates `site/src/about.html`, the
   plain-HTML page crawlers and research tools read to learn what the planner
   does; a stale claim there is how they got it wrong.

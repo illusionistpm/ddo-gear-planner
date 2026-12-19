@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { CloseRequestService } from './close-request.service';
 import { TapShieldService } from './tap-shield.service';
 
 describe('TapShieldService', () => {
@@ -33,6 +34,19 @@ describe('TapShieldService', () => {
     expect(pageClick).not.toHaveBeenCalled();
     expect(click.defaultPrevented).toBe(true);
     document.removeEventListener('click', pageClick);
+  });
+
+  it('is an open overlay until released, closed by Escape like the others', () => {
+    const closeRequests = TestBed.inject(CloseRequestService);
+    const onTap = vi.fn();
+    const release = service.raise(onTap);
+    expect(closeRequests.anyOpen()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(onTap).toHaveBeenCalledTimes(1);
+
+    release();
+    expect(closeRequests.anyOpen()).toBe(false);
   });
 
   it('dims the page only when asked to (on a phone, by the stylesheet)', () => {

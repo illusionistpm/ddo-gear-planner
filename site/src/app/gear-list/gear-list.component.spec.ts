@@ -370,8 +370,9 @@ describe('GearListComponent', () => {
         return bar().querySelector<HTMLButtonElement>('.is-set-merged')!;
       }
 
+      /** The open menu, which ngbDropdown moves to <body>. */
       function menu(): HTMLElement | null {
-        return fixture.nativeElement.querySelector('.slot-jump-set-menu');
+        return document.querySelector('.slot-jump-set-menu.show');
       }
 
       /** jsdom has no layout: give the bar a width, and a content width per layout. */
@@ -436,7 +437,7 @@ describe('GearListComponent', () => {
         expect(menu()).toBeNull();
       });
 
-      it('closes the menu on Escape, and on a click elsewhere', () => {
+      it('closes the menu on Escape, and on a tap outside, which goes no further', () => {
         createComponentWithSetBonuses(twoSets);
         mergedChip().click();
         fixture.detectChanges();
@@ -447,10 +448,15 @@ describe('GearListComponent', () => {
 
         mergedChip().click();
         fixture.detectChanges();
-        document.body.click();
+        const pageClick = vi.fn();
+        document.addEventListener('click', pageClick);
+        document.querySelector<HTMLElement>('.tap-shield')!.click();
+        document.removeEventListener('click', pageClick);
         fixture.detectChanges();
 
         expect(menu()).toBeNull();
+        expect(pageClick).not.toHaveBeenCalled();
+        expect(document.querySelector('.tap-shield')).toBeNull();
       });
     });
   });

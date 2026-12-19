@@ -347,20 +347,26 @@
     display: inline-flex;
 }
 
+/* Only the chip takes room in the bar: the dropdown's wrapper adds no box, so no gap either. */
+.slot-jump-sets-dropdown {
+    display: contents;
+}
+
+/* ngbDropdownToggle adds Bootstrap's caret; the chip doesn't want one. */
+.slot-jump-chip.is-set-merged::after {
+    display: none;
+}
+
+/* A dropdown menu (themed globally as .dropdown-menu), in <body>: see styles.css, .slot-jump-set-container. */
 .slot-jump-set-menu {
-    background: var(--surface-elevated-color);
-    border: 1px solid var(--overlay-border-color);
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-lg);
+    max-width: min(22rem, calc(100vw - 2rem));
+    min-width: 0;
+    padding: var(--space-4);
+}
+
+.slot-jump-set-menu.show {
     display: flex;
     flex-direction: column;
-    max-width: min(22rem, 100%);
-    padding: var(--space-4);
-    position: absolute;
-    right: 0;
-    top: calc(100% - var(--space-2));
-    /* Above its app-menu-backdrop (30). */
-    z-index: 31;
 }
 
 .slot-jump-set-item {

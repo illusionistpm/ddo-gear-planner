@@ -88,15 +88,6 @@
     color: var(--primary-color);
 }
 
-.preview-close {
-    background: transparent;
-    border: 0;
-    color: var(--text-primary);
-    font-size: 1.5rem;
-    line-height: 1;
-    padding: 0;
-}
-
 .item-preview-card {
     border: 1px solid var(--border-color);
     margin-bottom: var(--space-12);

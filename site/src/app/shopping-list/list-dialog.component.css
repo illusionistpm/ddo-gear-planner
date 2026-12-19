@@ -4,7 +4,7 @@
  * shared/list-dialog-parts.css).
  */
 .list-dialog-backdrop {
-  background: var(--modal-backdrop-bg);
+  background: var(--overlay-scrim-bg);
   border: 0;
   color: inherit;
   height: 100%;
@@ -46,9 +46,7 @@
   gap: var(--space-8);
 }
 
+/* The look is the shared .overlay-close (styles.css); this only places it. */
 .list-dialog-close {
-  background: transparent;
-  border: 0;
-  color: var(--text-secondary);
   margin-left: auto;
 }

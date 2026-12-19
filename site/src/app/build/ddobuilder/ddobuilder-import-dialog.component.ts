@@ -18,6 +18,8 @@ const SECTION_NAMES: Readonly<Record<DdoBuilderSection, string>> = {
   feats: 'feats',
   buffs: 'buffs',
   stances: 'stances',
+  enhancements: 'enhancements',
+  destinies: 'destinies',
 };
 
 /** Sections whose absence the dialog points out, with what each would have added. */

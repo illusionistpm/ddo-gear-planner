@@ -38,8 +38,11 @@ export interface FixtureOptions {
   alternateGear?: { setName: string; items: FixtureGearItem[] };
   buffs?: string[];
   feats?: Array<[number, string, string]>;
+  /** Trees and their abilities: [tree, [[tier, name, ranks]]]. Under Epic Destinies with `destinies`, else Enhancements. */
+  enhancements?: Array<[string, Array<[string, string, number]>]>;
+  destinies?: boolean;
   /** Section order: the exporter lets the player reorder them. */
-  order?: Array<'saves' | 'weaponDamage' | 'spellPowers' | 'gear' | 'alternateGear' | 'buffs' | 'feats'>;
+  order?: Array<'saves' | 'weaponDamage' | 'spellPowers' | 'gear' | 'alternateGear' | 'buffs' | 'feats' | 'enhancements'>;
 }
 
 const DEFAULT_ABILITIES: Abilities = {
@@ -116,6 +119,22 @@ export function forumExportBbcode(options: FixtureOptions = {}): string {
       }
       w('\r\n');
     },
+    enhancements: () => {
+      if (!options.enhancements) {
+        return;
+      }
+      w(options.destinies
+        ? '[COLOR=rgb(184, 49, 47)][SIZE=6]Epic Destinies: 24 Destiny Points[/SIZE][/COLOR]\r\n'
+        : '[COLOR=rgb(184, 49, 47)][SIZE=6]Enhancements: 80 APs[/SIZE][/COLOR]\r\n');
+      w('[HR][/HR]\r\n');
+      for (const [tree, abilities] of options.enhancements) {
+        w(`[COLOR=rgb(65, 168, 95)][SIZE=5]${tree} - Points spent: 12[/SIZE][/COLOR]\r\n`);
+        for (const [tier, name, ranks] of abilities) {
+          w(`${tier} ${name}${ranks > 1 ? ` - ${ranks} Ranks` : ''}\r\n`);
+        }
+        w('[HR][/HR]\r\n');
+      }
+    },
     feats: () => {
       w('Class and Feat Selection\r\n[TABLE][TR][TD]Level[/TD][TD]Class[/TD][TD]Feats[/TD][/TR]\r\n');
       for (const [level, className, feat] of options.feats ?? []) {
@@ -124,7 +143,7 @@ export function forumExportBbcode(options: FixtureOptions = {}): string {
       w('[/TABLE]\r\n');
     },
   };
-  for (const section of options.order ?? ['saves', 'weaponDamage', 'spellPowers', 'gear', 'buffs', 'feats']) {
+  for (const section of options.order ?? ['saves', 'weaponDamage', 'spellPowers', 'gear', 'buffs', 'feats', 'enhancements']) {
     sections[section]();
   }
   w('[/font]\r\n');

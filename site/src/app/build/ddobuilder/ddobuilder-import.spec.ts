@@ -53,15 +53,36 @@ describe('planDdoBuilderImport', () => {
     const plan = planDdoBuilderImport(parseDdoBuilderExport(paste)!, '2026-12-19', deps);
     expect(plan.entries).toContainEqual({ affixName: 'False Life (%)', bonusType: 'Legendary', kind: 'value', value: 10, label: 'Titan\'s Blood' });
     expect(plan.entries).toContainEqual({ affixName: 'Strength', bonusType: 'Enhancement', kind: 'value', value: 4, label: 'Bull\'s Strength' });
-    expect(plan.missingForEffects).toEqual([]);
+    expect(plan.missingForEffects).toEqual(['Enhancement Trees', 'Destiny Trees']);
+  });
+
+  it('values an enhancement or destiny at the ranks the character took', () => {
+    const parsed = parseDdoBuilderExport(forumExportBbcode({
+      enhancements: [['Shadowdancer', [['Tier1', 'Cover of Darkness', 2]]], ['Shiradi Champion', [['Tier2', 'Good Luck', 3]]]],
+      destinies: true,
+    }))!;
+    const entries = competingEntries(parsed, effects.sources);
+    expect(entries).toContainEqual({ affixName: 'Resistance', bonusType: 'Luck', kind: 'value', value: 3, label: 'Good Luck' });
+    // Cover of Darkness gives its Nightshield only at rank 3.
+    expect(entries.some(entry => entry.label === 'Cover of Darkness')).toBe(false);
   });
 
   it('says which sections it needed to find competing bonuses', () => {
     const plan = planDdoBuilderImport(parseDdoBuilderExport(forumExportBbcode({ order: ['spellPowers'] }))!, '2026-12-19', deps);
     expect(plan.entries).toEqual([]);
-    expect(plan.missingForEffects).toEqual(['Class and Feat Selection', 'Self and Party Buffs']);
+    expect(plan.missingForEffects).toEqual(['Level and Feat Selections', 'Enhancement Trees', 'Destiny Trees', 'Self and Party Buffs']);
     expect(plan.gear).toBeNull();
     expect(plan.baseline.separated).toBe(false);
+  });
+
+  it('counts a trance as on, worth half its ability\'s modifier', () => {
+    // Charisma 78: modifier 34, so Divine Might gives +17 Insight to attack and damage.
+    const parsed = parseDdoBuilderExport(forumExportBbcode({
+      enhancements: [['Warpriest', [['Core1', 'Divine Might: Divine Might', 1]]]],
+    }))!;
+    const entries = competingEntries(parsed, effects.sources);
+    expect(entries).toContainEqual({ affixName: 'Deadly', bonusType: 'Insight', kind: 'value', value: 17, label: 'Divine Might: Divine Might' });
+    expect(entries).toContainEqual({ affixName: 'Accuracy', bonusType: 'Insight', kind: 'value', value: 17, label: 'Divine Might: Divine Might' });
   });
 
   it('keeps one entry per affix and bonus type, at the best value', () => {

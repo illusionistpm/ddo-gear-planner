@@ -11,17 +11,27 @@ Reads a DDOBuilder checkout's data files and the planner's data/, and writes
 site/src/app/build/ddobuilder/ddobuilder-effects.json:
 
   {"sources": [{"name": ..., "kind": "feat" | "spell" | "buff",
-                "effects": [{"affix": planner affix, "type": planner bonus type, "value": n}]}]}
+                "effects": [{"affix": planner affix, "type": planner bonus type, "value": n,
+                             "stance": the stance it needs, if any}]},
+               {"name": ..., "kind": "enhancement", "tree": ...,
+                "effects": [{"affix": ..., "type": ..., "values": [n at rank 1, rank 2, ...]}]}]}
+
+An enhancement's name is the one DDOBuilder's Forum Export prints: its display name after the
+first colon ("Shadowdancer: Cover of Darkness" prints as "Cover of Darkness"; a selection
+"Item: Choice" as "Choice"), under its tree's "Tree - Points spent: N" heading. Destinies and
+reaper trees are enhancement trees too.
+
+A trance's effect ("Divine Might": half the Charisma modifier as Insight attack and damage) has
+"halfAbilityMod": the ability, instead of a value; the import works it out from the character's
+score. Effects that need a stance are kept: trances are kept on.
 
 Only effects whose affix and bonus type some item, crafting option, set or filigree in
 data/ also carries are kept: anything else can't compete with gear. Effects in DDOBuilder's
 gear files (augments, set bonuses, filigree, item clickies) are gear to the planner too,
-and effects behind a stance or other requirement are left out.
+and effects behind a requirement other than a stance are left out.
 
     python tools/ddobuilder-effects/build_effects.py ../DDOBuilderV2/Output/DataFiles
 
-Enhancements and destinies aren't read yet: finding which ranks a character took needs
-their section of the export, which the import doesn't parse yet.
 """
 import argparse
 import json
@@ -95,13 +105,16 @@ def gear_affix_types():
         if isinstance(node, dict):
             if isinstance(node.get('name'), str) and isinstance(node.get('type'), str) and 'value' in node:
                 pairs.add((node['name'], node['type']))
+                if node['name'] in SAVES.values():
+                    # A bonus to one save of a type gear gives is one an all-saves bonus competes with.
+                    pairs.add(('Resistance', node['type']))
             for value in node.values():
                 walk(value)
         elif isinstance(node, list):
             for value in node:
                 walk(value)
 
-    for name in ('items.json', 'crafting.json', 'sets.json', 'filigree.json', 'essence-crafting.json'):
+    for name in ('items.json', 'crafting.json', 'sets.json', 'filigree.json', 'essence-crafting.json', 'affix-groups.json'):
         path = os.path.join(DATA, name)
         if os.path.exists(path):
             with open(path, encoding='utf-8') as f:
@@ -114,26 +127,99 @@ def text(element, tag):
     return found.text.strip() if found is not None and found.text else None
 
 
-def effects_of(owner, gear):
-    """The owner's (feat's, spell's, buff's) flagged effects the planner's gear competes with."""
-    effects = []
+def number(value):
+    return int(value) if float(value).is_integer() else value
+
+
+ABILITY_SOURCES = {f'Snapshot{name}': name for name in ABILITIES} | {name: name for name in ABILITIES}
+
+
+def stance_only(effect):
+    """The stance an effect needs, when a stance is all it needs; '' with no requirements; None otherwise."""
+    requirements = effect.find('Requirements')
+    if requirements is None:
+        return ''
+    found = [r for r in requirements.iter('Requirement')]
+    if requirements.find('RequiresOneOf') is not None or requirements.find('RequiresNoneOf') is not None:
+        return None
+    if found and all(text(r, 'Type') == 'Stance' for r in found):
+        return text(found[0], 'Item')
+    return None
+
+
+def flagged_effects(owner, gear, ranks=None):
+    """(affix, bonus type, amounts, AType, minimum rank, stance, ability) for the owner's flagged effects the
+    planner's gear competes with. A stance-only requirement is kept (trances are kept on); `ability` names the
+    ability whose modifier, halved, is the amount (HalfAbilityMod)."""
     for effect in owner.findall('Effect'):
-        if effect.find('ApplyAsItemEffect') is None or effect.find('Requirements') is not None:
+        if effect.find('ApplyAsItemEffect') is None:
             continue
-        if text(effect, 'AType') != 'Simple':
+        stance = stance_only(effect)
+        if stance is None:
             continue
-        amount = effect.find('Amount')
-        try:
-            value = float((amount.text or '').split()[0])
-        except (AttributeError, IndexError, ValueError):
+        atype = text(effect, 'AType')
+        ability = None
+        if atype == 'HalfAbilityMod':
+            ability = ABILITY_SOURCES.get(text(effect, 'StackSource') or '')
+            if not ability:
+                continue
+            amounts = [0.0]
+        elif atype in ('Simple', 'Stacks'):
+            if atype == 'Stacks' and ranks is not None and len((effect.findtext('Amount') or '').split()) > ranks:
+                continue  # its stacks count something else - a set's pieces - not the enhancement's ranks
+            amount = effect.find('Amount')
+            try:
+                amounts = [float(part) for part in (amount.text or '').split()]
+            except (AttributeError, ValueError):
+                continue
+            if not amounts:
+                continue
+        else:
             continue
         bonus = BONUS.get(text(effect, 'Bonus') or '', text(effect, 'Bonus'))
         items = [item.text.strip() for item in effect.findall('Item') if item.text]
+        min_rank = int(text(effect, 'Rank') or 1)
         for effect_type in [t.text.strip() for t in effect.findall('Type') if t.text]:
             for affix in planner_affixes(effect_type, items):
                 if (affix, bonus) in gear:
-                    effects.append({'affix': affix, 'type': bonus, 'value': int(value) if value.is_integer() else value})
+                    yield affix, bonus, amounts, atype, min_rank, stance, ability
+
+
+def extras(stance, ability):
+    return {**({'stance': stance} if stance else {}), **({'halfAbilityMod': ability} if ability else {})}
+
+
+def effects_of(owner, gear):
+    """The owner's (feat's, spell's, buff's) flagged effects the planner's gear competes with."""
+    return [{'affix': affix, 'type': bonus, **({} if ability else {'value': number(amounts[0])}), **extras(stance, ability)}
+            for affix, bonus, amounts, atype, _, stance, ability in flagged_effects(owner, gear) if atype != 'Stacks']
+
+
+def ranked_effects_of(owner, ranks, gear):
+    """An enhancement's flagged effects, valued at each rank (0 below the rank one starts at)."""
+    effects = []
+    for affix, bonus, amounts, atype, min_rank, stance, ability in flagged_effects(owner, gear, ranks):
+        if min_rank > ranks:
+            continue  # starts at a rank the enhancement doesn't have: DDOBuilder never counts it either
+        if ability:
+            effects.append({'affix': affix, 'type': bonus, **extras(stance, ability)})
+            continue
+        values = []
+        for rank in range(1, ranks + 1):
+            if rank < min_rank:
+                values.append(0)
+            elif atype == 'Simple':
+                values.append(number(amounts[0]))
+            else:
+                values.append(number(amounts[min(rank, len(amounts)) - 1]))
+        effects.append({'affix': affix, 'type': bonus, 'values': values, **extras(stance, None)})
     return effects
+
+
+def printed_name(display_name):
+    """The name the Forum Export prints: after the first colon, as ForumExportDlg's AddEnhancementTree trims it."""
+    colon = display_name.find(':')
+    return display_name[colon + 2:] if colon >= 0 else display_name
 
 
 def parse(path):
@@ -168,7 +254,28 @@ def main():
     for buff in list(buffs.iter('OptionalBuff')) + list(buffs.iter('Buff')):
         add(text(buff, 'Name'), 'buff', buff)
 
-    result = {'sources': sorted(sources.values(), key=lambda source: (source['kind'], source['name']))}
+    tree_dir = os.path.join(args.datafiles, 'EnhancementTrees')
+    for file_name in sorted(os.listdir(tree_dir)):
+        if not file_name.endswith('.xml'):
+            continue
+        for tree in parse(os.path.join(tree_dir, file_name)).iter('EnhancementTree'):
+            tree_name = text(tree, 'Name')
+            for item in tree.iter('EnhancementTreeItem'):
+                item_name = text(item, 'Name') or ''
+                ranks = int(text(item, 'Ranks') or 1)
+                owners = [(item_name, item, ranks)]
+                selector = item.find('Selector')
+                if selector is not None:
+                    for selection in selector.findall('EnhancementSelection'):
+                        owners.append((f'{item_name}: {text(selection, "Name")}', selection, ranks))
+                for display_name, owner, owner_ranks in owners:
+                    effects = ranked_effects_of(owner, owner_ranks, gear)
+                    if effects:
+                        name = printed_name(display_name)
+                        key = (name, 'enhancement', tree_name)
+                        sources.setdefault(key, {'name': name, 'kind': 'enhancement', 'tree': tree_name, 'effects': []})['effects'].extend(effects)
+
+    result = {'sources': sorted(sources.values(), key=lambda source: (source['kind'], source.get('tree', ''), source['name']))}
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(result, f, indent=1, ensure_ascii=False)
         f.write('\n')

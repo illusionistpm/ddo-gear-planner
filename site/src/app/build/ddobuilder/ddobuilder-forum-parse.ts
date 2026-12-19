@@ -62,7 +62,16 @@ export interface DdoBuilderGear {
   filigrees: DdoBuilderFiligree[];
 }
 
-export type DdoBuilderSection = 'header' | 'saves' | 'weaponDamage' | 'spellPowers' | 'gear' | 'feats' | 'buffs' | 'stances';
+export type DdoBuilderSection = 'header' | 'saves' | 'weaponDamage' | 'spellPowers' | 'gear' | 'feats' | 'buffs' | 'stances'
+  | 'enhancements' | 'destinies';
+
+/** An enhancement, destiny or reaper ability the character took, as the export names it. */
+export interface DdoBuilderEnhancement {
+  tree: string;
+  /** Its name after the first colon, as DDOBuilder prints it: "Cover of Darkness". */
+  name: string;
+  ranks: number;
+}
 
 /** Stats a header, saves or weapon damage line gives, by DDOBuilder's own label. */
 export const DDOBUILDER_STAT_LABELS = [
@@ -93,6 +102,8 @@ export interface DdoBuilderExport {
   buffs: string[];
   /** Active stances, as "Group: Stance". */
   stances: string[];
+  /** Enhancements, destinies and reaper abilities taken, tree by tree. */
+  enhancements: DdoBuilderEnhancement[];
   sections: DdoBuilderSection[];
   warnings: string[];
 }
@@ -130,6 +141,7 @@ export function parseDdoBuilderExport(text: string): DdoBuilderExport | null {
     feats: [],
     buffs: [],
     stances: [],
+    enhancements: [],
     sections: ['header'],
     warnings: header.warnings,
   };
@@ -157,6 +169,9 @@ export function parseDdoBuilderExport(text: string): DdoBuilderExport | null {
     result.buffs = buffs;
     result.sections.push('buffs');
   }
+  const trees = parseTrees(lines);
+  result.enhancements = trees.enhancements;
+  result.sections.push(...trees.sections);
   const stances = listAfterHeading(lines, 'Active Stances');
   if (stances) {
     result.stances = stances;
@@ -443,6 +458,53 @@ function parseGear(lines: Line[]): { first: DdoBuilderGear | null; count: number
     current.lines.push(labelled ? { label: labelled[1].trim(), text: labelled[2].trim() } : { label: null, text: second });
   }
   return { first: gear, count: starts.length };
+}
+
+// --- Enhancement, destiny and reaper trees ---------------------------------------------------
+
+const TREE_HEADING = /^(.+?) - Points spent: \d+$/;
+const TREE_ITEM = /^(?:Core\d+|Tier\d+) (.+?)(?: - (\d+) Ranks)?$/;
+
+/**
+ * "Enhancements: 80 APs", then per tree "Kensei - Points spent: 21" and a line per ability:
+ * "Tier2 Cover of Darkness - 3 Ranks" (no " - n Ranks" for a single-rank one).
+ */
+function parseTrees(lines: Line[]): { enhancements: DdoBuilderEnhancement[]; sections: DdoBuilderSection[] } {
+  const enhancements: DdoBuilderEnhancement[] = [];
+  const sections = new Set<DdoBuilderSection>();
+  let block: DdoBuilderSection | null = null;
+  let tree: string | null = null;
+  for (const line of lines) {
+    const text = textOf(line);
+    if (/^Enhancements: \d+ APs/.test(text) || /^Reaper trees:/.test(text)) {
+      block = 'enhancements';
+      tree = null;
+      continue;
+    }
+    if (/^Epic Destinies: /.test(text)) {
+      block = 'destinies';
+      tree = null;
+      continue;
+    }
+    if (!block || line.row) {
+      block = line.row ? null : block;
+      continue;
+    }
+    const heading = TREE_HEADING.exec(text);
+    if (heading) {
+      tree = heading[1].trim();
+      continue;
+    }
+    const item = tree ? TREE_ITEM.exec(text) : null;
+    if (item) {
+      enhancements.push({ tree: tree!, name: item[1].trim(), ranks: item[2] ? Number(item[2]) : 1 });
+      sections.add(block);
+    } else if (isHeading(text)) {
+      block = null;
+      tree = null;
+    }
+  }
+  return { enhancements, sections: [...sections] };
 }
 
 // --- Feats, buffs, stances -------------------------------------------------------------------

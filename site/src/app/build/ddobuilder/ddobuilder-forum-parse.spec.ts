@@ -75,6 +75,24 @@ describe('parseDdoBuilderExport', () => {
     });
   }
 
+  it('reads enhancement and destiny trees with the ranks taken', () => {
+    const tree: FixtureOptions['enhancements'] = [['Kensei', [['Core1', 'Kensei Focus: Archery', 1], ['Tier3', 'Extra Action Boost', 3]]]];
+    const enhancements = parseDdoBuilderExport(forumExportBbcode({ enhancements: tree, order: ['enhancements', 'saves'] }))!;
+    expect(enhancements.enhancements).toEqual([
+      { tree: 'Kensei', name: 'Kensei Focus: Archery', ranks: 1 },
+      { tree: 'Kensei', name: 'Extra Action Boost', ranks: 3 },
+    ]);
+    expect(enhancements.sections).toContain('enhancements');
+    expect(enhancements.stats.Will).toBe(55);
+
+    const destinies = parseDdoBuilderExport(toPlainText(forumExportBbcode({
+      enhancements: [['Shiradi Champion', [['Tier2', 'Good Luck', 3]]]], destinies: true,
+    })))!;
+    expect(destinies.enhancements).toEqual([{ tree: 'Shiradi Champion', name: 'Good Luck', ranks: 3 }]);
+    expect(destinies.sections).toContain('destinies');
+    expect(destinies.sections).not.toContain('enhancements');
+  });
+
   it('finds sections in any order, and reads only the first gear set', () => {
     const parsed = parseDdoBuilderExport(forumExportBbcode({
       ...FULL,

@@ -9,7 +9,7 @@ import {
   OnDestroy,
   ViewChild
 } from '@angular/core';
-import { DailyPoint } from './stats.model';
+import { ChartEvent, DailyPoint } from './stats.model';
 
 const HEIGHT = 168;
 const MARGIN = { top: 10, right: 8, bottom: 22, left: 40 };
@@ -17,6 +17,8 @@ const MAX_BAR_WIDTH = 24;
 const BAR_GAP = 2;
 const CORNER = 4;
 const FALLBACK_WIDTH = 560;
+/** The strip above the plot that holds event labels, when a marked day is in range. */
+const EVENT_ROW = 16;
 /** The trend line's window, in days: a week, so weekday and weekend swings cancel out. */
 export const TREND_WINDOW = 7;
 
@@ -27,6 +29,14 @@ interface Bar {
 interface Tick {
   y: number;
   label: string;
+}
+
+interface EventMark {
+  x: number;
+  label: string;
+  /** The label sits to the line's right, or to its left past the plot's middle, so it stays inside the card. */
+  anchor: 'start' | 'end';
+  labelX: number;
 }
 
 interface XLabel {
@@ -102,11 +112,16 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
   @Input() maxValue?: number;
   /** Draws the 7-day moving average over the series, when the range is long enough. */
   @Input() trend = true;
+  /** Days to mark with a line and a label; those outside the range are left out. */
+  @Input() events: ChartEvent[] = [];
 
   @ViewChild('frame', { static: true }) frame!: ElementRef<HTMLElement>;
 
-  readonly height = HEIGHT;
   readonly margin = MARGIN;
+  /** The marked days in range, drawn. */
+  marks: EventMark[] = [];
+  /** The marked days in range, by day, for the tooltip. */
+  private eventsByDay = new Map<string, ChartEvent>();
   width = FALLBACK_WIDTH;
   bars: Bar[] = [];
   linePath = '';
@@ -141,12 +156,26 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
     return Math.max(0, this.width - MARGIN.left - MARGIN.right);
   }
 
+  /** The plot's top: lower by the event strip when a marked day is in range, so the plot keeps its height. */
+  get plotTop(): number {
+    return MARGIN.top + (this.marks.length > 0 ? EVENT_ROW : 0);
+  }
+
+  get height(): number {
+    return HEIGHT + (this.marks.length > 0 ? EVENT_ROW : 0);
+  }
+
   get plotHeight(): number {
     return HEIGHT - MARGIN.top - MARGIN.bottom;
   }
 
   get baselineY(): number {
-    return MARGIN.top + this.plotHeight;
+    return this.plotTop + this.plotHeight;
+  }
+
+  get activeEvent(): ChartEvent | null {
+    const point = this.activePoint;
+    return point ? this.eventsByDay.get(point.day) ?? null : null;
   }
 
   get activePoint(): DailyPoint | null {
@@ -186,7 +215,8 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
     }
     const first = this.points[0].day;
     const last = this.points[this.points.length - 1].day;
-    return `Daily chart, ${shortDay(first)} to ${shortDay(last)}. Use the arrow keys to read each day.`;
+    const marked = [...this.eventsByDay.values()].map(event => ` Marked ${shortDay(event.day)}: ${event.detail}.`).join('');
+    return `Daily chart, ${shortDay(first)} to ${shortDay(last)}.${marked} Use the arrow keys to read each day.`;
   }
 
   tooltipDay(point: DailyPoint): string {
@@ -280,12 +310,21 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
   }
 
   private yFor(value: number): number {
-    return MARGIN.top + this.plotHeight * (1 - value / this.yMax());
+    return this.plotTop + this.plotHeight * (1 - value / this.yMax());
   }
 
   private layout(): void {
     const n = this.points.length;
     this.band = n > 0 ? this.plotWidth / n : 0;
+    // First, since the plot's top depends on whether any are in range.
+    const index = new Map(this.points.map((point, i) => [point.day, i]));
+    const inRange = this.events.filter(event => index.has(event.day));
+    this.eventsByDay = new Map(inRange.map(event => [event.day, event]));
+    this.marks = inRange.map(event => {
+      const x = MARGIN.left + (index.get(event.day)! + 0.5) * this.band;
+      const anchor = x > MARGIN.left + this.plotWidth / 2 ? 'end' as const : 'start' as const;
+      return { x, label: event.label, anchor, labelX: anchor === 'start' ? x + 4 : x - 4 };
+    });
     const yMax = this.yMax();
     this.ticks = [0, yMax / 2, yMax].map(value => ({ y: this.yFor(value), label: this.format(value) }));
 

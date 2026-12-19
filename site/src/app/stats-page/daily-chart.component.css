@@ -85,6 +85,22 @@ svg {
   stroke-width: 5;
 }
 
+.event-line {
+  stroke: var(--text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.event-label {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.tooltip-event {
+  margin-top: 0.2rem;
+  color: var(--text-secondary);
+}
+
 .chart-key {
   display: flex;
   align-items: center;

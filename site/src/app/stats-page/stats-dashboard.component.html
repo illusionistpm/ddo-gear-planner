@@ -60,21 +60,21 @@
         </div>
       </section>
 
+      <section aria-labelledby="stats-site">
+        <h2 id="stats-site">Accounts and features</h2>
+        <div class="chart-grid">
+          @for (card of siteCharts; track card.title) {
+            <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
+          }
+        </div>
+      </section>
+
       <section aria-labelledby="stats-shopping">
         <h2 id="stats-shopping">Shopping list</h2>
         <p class="section-note">Lists are counted when their progress is saved, so only signed-in players' saved builds show here.
           A list on an unsaved build stays in the player's browser.</p>
         <div class="chart-grid">
           @for (card of shoppingCharts; track card.title) {
-            <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
-          }
-        </div>
-      </section>
-
-      <section aria-labelledby="stats-site">
-        <h2 id="stats-site">Accounts and features</h2>
-        <div class="chart-grid">
-          @for (card of siteCharts; track card.title) {
             <ng-container *ngTemplateOutlet="chartCard; context: { $implicit: card }"></ng-container>
           }
         </div>
@@ -102,7 +102,6 @@
           </div>
         </details>
       </section>
-
     }
   }
 </div>
@@ -113,7 +112,7 @@
       <h3>{{ card.title }}</h3>
       <div class="chart-card-summary">{{ card.summary }}</div>
     </div>
-    <app-daily-chart [points]="card.points" [kind]="card.kind" [unit]="card.unit" [format]="card.format" [maxValue]="card.maxValue"></app-daily-chart>
+    <app-daily-chart [points]="card.points" [kind]="card.kind" [unit]="card.unit" [format]="card.format" [maxValue]="card.maxValue" [events]="events"></app-daily-chart>
     @if (card.note) {
       <p class="chart-card-note">{{ card.note }}</p>
     }

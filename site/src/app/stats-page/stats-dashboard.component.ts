@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../shared/auth.service';
 import { DailyChartComponent, shortDay } from './daily-chart.component';
+import { STATS_EVENTS } from './stats-events';
 import { DailyPoint, SiteDailyRow, StatsResponse } from './stats.model';
 
 export const RANGE_OPTIONS = [30, 90, 180, 365] as const;
@@ -67,6 +68,7 @@ function since(points: DailyPoint[], first: string | null): DailyPoint[] {
 })
 export class StatsDashboardComponent implements OnInit, OnDestroy {
   readonly rangeOptions = RANGE_OPTIONS;
+  readonly events = STATS_EVENTS;
 
   state: PageState = 'loading';
   days = DEFAULT_RANGE;

@@ -47,3 +47,11 @@ export interface DailyPoint {
   day: string;
   value: number;
 }
+
+/** A day marked on every chart: a short label over the plot, and a detail in that day's tooltip. */
+export interface ChartEvent {
+  /** A UTC day, YYYY-MM-DD. */
+  day: string;
+  label: string;
+  detail: string;
+}

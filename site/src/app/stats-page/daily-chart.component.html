@@ -22,7 +22,7 @@
       }
 
       @if (active !== null) {
-        <rect class="hover-band" [attr.x]="margin.left + active * band" [attr.y]="margin.top" [attr.width]="band" [attr.height]="plotHeight" />
+        <rect class="hover-band" [attr.x]="margin.left + active * band" [attr.y]="plotTop" [attr.width]="band" [attr.height]="plotHeight" />
       }
 
       @if (kind === 'bar') {
@@ -37,6 +37,11 @@
           <circle class="marker" [attr.cx]="activeX" [attr.cy]="activeY" r="4" />
         }
       }
+      @for (mark of marks; track mark.x) {
+        <line class="event-line" [attr.x1]="mark.x" [attr.x2]="mark.x" [attr.y1]="margin.top + 2" [attr.y2]="baselineY" />
+        <text class="event-label" [attr.x]="mark.labelX" [attr.y]="margin.top" [attr.text-anchor]="mark.anchor"
+              dominant-baseline="hanging">{{ mark.label }}</text>
+      }
       @if (showTrend) {
         <path class="trend-halo" [attr.d]="trendPath" />
         <path class="trend" [attr.d]="trendPath" />
@@ -44,11 +49,14 @@
     </svg>
 
     @if (activePoint; as point) {
-      <div class="chart-tooltip" [class.on-left]="tooltipOnLeft" [style.left.px]="activeX" [style.top.px]="margin.top">
+      <div class="chart-tooltip" [class.on-left]="tooltipOnLeft" [style.left.px]="activeX" [style.top.px]="plotTop">
         <div class="tooltip-day">{{ tooltipDay(point) }}</div>
         <div class="tooltip-value"><strong>{{ format(point.value) }}</strong> {{ unit }}</div>
         @if (activeTrend !== null) {
           <div class="tooltip-trend">{{ formatTrend(activeTrend) }} {{ trendWindow }}-day average</div>
+        }
+        @if (activeEvent; as event) {
+          <div class="tooltip-event">{{ event.detail }}</div>
         }
       </div>
     }

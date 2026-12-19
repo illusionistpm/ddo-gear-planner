@@ -26,13 +26,16 @@ player sees are the product.** The suggestion weights are a possible follow-up
 - **Forum Export only, for now.** Build it, try it out, and see whether players
   use it. A structured export from DDOBuilder (§9) waits until then.
 - **The import lives on the Non-gear card**, and a new import **replaces** the
-  previous one. It leaves manual Non-gear entries alone (§4 explains why).
+  previous one: its baseline, and the Non-gear entries it wrote. Manual entries
+  stay (§4).
 - **The totals show in the Non-gear card**, as a prototype to look at before
   committing. A strip on Build Goals is the fallback.
 - **The setup wizard offers the import.**
-- **Gear import: undecided.** The planner reads DDOBuilder's gear list either way,
-  because it needs it to take the gear's share out of the totals. Whether it also
-  *equips* that gear is §4a, with match rates measured against both sides' data.
+- **Gear import is in the first cut.** The import equips DDOBuilder's gear, so
+  there's a build to show totals for (§4a).
+- **Buffs and features that compete with gear become Non-gear entries**, such as
+  Titan's Blood's Legendary HP%. They're found through a table generated from
+  DDOBuilder's data (§4).
 - **The baseline is saved with the build**, as a build param.
 - **An import sets the level range**: its top becomes the character's level (§6).
 - **Unrecognized item names** go into the import's analytics event. Nothing else is
@@ -59,13 +62,14 @@ gear competes with", and a baseline isn't that (§1, "Why the baseline isn't Non
 └───────────────────────────────────────────────────────────┘
 ```
 
-- **✕** removes the baseline, as one undo step.
+- **✕** removes the baseline, and the entries the import wrote, as one undo step.
 - **Totals ▸** opens the totals view (§1, "Totals view").
 - **Importing again replaces the baseline whole.** Values aren't merged, so a stat
   that the new paste lacks disappears.
-- **Manual Non-gear entries are left alone.** The totals don't read them (§4), so
-  they can't double count. Clearing them would only lose what they tell the
-  suggestions: which bonus types the player already has.
+- **Entries the import wrote** are labeled with their source ("Titan's Blood"),
+  and a re-import replaces them. **Manual entries stay.** An imported entry for the
+  same affix and bonus type replaces the manual one, as adding an entry does today
+  (`EquippedService._addExternalAffix`).
 
 ### Setup wizard (`/start`)
 
@@ -336,40 +340,89 @@ commit the exports.
 
 DDOBuilder adds up a breakdown (`BreakdownItem::Total`) in two parts:
 
-- **Item effects**, where only the best of each bonus type counts.
-- **Everything else, simply added**: base, feats, enhancements, destinies, past
-  lives, and the self and party buffs.
+- **Item effects** (`m_itemEffects`), where only the best of each bonus type
+  counts. Besides gear, this list holds every effect flagged
+  `ApplyAsItemEffect`: feats, enhancements, class features, spells and buffs that
+  compete with gear. Titan's Blood (the Epic class's Legendary +10% HP) is one.
+- **Everything else, simply added**: base, most feats and enhancements, destinies,
+  past lives, most buffs.
 
-Only 5 of the 138 buffs in `SelfAndPartyBuffs.xml` are flagged to stack like gear
-(`ApplyAsItemEffect`): Nightshield, Rage, Recitation, Shield and Holy Sword. Every
-other buff DDOBuilder counted is already inside its totals, added on top of the gear.
+In DDOBuilder's data, **534 effects** carry that flag. (An earlier draft counted
+5, because its search missed `<ApplyAsItemEffect />` written with a space.)
+Only those whose affix and bonus type the planner's gear also carries can change
+a total, and that's **about 125 effects from roughly 25 sources**:
 
-So the baseline is simply DDOBuilder's total minus its gear. With `G(gear)` as the
-planner's **gear-only** total for a row's affixes (`affixTotal` over a `BuildView`
-with no Non-gear entries):
+- **Spells and buffs**: Bull's Strength and the other ability spells
+  (Enhancement), Divine Might and Divine Will (Insight Accuracy and Deadly),
+  Nightshield (Resistance), Shield (Shield AC), Luck of Heroes.
+- **Enhancements and destinies**: Shadowdancer's Cover of Darkness, Shiradi's
+  Good Luck, Henshin Focus (Exceptional Universal Spell Power), Ninja Spy and
+  Shintao stances (Insight Deadly), Renegade Mastermaker's Kinetic Charge.
+- **Class features**: Titan's Blood (Legendary False Life %).
+- **Clickies**: Globe of True Imperial Blood (Exceptional abilities).
+
+These are the bonuses the Non-gear card exists for. So the import turns the
+ones the character has into **Non-gear entries**, and the arithmetic counts them
+on both sides:
 
 ```
-baseline       N = T − G(DDOBuilder's gear)
-with this gear   = N + G(planner's gear)
+baseline       N = T − P(DDOBuilder's gear, imported entries)
+with this gear   = N + P(planner's gear,    imported entries)
 ```
 
-- **Both `G` terms run the same code.** The first runs over a `BuildView` of
+Here `P` is `affixTotal` over a `BuildView`, so within a bonus type the best of
+gear and entry counts, as in the game and in DDOBuilder. For example, Titan's
+Blood's +10% subtracts nothing from a character whose DDOBuilder gear gave
+Legendary +10% HP. On the planner side, a +10% Legendary item then adds nothing
+either.
+
+- **Both `P` terms run the same code.** The first runs over a `BuildView` of
   DDOBuilder's gear, built the way `planner/build-snapshot.ts` builds one for the
-  compare page. The second runs over the planner's gear with its Non-gear entries
-  left out.
-- **The totals never read Non-gear entries.** A buff the player both enabled in
-  DDOBuilder and listed on the card is counted once, inside `N`. That's why the
-  import doesn't need to clear the card, and the card's entries keep working for
-  the suggestions.
+  compare page. The second runs over the planner's live gear.
+- **Only the imported entries count in the totals.** The character's competing
+  bonuses come from DDOBuilder. A manual entry (a trance, say) is a planning
+  choice the player made in the planner, and DDOBuilder's total already includes
+  whatever DDOBuilder had enabled. Manual entries still feed the suggestions, as
+  today.
+- **The imported entries also improve the suggestions.** With Titan's Blood
+  recorded, the scorer stops chasing Legendary HP% at +10 or below.
 - **The baseline is stored, not worked out again.** It describes the character,
   so later game-data changes to DDOBuilder's items don't move it.
-- **These totals agree with DDOBuilder's own arithmetic.** That includes its one
-  known overcount: a buff and a gear bonus of the same type both count, apart from
-  the 5 flagged buffs. Matching DDOBuilder is the right target for v1, because
-  players will check the numbers against it.
 
-A buff the player listed on the card but didn't enable in DDOBuilder isn't in the
-totals. The fix is to enable it in DDOBuilder and paste again.
+### The competing-effects table
+
+The table is generated, like `ddobuilder-names.json`. A new
+`tools/ddobuilder-effects/` reads a DDOBuilder checkout's `Output/DataFiles`, keeps
+the flagged effects that hit a planner affix and bonus type (checked against
+`data/`), and writes, per source:
+
+- its kind: feat, enhancement (tree and name), class feature (class and level),
+  spell or buff;
+- per rank, the planner affix, bonus type and value;
+- any stance requirement.
+
+It maps DDOBuilder's effect types and bonus names onto the planner's
+(`HitpointsPercent` → `False Life (%)`, `MeleePower` → `Melee Power`,
+`Insightful` → `Insight`, …). A spec checks every affix and bonus type against
+`data/`. Rerun it when either side's data changes.
+
+The same generator produces the **HP% and AC% tables** (§5), since it walks the
+same files. That turns those v2 items into a few extra lines.
+
+### Which sources a character has
+
+| Source kind | How the import knows |
+|---|---|
+| Class features (Titan's Blood) | the Classes line and level: always available |
+| Feats | a feat section of the export |
+| Enhancements, destinies | the Enhancements / Destinies sections (with ranks) |
+| Spells and buffs DDOBuilder applied | the Self and Party Buffs section |
+| Stance-gated effects | the Active Stances section |
+
+**When a section is missing**, the dialog names what it couldn't check: "Tick
+Enhancements and Self and Party Buffs in the export to find bonuses that compete
+with gear." Those sources then count as absent. The cost is that a total can read
+high by the overlap, but only where the planner's gear fills the same bonus type.
 
 ### Reading DDOBuilder's gear
 
@@ -403,7 +456,7 @@ would be wrong in a way that looks right.
 
 ---
 
-## 4a. Option: equip DDOBuilder's gear too
+## 4a. Equipping DDOBuilder's gear
 
 The matching above is needed for the subtraction anyway, so equipping the gear
 costs only the writing side. The open question is whether the matches are good
@@ -463,9 +516,15 @@ crafting, or not found (the slot is left as it was). That's **about 3 days** on
 top of the totals, most of it the item-specific crafting matching and its specs.
 
 **Verdict: reliable for named endgame gear and coloured augments, patchy for
-crafted systems.** Offered as an opt-in checkbox with the per-slot list, it would
-rarely surprise anyone. It also turns the feature into a DDOBuilder→planner build
-loader, which could be the more popular half.
+crafted systems.** Showing the per-slot list keeps it from surprising anyone.
+
+### When it equips
+
+- **In the setup wizard**, always. It's a new build.
+- **From the Non-gear card**: "Equip DDOBuilder's gear" is on by default when the
+  build has no gear, and off when it has some. Replacing someone's build should
+  be a choice.
+- **With the box off**, the gear list is still read for the subtraction.
 
 ---
 
@@ -527,27 +586,27 @@ Final Dex, and gear's direct AC is known, so the residual can be treated as a
 multiplier. That only works if the percentage is the only unknown, though, and it
 usually isn't. So the plan is to leave it approximate and to see whether players care.
 
-### HP: approximate; percentage sources aren't a short list
+### HP: approximate until the percentages are known
 
-HP changes from gear are `False Life` plus the Con modifier change × level, then
-scaled by percentage HP bonuses. Those scale gear's HP too (`DoPercentageEffects`
-applies to the whole total).
+HP changes from gear come from:
 
-Scraping a list of those bonuses was a good idea to check. DDOBuilder's data has
-**78 `HitpointsPercent` effects in about 45 enhancement trees**, plus the Epic
-class and some augments. A table for them would be generated, not hand-kept: a
-tool reading DDOBuilder's data files, like `tools/ddobuilder-names`, producing
-tree, enhancement and rank → HP%. It also only works when the player ticked the
-Enhancements section (and Destinies), which many won't.
+- `False Life`,
+- the Con modifier change × level,
+- gear's own percentage bonus, `False Life (%)` (Legendary, on 35 items). It
+  competes with Titan's Blood, which the imported entries handle (§4).
 
-The error is modest anyway. A typical 10–25% multiplier on a +40 HP change means
-showing +40 when the truth is +44 to +50. So:
+All of it is then scaled by the character's other percentage HP bonuses
+(`DoPercentageEffects` scales the whole total, gear included). DDOBuilder's data
+has 78 `HitpointsPercent` effects in about 45 enhancement trees, plus class
+features and some augments. So it isn't a short list, but the
+`tools/ddobuilder-effects` generator (§4) walks the same files, and the table
+comes at little extra cost.
 
-- **V1**: the unscaled change, marked `~`, with "Percentage HP bonuses from
-  enhancements aren't counted".
-- **V2, if players look at HP**: the generated table, applied when the
-  Enhancements section is present. The ⓘ goes away when every tree the build
-  shows is covered.
+- **Class-feature percentages** (from the Classes line) always apply.
+- **Enhancement and destiny percentages** apply when those sections were exported.
+- **Without those sections**, the row shows the unscaled change, marked `~`, with
+  "Percentage HP bonuses from enhancements aren't counted. Tick Enhancements in the
+  export." A typical 10–25% multiplier on a +40 change is off by 4–10 HP.
 
 ---
 
@@ -658,27 +717,33 @@ would tell the two formats apart by looking at the first character.
 |---|---|
 | Parser, normalization, fixture generator, local run over the crawled exports | 3 days |
 | Stat → affix table, element names, name-check spec | 1 day |
-| Subtraction over a `BuildView` of DDOBuilder's gear: item / augment / filigree matching, statuses, save-ability swaps, AC and HP v1 corrections | 3 days |
-| Import dialog (lazy-loaded) | 1½ days |
+| Gear matching: items, coloured augments, filigree, item-specific crafting | 2½ days |
+| Equipping the matched gear: slots, crafting strings, filigree, one edit | 1½ days |
+| `tools/ddobuilder-effects` generator + spec (competing effects; HP%/AC% too) | 2½ days |
+| Detecting sources from the export's sections; writing imported Non-gear entries | 1½ days |
+| Subtraction over the two `BuildView`s; statuses; save-ability swaps; AC/HP corrections | 2 days |
+| Import dialog (lazy-loaded), with the per-slot list | 2 days |
 | Non-gear card row and button; replace semantics | 1 day |
 | Setup wizard step, including Change setup | 1½ days |
 | Totals view in the Non-gear card (prototype behind a flag; fallback strip) | 2 days |
 | `chartotals` param, codec case, property spec, blob-size check; level range | 1½ days |
-| What's New and `about.html` entries; demo links (a `?b=` that already carries a baseline) | ½ day |
-| **Total** | **~15 days** |
-| Option: equip DDOBuilder's gear (§4a) | 3 days |
-| Later: HP% table generated from DDOBuilder data | 2 days |
+| What's New and `about.html` entries; demo links | ½ day |
+| **Total** | **~22 days** |
 | Later: structured export (§9) | 4–5 days |
 
-**A first cut to try out is about 8 days**: parser, subtraction, dialog,
-Non-gear card with its totals prototype, and param. It leaves out the wizard
-step and the save-swap and AC refinements.
+**A first cut to try out is about 14 days.** It covers the parser, gear matching
+and equipping, the effects generator with class features and the Self and Party
+Buffs section, the subtraction, the dialog, the Non-gear card with its totals
+prototype, and the param. It leaves out the wizard step, enhancement and
+destiny detection (whose rank parsing needs real samples), and the save-swap and
+AC refinements.
 
 ---
 
 ## 11. Open questions
 
-1. **Gear import (§4a)**: add the opt-in "Also equip this gear" to the first cut, or
-   wait until the totals prove useful?
-2. **Totals in the Non-gear card**: decide after seeing the prototype on a phone and
+1. **Totals in the Non-gear card**: decide after seeing the prototype on a phone and
    on a wide screen.
+2. **Imported vs manual entries for the same affix and bonus type**: the import's
+   entry replaces the manual one, as adding an entry does today. Is that right,
+   or should the import keep the higher value?

@@ -28,7 +28,8 @@ player sees are the product.** The suggestion weights are a possible follow-up
 - **The import lives on the Non-gear card. It clears every Non-gear entry first**,
   then writes the baseline and the entries it found (§4). A re-import does the
   same, so the card always starts from what DDOBuilder says.
-- **The totals show in the Non-gear card** (§1, "Totals view", has the trade-offs).
+- **The totals show on the Build Goals (affix) panel**, beside each tracked affix's
+  gear total. The Non-gear card keeps the import and the baseline row (§1).
 - **The setup wizard offers the import.**
 - **Gear import is in the first cut.** The import equips DDOBuilder's gear, so
   there's a build to show totals for (§4a).
@@ -63,7 +64,7 @@ gear competes with", and a baseline isn't that (§1, "Why the baseline isn't Non
 
 - **✕** removes the baseline. It leaves the entries, which may have been edited
   since.
-- **Totals ▸** opens the totals view (§1, "Totals view").
+- **Totals ▸** switches to the Build Goals tab, where the totals are (§1, "Totals view").
 - **Importing again replaces the baseline whole.** Values aren't merged, so a stat
   that the new paste lacks disappears.
 - **The import clears the card first**, manual entries included, then writes the
@@ -130,71 +131,56 @@ The paste is parsed live as the player types, with a debounce. **Import** writes
 baseline and the level range in one edit, so one undo step reverses both. It
 then closes the dialog and opens the totals view.
 
-### Totals view
+### Totals view: the Build Goals panel
 
-**In the Non-gear card.** The baseline row expands in place (**Totals ▸**
-becomes **Totals ▾**) into the table below.
-
-**The trade-offs of living in the card:**
-
-- **Width.** The card is one cell of the equipment grid: at least `--gear-card-min`
-  (20.5rem, about 330px), often not much more. Three number columns don't fit, so
-  the card shows "with this gear" and "change", and DDOBuilder's own number moves
-  behind a **vs DDOBuilder** toggle.
-- **Position.** The card comes after all 13 slot cards. On a phone it's at the
-  bottom of a long scroll, so changing a slot and watching its total move means
-  scrolling between them. Two things help: the slot-jump bar's Non-gear target,
-  and a short toast after a gear change ("PRR 131 (+4)") while the totals are
-  expanded.
-- **Height.** Grid cells take their own height (`align-items: start`), so a tall
-  card doesn't stretch its row-mates. It does leave a gap beside it. Collapsed by
-  default, it shows a few headline rows: the build's tracked stats first.
-- **One tab only.** The card is on the Equipment tab. The Build Goals tab, where
-  the per-bonus-type totals live, won't show character totals. That's the main
-  thing given up. The dual-pane layout on wide screens shows both side by side.
-- **In return**, everything about the character outside gear stays in one place:
-  the import, the competing buffs it found, and the totals. No new panel either.
-
-At card width:
+The totals go where the player already reads totals: the Build Goals tab
+(`app-effects-table`). Each tracked affix row there shows the gear's total for that
+affix, with `/max` and a progress bar. With a baseline, the row adds the
+character's total: baseline plus gear.
 
 ```
-┌ ✦ Non-gear  👁                           [📋] [+] ┐
-│ ✕ DDOBuilder character · Lvl 34      [Totals ▾]   │
-│   Fire Spell Power            1,214   +66         │
-│   Fire Crit Chance              44%    +3         │
-│   PRR                           131   +19         │
-│   MRR                       100/100    +6 capped  │
-│   Dodge                     19%/25%    +2         │
-│   Hit Points                ~1,955   ~+49  ⓘ      │
-│                         [Show all] [vs DDOBuilder]│
-│ ✕ Competence Deadly (Trance)              +10     │
-└───────────────────────────────────────────────────┘
+┌ Build Goals ──────────────────────────────────────────────────────────┐
+│ Character · Level 34 · from DDOBuilder        HP ~1,955 (+49) ⓘ       │
+│                                               Fort 154%  Dodge 19%/25%│
+│───────────────────────────────────────────────────────────────────────│
+│ Fire Spell Power      gear 216/248 ▮▮▮▮▮▮▮▯   total 1,214  (+66)      │
+│   [Equipment: 162] [Exceptional: 30] [Implement: 24] …                │
+│ Universal Spell Power gear 132/150 ▮▮▮▮▮▮▮▯   counted in each element │
+│ Fire Lore             gear 31/36   ▮▮▮▮▮▮▮▯   total 44%    (+3)       │
+│ Physical Sheltering   gear 64/80   ▮▮▮▮▮▮▯▯   PRR 131      (+19)      │
+│ Charisma              gear 22/24   ▮▮▮▮▮▮▮▯   total 80     (+2)       │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
-With room for all columns (a wide card, or the fallback strip):
+**On the tracked affix rows:**
 
-```
-┌ Character totals · Level 34 · from DDOBuilder, Dec 19 ─────────────────┐
-│                      DDOBuilder   with this gear   change               │
-│ Fire Spell Power          1,148            1,214     +66                │
-│ Fire Crit Chance            41%              44%      +3                │
-│ PRR                         112              131     +19                │
-│ MRR                      94/100           100/100     +6 (capped)       │
-│ Dodge                    17%/25%          19%/25%     +2                │
-│ Fortitude save               61               63      +2                │
-│ Hit Points                 1,906           ~1,955    ~+49   ⓘ           │
-│ Armor Class                  212             ~221    ~+9    ⓘ           │
-│ Charisma                      78               80      +2               │
-│                                                         [Show all]      │
-└──────────────────────────────────────────────────────────────────────────┘
-```
+- **"total N (+Δ)"** is baseline + the planner's gear, with Δ against DDOBuilder's
+  pasted total. Hovering shows the breakdown: "DDOBuilder 1,148 = character 932 +
+  its gear 216. Here: 932 + your gear 282."
+- **Rows map through the §2 table.** An element's row carries the element's total,
+  which includes universal. The `Universal …` rows say "counted in each element"
+  rather than showing a number of their own, so nothing reads as counted twice.
+  `Physical Sheltering` is labeled PRR, and `Magical Sheltering` MRR, with the cap.
+- **A tracked affix the paste didn't cover** (Doublestrike, when Weapon Damage
+  wasn't exported) shows nothing extra.
+- **`~` and ⓘ** mark approximate rows (§5).
 
-- **Default rows**: the stats the build tracks as goals, plus HP, PRR, MRR, Dodge
-  and Fortification. **Show all** adds everything parsed. A caster sees only the
-  elements it tracks.
-- **"DDOBuilder"** is the total as pasted, so the player can check it was read
-  correctly. **"with this gear"** is the baseline plus the planner's gear.
-- **`~` and `ⓘ`** mark approximate rows (§5), with the reason on hover or tap.
+**A "Character" line at the top of the panel** carries the defensive stats every
+build cares about but may not track: HP, Fortification, Dodge, saves and AC. It
+shows only those that aren't already a tracked row. It's one compact wrapped line,
+not a table, and **Show all** expands it to everything parsed. On the dual-pane
+layout on wide screens, the line sits above the affix rows as on any other width.
+
+**Why here and not in the Non-gear card:** each total sits next to its gear
+progress and bonus-type chips. A slot change on the Equipment tab updates it in
+the same place the gear total moves. The Non-gear card stays one cell wide and
+doesn't grow.
+
+**Work in the effects table:** a `CharacterTotalsService` exposes
+`totalFor(affixName)`. It returns baseline + gear (from `affixTotal`, the same
+function that feeds the row's gear number) plus the status. The rows read it
+alongside `currentBonus(affixName)`. The service sits behind `OnPush` with
+`markForCheck` on gear changes, like the row totals today.
 
 ### Why the baseline isn't Non-gear entries
 
@@ -756,7 +742,7 @@ would tell the two formats apart by looking at the first character.
 | Import dialog (lazy-loaded), with the per-slot list | 2 days |
 | Non-gear card row and button; replace semantics | 1 day |
 | Setup wizard step, including Change setup | 1½ days |
-| Totals view in the Non-gear card (prototype behind a flag; fallback strip) | 2 days |
+| Totals on the Build Goals panel: per-row totals, Character line, `CharacterTotalsService` | 2 days |
 | `chartotals` param, codec case, property spec, blob-size check; level range | 1½ days |
 | What's New and `about.html` entries; demo links | ½ day |
 | **Total** | **~22 days** |
@@ -764,8 +750,7 @@ would tell the two formats apart by looking at the first character.
 
 **A first cut to try out is about 14 days.** It covers the parser, gear matching
 and equipping, the effects generator with class features and the Self and Party
-Buffs section, the subtraction, the dialog, the Non-gear card with its totals
-prototype, and the param. It leaves out the wizard step, enhancement and
+Buffs section, the subtraction, the dialog, the Non-gear card, the totals on the Build Goals panel, and the param. It leaves out the wizard step, enhancement and
 destiny detection (whose rank parsing needs real samples), and the save-swap and
 AC refinements.
 
@@ -773,4 +758,4 @@ AC refinements.
 
 ## 11. Open questions
 
-None outstanding. The prototype of the totals in the card is the next thing to look at.
+None outstanding.

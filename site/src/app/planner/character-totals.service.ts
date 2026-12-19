@@ -1,5 +1,5 @@
 import { Injectable, OnDestroy } from '@angular/core';
-import { BehaviorSubject, merge, Observable, Subject, Subscription } from 'rxjs';
+import { BehaviorSubject, filter, merge, Observable, Subject, Subscription } from 'rxjs';
 
 import { AffixService } from '../affixes/affix.service';
 import { affixTotal, AffixTotalRules } from '../affixes/build-totals';
@@ -38,7 +38,9 @@ export class CharacterTotalsService implements QueryParamsListener, OnDestroy {
     gearDb: GearDbService,
   ) {
     this.rules = visibleTypeRulesOf(gearDb, affixSvc);
-    this.queryParams.register(this, this.params);
+    // Not the initial null: created after the first URL (a spec's lazy injection), its replay would
+    // count as an edit and end a bare URL's hold (QueryParamsService.holdUntilFirstEdit).
+    this.queryParams.register(this, this.params.pipe(filter(record => record !== null)));
     this.queryParams.subscribe(this);
     this.subscription = merge(
       this.equipped.getEquippedItemEvents(),

@@ -25,11 +25,10 @@ player sees are the product.** The suggestion weights are a possible follow-up
 
 - **Forum Export only, for now.** Build it, try it out, and see whether players
   use it. A structured export from DDOBuilder (§9) waits until then.
-- **The import lives on the Non-gear card**, and a new import **replaces** the
-  previous one: its baseline, and the Non-gear entries it wrote. Manual entries
-  stay (§4).
-- **The totals show in the Non-gear card**, as a prototype to look at before
-  committing. A strip on Build Goals is the fallback.
+- **The import lives on the Non-gear card. It clears every Non-gear entry first**,
+  then writes the baseline and the entries it found (§4). A re-import does the
+  same, so the card always starts from what DDOBuilder says.
+- **The totals show in the Non-gear card** (§1, "Totals view", has the trade-offs).
 - **The setup wizard offers the import.**
 - **Gear import is in the first cut.** The import equips DDOBuilder's gear, so
   there's a build to show totals for (§4a).
@@ -62,14 +61,23 @@ gear competes with", and a baseline isn't that (§1, "Why the baseline isn't Non
 └───────────────────────────────────────────────────────────┘
 ```
 
-- **✕** removes the baseline, and the entries the import wrote, as one undo step.
+- **✕** removes the baseline. It leaves the entries, which may have been edited
+  since.
 - **Totals ▸** opens the totals view (§1, "Totals view").
 - **Importing again replaces the baseline whole.** Values aren't merged, so a stat
   that the new paste lacks disappears.
-- **Entries the import wrote** are labeled with their source ("Titan's Blood"),
-  and a re-import replaces them. **Manual entries stay.** An imported entry for the
-  same affix and bonus type replaces the manual one, as adding an entry does today
-  (`EquippedService._addExternalAffix`).
+- **The import clears the card first**, manual entries included, then writes the
+  entries it found, labeled with their source ("Titan's Blood"). This is one edit,
+  so Undo brings the old entries back. Clearing removes three kinds of entry:
+  - **Trance entries.** The setup wizard writes them, so in the wizard the import
+    runs *before* the wizard's answers apply. The trance then lands on top, as
+    `NewBuildService.apply` already replaces `TRANCE_LABEL` entries.
+  - **Ignored entries.** These are the player's "don't suggest this bonus type"
+    choices. The dialog says it will clear them and how many there are ("Clears 3
+    Non-gear entries"), so it isn't silent.
+  - **Hand-added buffs.** If DDOBuilder had the buff enabled, it comes back as an
+    imported entry. If not, the player adds it again, and the totals then count it
+    (§4).
 
 ### Setup wizard (`/start`)
 
@@ -124,16 +132,28 @@ then closes the dialog and opens the totals view.
 
 ### Totals view
 
-**In the Non-gear card, as a prototype.** The baseline row expands in place
-(**Totals ▸** becomes **Totals ▾**) into the table below, inside the card. Build it
-behind a local flag first, and look at it on a phone and on a wide screen before
-committing. The concern is the card's width: it sits in the equipment grid at
-`--gear-card-min`, so three number columns may not fit. On a narrow card, the
-"DDOBuilder" column drops, and the "change" column moves under the value.
+**In the Non-gear card.** The baseline row expands in place (**Totals ▸**
+becomes **Totals ▾**) into the table below.
 
-If the card turns out too cramped, the fallback is a collapsible
-**Character totals** strip at the top of the Build Goals tab (`#affixesPanel`),
-with **Totals ▸** jumping to it.
+**The trade-offs of living in the card:**
+
+- **Width.** The card is one cell of the equipment grid: at least `--gear-card-min`
+  (20.5rem, about 330px), often not much more. Three number columns don't fit, so
+  the card shows "with this gear" and "change", and DDOBuilder's own number moves
+  behind a **vs DDOBuilder** toggle.
+- **Position.** The card comes after all 13 slot cards. On a phone it's at the
+  bottom of a long scroll, so changing a slot and watching its total move means
+  scrolling between them. Two things help: the slot-jump bar's Non-gear target,
+  and a short toast after a gear change ("PRR 131 (+4)") while the totals are
+  expanded.
+- **Height.** Grid cells take their own height (`align-items: start`), so a tall
+  card doesn't stretch its row-mates. It does leave a gap beside it. Collapsed by
+  default, it shows a few headline rows: the build's tracked stats first.
+- **One tab only.** The card is on the Equipment tab. The Build Goals tab, where
+  the per-bonus-type totals live, won't show character totals. That's the main
+  thing given up. The dual-pane layout on wide screens shows both side by side.
+- **In return**, everything about the character outside gear stays in one place:
+  the import, the competing buffs it found, and the totals. No new panel either.
 
 At card width:
 
@@ -348,26 +368,35 @@ DDOBuilder adds up a breakdown (`BreakdownItem::Total`) in two parts:
   past lives, most buffs.
 
 In DDOBuilder's data, **534 effects** carry that flag. (An earlier draft counted
-5, because its search missed `<ApplyAsItemEffect />` written with a space.)
-Only those whose affix and bonus type the planner's gear also carries can change
-a total, and that's **about 125 effects from roughly 25 sources**:
+5, because its search missed `<ApplyAsItemEffect />` written with a space.) Many
+of them live in gear files (augments, set bonuses, filigree), and those are gear
+to the planner too. The Globe of True Imperial Blood, for example, is an augment.
+The generator skips those files.
 
-- **Spells and buffs**: Bull's Strength and the other ability spells
-  (Enhancement), Divine Might and Divine Will (Insight Accuracy and Deadly),
-  Nightshield (Resistance), Shield (Shield AC), Luck of Heroes.
-- **Enhancements and destinies**: Shadowdancer's Cover of Darkness, Shiradi's
-  Good Luck, Henshin Focus (Exceptional Universal Spell Power), Ninja Spy and
-  Shintao stances (Insight Deadly), Renegade Mastermaker's Kinetic Charge.
+Of the rest, only effects whose affix and bonus type the planner's gear also
+carries can change a total. That's roughly **30 sources**:
+
+- **Ability spells**: Bull's Strength, Cat's Grace, Bear's Endurance, Fox's Cunning,
+  Owl's Wisdom, Eagle's Splendor and their Mass forms (Enhancement abilities).
+- **Buffs**: Nightshield (Resistance), Shield (Shield AC).
+- **Enhancements and destinies**: Divine Might and Divine Will (Insight Accuracy
+  and Deadly), Shadowdancer's Cover of Darkness, Henshin Focus (Exceptional
+  Universal Spell Power), the Insight Deadly stances (Clear Your Mind, No Missed
+  Step, Know the Angles, Deadly Instinct), Draconic Conviction, Might in Order,
+  Renegade Mastermaker's Kinetic Charge.
 - **Class features**: Titan's Blood (Legendary False Life %).
-- **Clickies**: Globe of True Imperial Blood (Exceptional abilities).
+
+The count comes from a rough type mapping (saves were mapped to `Resistance` only),
+so the generator's real list will differ a little, with luck bonuses to saves such
+as Shiradi's for example.
 
 These are the bonuses the Non-gear card exists for. So the import turns the
 ones the character has into **Non-gear entries**, and the arithmetic counts them
 on both sides:
 
 ```
-baseline       N = T − P(DDOBuilder's gear, imported entries)
-with this gear   = N + P(planner's gear,    imported entries)
+baseline       N = T − P(DDOBuilder's gear, the imported entries)
+with this gear   = N + P(planner's gear,    the card's current entries)
 ```
 
 Here `P` is `affixTotal` over a `BuildView`, so within a bonus type the best of
@@ -379,11 +408,13 @@ either.
 - **Both `P` terms run the same code.** The first runs over a `BuildView` of
   DDOBuilder's gear, built the way `planner/build-snapshot.ts` builds one for the
   compare page. The second runs over the planner's live gear.
-- **Only the imported entries count in the totals.** The character's competing
-  bonuses come from DDOBuilder. A manual entry (a trance, say) is a planning
-  choice the player made in the planner, and DDOBuilder's total already includes
-  whatever DDOBuilder had enabled. Manual entries still feed the suggestions, as
-  today.
+- **The import clears the card first, so at import time the card holds exactly
+  DDOBuilder's competing bonuses.** No manual entry can be counted twice, and
+  there's no imported-vs-manual distinction to keep.
+- **Later edits to the card count naturally.** The second line uses the card as it
+  is now. Adding Greater Heroism after the import raises the totals by whatever it
+  adds beyond the gear. Removing Titan's Blood lowers them. The subtraction stays
+  frozen at import time, because `N` is stored.
 - **The imported entries also improve the suggestions.** With Titan's Blood
   recorded, the scorer stops chasing Legendary HP% at +10 or below.
 - **The baseline is stored, not worked out again.** It describes the character,
@@ -742,8 +773,4 @@ AC refinements.
 
 ## 11. Open questions
 
-1. **Totals in the Non-gear card**: decide after seeing the prototype on a phone and
-   on a wide screen.
-2. **Imported vs manual entries for the same affix and bonus type**: the import's
-   entry replaces the manual one, as adding an entry does today. Is that right,
-   or should the import keep the higher value?
+None outstanding. The prototype of the totals in the card is the next thing to look at.

@@ -145,7 +145,7 @@ character's total: baseline plus gear.
 │───────────────────────────────────────────────────────────────────────│
 │ Fire Spell Power      gear 216/248 ▮▮▮▮▮▮▮▯   total 1,214  (+66)      │
 │   [Equipment: 162] [Exceptional: 30] [Implement: 24] …                │
-│ Universal Spell Power gear 132/150 ▮▮▮▮▮▮▮▯   counted in each element │
+│ Universal Spell Power gear 132/150 ▮▮▮▮▮▮▮▯                           │
 │ Fire Lore             gear 31/36   ▮▮▮▮▮▮▮▯   total 44%    (+3)       │
 │ Physical Sheltering   gear 64/80   ▮▮▮▮▮▮▯▯   PRR 131      (+19)      │
 │ Charisma              gear 22/24   ▮▮▮▮▮▮▮▯   total 80     (+2)       │
@@ -157,10 +157,12 @@ character's total: baseline plus gear.
 - **"total N (+Δ)"** is baseline + the planner's gear, with Δ against DDOBuilder's
   pasted total. Hovering shows the breakdown: "DDOBuilder 1,148 = character 932 +
   its gear 216. Here: 932 + your gear 282."
-- **Rows map through the §2 table.** An element's row carries the element's total,
-  which includes universal. The `Universal …` rows say "counted in each element"
-  rather than showing a number of their own, so nothing reads as counted twice.
-  `Physical Sheltering` is labeled PRR, and `Magical Sheltering` MRR, with the cap.
+- **Rows map through the §2 table.** An element's row carries the element's full
+  total, as its gear total does today: the planner's element rows already include
+  their "Universal …" bonus rows. A tracked `Universal …` row is like any other row
+  the paste doesn't cover: it shows its gear total only, because DDOBuilder reports
+  no universal-only number. `Physical Sheltering` is labeled PRR, and
+  `Magical Sheltering` MRR, with the cap.
 - **A tracked affix the paste didn't cover** (Doublestrike, when Weapon Damage
   wasn't exported) shows nothing extra.
 - **`~` and ⓘ** mark approximate rows (§5).
@@ -203,10 +205,11 @@ fails if any of those names isn't one `AffixService` knows.
 ### Universal is its own stacking channel
 
 CLAUDE.md covers this. DDOBuilder's per-element spell power already includes
-universal spell power. The planner keeps `Fire Spell Power` and
-`Universal Spell Power` as separate affixes that stack. So the gear part of an
-element's row is `Fire Spell Power` + `Universal Spell Power`. The same holds for
-lore (+ `Universal Spell Lore`) and crit damage (+ `Universal Spell Critical Damage`).
+universal spell power. The planner's element rows do too: `affixTotal('Fire Spell
+Power')` includes a "Universal …" row for each bonus type of `Universal Spell
+Power` (`tracked-affix-derivation.ts`). So the gear part of an element's row is the
+element's own `affixTotal`, and adding `Universal Spell Power` again would double
+it. The same holds for lore and crit damage.
 
 A DDOBuilder number is never mapped onto a `Universal …` affix or onto `Potency`.
 `Potency` is the group that gives each element its bonus, and `resolvesToAffix`
@@ -226,9 +229,9 @@ already counts it.
 | `AC:` | `Armor Class` (all its bonus types, armor and shield base included) | approximate (§5) |
 | Weapon Damage: `Melee Power:`, `Ranged Power:`, `Doublestrike:`, `Doubleshot Chance:` | same names | exact |
 | Weapon Damage: `Fortification Bypass:` | `Armor-Piercing` | exact (check the name on samples) |
-| Spell Powers: "Base" per element | `<Element> Spell Power` + `Universal Spell Power` | exact |
-| Spell Powers: "Critical Chance" | `<Element> Lore` + `Universal Spell Lore` | exact |
-| Spell Powers: "Critical Multiplier" | `<Element> Intensity` + `Universal Spell Critical Damage` | exact; check what the column means first |
+| Spell Powers: "Base" per element | `<Element> Spell Power` (its total includes universal) | exact |
+| Spell Powers: "Critical Chance" | `<Element> Lore` (includes universal) | exact |
+| Spell Powers: "Critical Multiplier" | `<Element> Intensity` (includes universal) | exact; check what the column means first |
 
 \* Armor type also gives PRR, scaled by BAB. If the player changes the planner's
 armor to a different weight class than DDOBuilder had, the row gets a ⓘ.

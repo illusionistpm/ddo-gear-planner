@@ -291789,6 +291789,60 @@
     {
         "affixes": [
             {
+                "name": "Maximum Charge Tier",
+                "type": "Untyped",
+                "value": "3"
+            },
+            {
+                "name": "Rune Arm Imbue: Evil Shot",
+                "type": "Untyped",
+                "value": "2"
+            },
+            {
+                "name": "Ghost Shot",
+                "type": "Bool",
+                "value": 1
+            },
+            {
+                "name": "Radiance",
+                "type": "Equipment",
+                "value": "66"
+            },
+            {
+                "name": "Lifesealed",
+                "type": "Enhancement",
+                "value": "18"
+            },
+            {
+                "name": "Ghostly",
+                "type": "Bool",
+                "value": 1
+            },
+            {
+                "name": "Disrupting Weapons",
+                "type": "Bool",
+                "value": 1
+            }
+        ],
+        "crafting": [
+            "Green Augment Slot"
+        ],
+        "ml": 7,
+        "name": "The Astral Projector",
+        "quests": [
+            "The Night Revels - Delera's Graveyard",
+            "The Snitch and the Lich",
+            "The Kobolds' Newest Ringleader",
+            "Resurrection Chamber",
+            "Under New Ravagement"
+        ],
+        "slot": "Offhand",
+        "type": "Rune Arms",
+        "url": "/page/Item:The_Astral_Projector"
+    },
+    {
+        "affixes": [
+            {
                 "name": "Max Filigree Slots",
                 "type": "Untyped",
                 "value": "5"

@@ -1150,6 +1150,12 @@
                 "6": "12"
             }
         },
+        "Rune Arm Imbue: Evil Shot": {
+            "*": {
+                "2": "1 4",
+                "6": "2 10"
+            }
+        },
         "Rune Arm Imbue: Fire": {
             "*": {
                 "3": "6",
@@ -3959,7 +3965,7 @@
             "*": "Wearing this Rune Arm will imbue any weapon you wield, dealing 2d{0} points of electrical damage per hit."
         },
         "Rune Arm Imbue: Evil Shot": {
-            "*": "Wearing this Rune Arm will imbue any weapon you wield, dealing 2d10 points of Evil damage per hit."
+            "*": "Wearing this Rune Arm will imbue any weapon you wield, dealing {0}d{1} points of evil damage per hit."
         },
         "Rune Arm Imbue: Fire": {
             "*": "Wearing this Rune Arm will imbue any weapon you wield, dealing 2d{0} points of Fire damage per hit."

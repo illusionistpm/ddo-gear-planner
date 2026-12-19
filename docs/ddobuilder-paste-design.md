@@ -26,13 +26,17 @@ player sees are the product.** The suggestion weights are a possible follow-up
 - **Forum Export only, for now.** Build it, try it out, and see whether players
   use it. A structured export from DDOBuilder (§9) waits until then.
 - **The import lives on the Non-gear card**, and a new import **replaces** the
-  previous one.
+  previous one. It leaves manual Non-gear entries alone (§4 explains why).
+- **The totals show in the Non-gear card**, as a prototype to look at before
+  committing. A strip on Build Goals is the fallback.
 - **The setup wizard offers the import.**
-- **No gear import.** The planner never equips what DDOBuilder had. It still
-  *reads* DDOBuilder's gear list, because it needs that list to take the gear's
-  share out of the totals (§5).
+- **Gear import: undecided.** The planner reads DDOBuilder's gear list either way,
+  because it needs it to take the gear's share out of the totals. Whether it also
+  *equips* that gear is §4a, with match rates measured against both sides' data.
 - **The baseline is saved with the build**, as a build param.
-- **An import sets the level range** from the character's level (§6).
+- **An import sets the level range**: its top becomes the character's level (§6).
+- **Unrecognized item names** go into the import's analytics event. Nothing else is
+  built around them for now.
 
 ---
 
@@ -59,8 +63,9 @@ gear competes with", and a baseline isn't that (§1, "Why the baseline isn't Non
 - **Totals ▸** opens the totals view (§1, "Totals view").
 - **Importing again replaces the baseline whole.** Values aren't merged, so a stat
   that the new paste lacks disappears.
-- **Manual Non-gear entries are left alone** (open question 1). The import also
-  works them into its arithmetic, as §4 explains.
+- **Manual Non-gear entries are left alone.** The totals don't read them (§4), so
+  they can't double count. Clearing them would only lose what they tell the
+  suggestions: which bonus types the player already has.
 
 ### Setup wizard (`/start`)
 
@@ -104,7 +109,7 @@ parser stays out of the initial bundle (CLAUDE.md: `AppModule` is eager).
 │ Missing: Weapon Damage (tick it to see melee power)                 │
 │ ⚠ Not recognized: Legendary Vorpal Thing (Trinket). Totals its      │
 │   bonuses touch may read high.                                      │
-│ Sets the level range to 30–34.                                      │
+│ Sets the highest item level to 34 (your character's level).        │
 │                                     [Cancel] [Import / Replace]     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -115,10 +120,34 @@ then closes the dialog and opens the totals view.
 
 ### Totals view
 
-**Where it goes is open (question 2).** The proposal is a collapsible
+**In the Non-gear card, as a prototype.** The baseline row expands in place
+(**Totals ▸** becomes **Totals ▾**) into the table below, inside the card. Build it
+behind a local flag first, and look at it on a phone and on a wide screen before
+committing. The concern is the card's width: it sits in the equipment grid at
+`--gear-card-min`, so three number columns may not fit. On a narrow card, the
+"DDOBuilder" column drops, and the "change" column moves under the value.
+
+If the card turns out too cramped, the fallback is a collapsible
 **Character totals** strip at the top of the Build Goals tab (`#affixesPanel`),
-plus a "with character: N" line under each matching row in the effects table.
-The Non-gear card's **Totals ▸** jumps to it.
+with **Totals ▸** jumping to it.
+
+At card width:
+
+```
+┌ ✦ Non-gear  👁                           [📋] [+] ┐
+│ ✕ DDOBuilder character · Lvl 34      [Totals ▾]   │
+│   Fire Spell Power            1,214   +66         │
+│   Fire Crit Chance              44%    +3         │
+│   PRR                           131   +19         │
+│   MRR                       100/100    +6 capped  │
+│   Dodge                     19%/25%    +2         │
+│   Hit Points                ~1,955   ~+49  ⓘ      │
+│                         [Show all] [vs DDOBuilder]│
+│ ✕ Competence Deadly (Trance)              +10     │
+└───────────────────────────────────────────────────┘
+```
+
+With room for all columns (a wide card, or the fallback strip):
 
 ```
 ┌ Character totals · Level 34 · from DDOBuilder, Dec 19 ─────────────────┐
@@ -266,7 +295,6 @@ Every section except the header is optional, and the player can reorder them
 | Spell Powers | a row of `Spell Power`, `Base`, `Critical Chance`, `Critical Multiplier` | per element |
 | Feats (any of the feat sections) | `Class and Feat Selection`, `Granted Feats`, … | feat names, for save-ability swaps (§5) |
 | Enhancements / Destinies | the tree tables | names, for HP% and AC% (§5, v2) |
-| Self and Party Buffs | `Self and Party Buffs` | buff names, used only to warn (§4) |
 | Gear | `Equipped Gear Set:` | slot, item, augments, filigree (§4) |
 
 Header lines carry two or three stats each (`Str: 18 2 52 HP: 1906
@@ -306,36 +334,42 @@ commit the exports.
 
 ### The arithmetic
 
-For each stat, DDOBuilder's total is
+DDOBuilder adds up a breakdown (`BreakdownItem::Total`) in two parts:
+
+- **Item effects**, where only the best of each bonus type counts.
+- **Everything else, simply added**: base, feats, enhancements, destinies, past
+  lives, and the self and party buffs.
+
+Only 5 of the 138 buffs in `SelfAndPartyBuffs.xml` are flagged to stack like gear
+(`ApplyAsItemEffect`): Nightshield, Rage, Recitation, Shield and Holy Sword. Every
+other buff DDOBuilder counted is already inside its totals, added on top of the gear.
+
+So the baseline is simply DDOBuilder's total minus its gear. With `G(gear)` as the
+planner's **gear-only** total for a row's affixes (`affixTotal` over a `BuildView`
+with no Non-gear entries):
 
 ```
-T = N + Σ over bonus types of max(gear_t, buff_t)   [+ percentage effects]
+baseline       N = T − G(DDOBuilder's gear)
+with this gear   = N + G(planner's gear)
 ```
 
-- `N` is everything that always stacks: base, feats, enhancements, destinies,
-  past lives. This is the baseline.
-- `buff_t` covers buffs that stack like gear, such as Greater Heroism's
-  Competence. They're DDOBuilder's `ApplyAsItemEffect` effects.
-
-The planner's Non-gear `value` entries are exactly those `buff_t`, and
-`affixTotal` over a `BuildView` already works out `Σ max(gear_t, nongear_t)`.
-So, with `P(gear, nongear)` as that total for a row's affixes:
-
-```
-baseline       N = T − P(DDOBuilder's gear, Non-gear entries)
-with this gear   = N + P(planner's gear,   Non-gear entries)
-```
-
-- **Both `P` terms run the same code.** The first runs over a `BuildView` of
+- **Both `G` terms run the same code.** The first runs over a `BuildView` of
   DDOBuilder's gear, built the way `planner/build-snapshot.ts` builds one for the
-  compare page. The second runs over the planner's live view.
-- **Buffs listed on the card cancel out.** Both terms use the same Non-gear
-  entries, so a buff on the card isn't counted twice.
+  compare page. The second runs over the planner's gear with its Non-gear entries
+  left out.
+- **The totals never read Non-gear entries.** A buff the player both enabled in
+  DDOBuilder and listed on the card is counted once, inside `N`. That's why the
+  import doesn't need to clear the card, and the card's entries keep working for
+  the suggestions.
 - **The baseline is stored, not worked out again.** It describes the character,
   so later game-data changes to DDOBuilder's items don't move it.
+- **These totals agree with DDOBuilder's own arithmetic.** That includes its one
+  known overcount: a buff and a gear bonus of the same type both count, apart from
+  the 5 flagged buffs. Matching DDOBuilder is the right target for v1, because
+  players will check the numbers against it.
 
-The Non-gear part that was subtracted is stored too. If the player edits Non-gear
-entries afterwards, `N` is adjusted by the difference, and no re-import is needed.
+A buff the player listed on the card but didn't enable in DDOBuilder isn't in the
+totals. The fix is to enable it in DDOBuilder and paste again.
 
 ### Reading DDOBuilder's gear
 
@@ -367,13 +401,71 @@ and a note: "Tick Gear in DDOBuilder's Forum Export to see totals with this gear
 It doesn't fall back to assuming the planner's gear is what DDOBuilder had. That
 would be wrong in a way that looks right.
 
-### Buffs DDOBuilder counted that aren't on the card
+---
 
-When the export's Self and Party Buffs section lists buffs, the dialog says:
-"DDOBuilder counted 4 buffs. If any share a bonus type with gear (Greater
-Heroism: Competence), add them to Non-gear and import again." Without that, a buff
-that won its bonus type over DDOBuilder's gear stays inside `N`. It's then counted
-again if the planner's gear fills the same type.
+## 4a. Option: equip DDOBuilder's gear too
+
+The matching above is needed for the subtraction anyway, so equipping the gear
+costs only the writing side. The open question is whether the matches are good
+enough to put into someone's build.
+
+### Match rates
+
+These were measured against DDOBuilder's `Output/DataFiles/Items` (8,899 items)
+and the planner's `data/items.json` (8,069):
+
+| Planner items | Exact name in DDOBuilder | After ignoring case and punctuation |
+|---|---|---|
+| ML 28+ (2,655) | 96% | 97% |
+| ML 20–27 (1,303) | 75% | 98% |
+| All | 89% | 98% |
+
+**Most ML 28+ misses are level variants**, named differently on each side
+("Spectral Great Axe (level 36)", "Legendary Duergarcraft Maul", "Robe of Shadow
+(level 32)"), and the newest items, which one side doesn't have yet. A small alias
+rule for the "(level N)" suffix would recover most of them.
+
+Two more limits:
+
+- **About 42% of crawled exports carry a gear list** (181 of ~430).
+- **Random-loot and Cannith-crafted items** have no planner counterpart, so they
+  never match.
+
+### Crafting
+
+Gear import depends on matching each crafting slot as well as the item, so the
+item match rates above aren't the whole story. By slot type:
+
+- **Coloured augment slots match reliably.** `ddobuilder-names.json` maps them
+  and was checked value by value when it was generated. DDOBuilder prints the
+  value too ("Sapphire of Dodge +12"), which picks the planner's option.
+- **Filigree matches reliably.** It has 445 mapped names, and the export prints the
+  Rare flag.
+- **Item-specific systems match less reliably**: Slaver's, Alchemical tiers, Lost
+  Purpose, "Nearly Complete", set-bonus slots. Copy for DDOBuilder sends these in
+  word form, not by name, so the reverse has to match DDOBuilder's printed option
+  against the item's own options by words and value. This is where unmatched
+  results will concentrate.
+- **Not in the export at all**: Mythic and Reaper boosts and curses, unless
+  DDOBuilder prints them as augment lines. That needs checking on samples.
+
+### What it would take
+
+The writing side would:
+
+- set the slots through `EquippedService`,
+- write crafting as `Craftable` selection strings (`"System: Option"`),
+- write filigree through `planner/filigree-params`,
+- all as one edit, under `holdingUrl()` in the wizard.
+
+The dialog lists every slot with its result: matched, matched without some
+crafting, or not found (the slot is left as it was). That's **about 3 days** on
+top of the totals, most of it the item-specific crafting matching and its specs.
+
+**Verdict: reliable for named endgame gear and coloured augments, patchy for
+crafted systems.** Offered as an opt-in checkbox with the per-slot list, it would
+rarely surprise anyone. It also turns the feature into a DDOBuilder→planner build
+loader, which could be the more popular half.
 
 ---
 
@@ -477,7 +569,7 @@ belongs to the build, travels with saves and shares, and Undo removes it.
   characters for a caster. Measure a rich build's blob before settling the
   encoding.
 - **What's stored, per parsed stat**: the baseline, DDOBuilder's total (for the
-  "DDOBuilder" column), its status, and the subtracted Non-gear part.
+  "DDOBuilder" column), and its status.
 - **What's stored once**: the level and the import date (the day only).
 - **Never stored**: the paste, the character name, item names. The names of
   unrecognized items go in localStorage keyed by build, so the totals view can
@@ -489,16 +581,18 @@ belongs to the build, travels with saves and shares, and Undo removes it.
 
 The import sets the planner's item level range in the same edit as the baseline:
 
-- **Level 30 and up**: the setup wizard's Endgame range, `[ENDGAME_MIN_LEVEL,
-  maxLevel]` (`levelRangeOf` in `start/new-build-plan.ts`). The top follows the
-  data's cap rather than 34, so it matches what Endgame means elsewhere.
-- **Below 30**: top = the character's level. Bottom = the current bottom if
-  that's still lower than the top, otherwise 1. A level-20 import on a 1–20 build
-  stays 1–20. On a 25–34 build it becomes 1–20.
+- **Top = the character's level.** The data has items up to ML 36 (248 at ML 35,
+  45 at ML 36), so a level-34 import hides those. That's intended: the character
+  can't wear them yet.
+- **Bottom stays where it is**, unless it's above the new top. Then it drops to 1,
+  or to `ENDGAME_MIN_LEVEL` (30) when the character is 30 or higher, which matches
+  the wizard's Endgame bottom.
+- **In the wizard**, the import picks Endgame for level 30 and up, with the top
+  narrowed to the character's level, and Leveling below that.
 - **Order.** The range is set after `GearDbService` exists (CLAUDE.md: setting it
   earlier silently doesn't apply). The dialog only opens inside the running
   planner or wizard, so this holds, but the spec should pin it.
-- **The dialog shows the new range** ("Sets the level range to 30–34") so the
+- **The dialog says what it will do** ("Sets the highest item level to 34"), so the
   change isn't a surprise.
 
 ---
@@ -513,8 +607,8 @@ The import sets the planner's item level range in the same edit as the baseline:
 - **The character name** is read only to be dropped.
 - **Analytics** gets one event per import: the sections found, recognized vs
   unrecognized gear counts, and unrecognized item, augment and filigree names
-  (game data). No stat numbers, no free text. Whether to send the names is
-  open question 3.
+  (game data). No stat numbers, no free text. Nothing else is built around the
+  names yet: they're there to read when deciding whether name aliases are worth adding.
 - **The "Report a problem" flow** never attaches the paste on its own. When
   parsing fails, the player can choose "Send this export with a report", which
   strips the character name first and is bounded by `maxReportBytes`.
@@ -558,7 +652,7 @@ would tell the two formats apart by looking at the first character.
 
 ---
 
-## 10. Effort (forum path, no gear import)
+## 10. Effort (forum path)
 
 | Piece | Effort |
 |---|---|
@@ -568,31 +662,23 @@ would tell the two formats apart by looking at the first character.
 | Import dialog (lazy-loaded) | 1½ days |
 | Non-gear card row and button; replace semantics | 1 day |
 | Setup wizard step, including Change setup | 1½ days |
-| Totals view (strip + effects-table line) | 2 days |
+| Totals view in the Non-gear card (prototype behind a flag; fallback strip) | 2 days |
 | `chartotals` param, codec case, property spec, blob-size check; level range | 1½ days |
 | What's New and `about.html` entries; demo links (a `?b=` that already carries a baseline) | ½ day |
 | **Total** | **~15 days** |
+| Option: equip DDOBuilder's gear (§4a) | 3 days |
 | Later: HP% table generated from DDOBuilder data | 2 days |
 | Later: structured export (§9) | 4–5 days |
 
 **A first cut to try out is about 8 days**: parser, subtraction, dialog,
-Non-gear card, strip, and param. It leaves out the wizard step, the effects-table
-line, and the save-swap and AC refinements.
+Non-gear card with its totals prototype, and param. It leaves out the wizard
+step and the save-swap and AC refinements.
 
 ---
 
 ## 11. Open questions
 
-1. **"Replace anything that might be there already."** Does an import replace only
-   the previous import (as written above), or does it also clear the manual
-   Non-gear entries? Clearing them would remove any Greater Heroism-style buffs the
-   player listed. That's the thing that keeps the subtraction from counting them
-   twice. The planner's suggestions would also stop treating those bonus types as covered.
-2. **Where do the totals show?** The proposal is the strip on Build Goals, with
-   **Totals ▸** on the Non-gear card jumping to it. The alternative is inside the
-   Non-gear card itself, expanded from the baseline row.
-3. **Analytics**: send unrecognized item and augment names (game data), or counts
-   only?
-4. **Level range below 30**: is "top = the character's level, keep the bottom if it
-   still fits" right? Or should an import always reset the range to the wizard's
-   Leveling default (1 to the character's level)?
+1. **Gear import (§4a)**: add the opt-in "Also equip this gear" to the first cut, or
+   wait until the totals prove useful?
+2. **Totals in the Non-gear card**: decide after seeing the prototype on a phone and
+   on a wide screen.

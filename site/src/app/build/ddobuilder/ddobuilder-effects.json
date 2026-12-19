@@ -1,0 +1,169 @@
+{
+ "sources": [
+  {
+   "name": "Nightshield",
+   "kind": "buff",
+   "effects": [
+    {
+     "affix": "Resistance",
+     "type": "Resistance",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "name": "Shield",
+   "kind": "buff",
+   "effects": [
+    {
+     "affix": "Armor Class",
+     "type": "Shield",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Titan's Blood",
+   "kind": "feat",
+   "effects": [
+    {
+     "affix": "False Life (%)",
+     "type": "Legendary",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "name": "Bear's Endurance",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Constitution",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Bear's Endurance, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Constitution",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Bull's Strength",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Strength",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Bull's Strength, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Strength",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Cat's Grace",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Dexterity",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Cat's Grace, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Dexterity",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Eagle's Splendor",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Charisma",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Eagle's Splendor, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Charisma",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Fox's Cunning",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Intelligence",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Fox's Cunning, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Intelligence",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Owl's Wisdom",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Wisdom",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Owl's Wisdom, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Wisdom",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  }
+ ]
+}

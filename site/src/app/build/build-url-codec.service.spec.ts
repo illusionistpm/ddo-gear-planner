@@ -204,7 +204,8 @@ describe('BuildUrlCodecService', () => {
       nongear: JSON.stringify([
         { id: '1', affixName: 'Deadly', bonusType: 'Insightful', kind: 'value', value: 6, label: 'Trance' }
       ]),
-      filigree: JSON.stringify({ w: [['Celerity: Dexterity']] })
+      filigree: JSON.stringify({ w: [['Celerity: Dexterity']] }),
+      chartotals: '1~l34~d2026-12-19~s1~Str:10:24'
     };
 
     for (const key of FIXED_BUILD_PARAM_KEYS) {

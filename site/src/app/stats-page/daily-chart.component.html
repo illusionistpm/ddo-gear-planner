@@ -35,13 +35,23 @@
           <circle class="marker" [attr.cx]="activeX" [attr.cy]="activeY" r="4" />
         }
       }
+      @if (showTrend) {
+        <path class="trend-halo" [attr.d]="trendPath" />
+        <path class="trend" [attr.d]="trendPath" />
+      }
     </svg>
 
     @if (activePoint; as point) {
       <div class="chart-tooltip" [class.on-left]="tooltipOnLeft" [style.left.px]="activeX" [style.top.px]="margin.top">
         <div class="tooltip-day">{{ tooltipDay(point) }}</div>
         <div class="tooltip-value"><strong>{{ format(point.value) }}</strong> {{ unit }}</div>
+        @if (activeTrend !== null) {
+          <div class="tooltip-trend">{{ formatTrend(activeTrend) }} {{ trendWindow }}-day average</div>
+        }
       </div>
     }
   }
 </div>
+@if (showTrend) {
+  <div class="chart-key" aria-hidden="true"><span class="chart-key-swatch"></span>{{ trendWindow }}-day average</div>
+}

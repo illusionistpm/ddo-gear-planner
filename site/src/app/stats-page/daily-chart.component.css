@@ -60,6 +60,46 @@ svg {
   stroke-width: 2;
 }
 
+.trend,
+.trend-halo {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.trend {
+  stroke: var(--chart-trend-color);
+  stroke-width: 2;
+}
+
+/* A surface ring, so the line reads where it crosses the bars. */
+.trend-halo {
+  stroke: var(--surface-color);
+  stroke-width: 5;
+}
+
+.chart-key {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.chart-key-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--chart-trend-color);
+}
+
+.tooltip-trend {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .chart-empty {
   margin: 0;
   padding: 3rem 0;

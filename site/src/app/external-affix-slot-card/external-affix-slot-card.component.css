@@ -100,3 +100,32 @@
 .show-on-hover {
     visibility: visible;
 }
+
+.external-import-button {
+    margin-left: auto;
+}
+
+.external-import-button + .external-add-button {
+    margin-left: 0;
+}
+
+.external-baseline-row {
+    align-items: center;
+    margin-top: var(--space-4);
+}
+
+.external-baseline-label {
+    font-weight: 600;
+}
+
+.external-baseline-totals {
+    background: transparent;
+    border: 0;
+    color: var(--primary-color);
+    padding: 0 var(--space-4);
+}
+
+.external-baseline-totals:hover,
+.external-baseline-totals:focus-visible {
+    text-decoration: underline;
+}

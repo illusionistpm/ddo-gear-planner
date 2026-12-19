@@ -1,3 +1,4 @@
+import { DdoBuilderImportDialogService } from '../build/ddobuilder/ddobuilder-import-dialog.service';
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -80,6 +81,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   readonly bonusSystems = ITEM_BONUS_KINDS.map(kind => ({ kind, name: ITEM_BONUS_SYSTEM_NAMES[kind] }));
   private readonly itemBonusSettings = inject(ItemBonusSettingsService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly ddobImport = inject(DdoBuilderImportDialogService);
   readonly attributes = ATTRIBUTES;
   readonly schools = SPELL_SCHOOLS;
   readonly tactics = TACTICS;
@@ -219,6 +221,12 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   openBlankBuild(): void {
     this.newBuild.clearAnswers();
     void this.router.navigateByUrl('/');
+  }
+
+  /** A blank build in the planner, with Import from DDOBuilder open over it: the import is a planner edit like any other. */
+  importFromDdoBuilder(): void {
+    this.newBuild.clearAnswers();
+    void this.router.navigateByUrl('/').then(() => this.ddobImport.open('start'));
   }
 
   // Moving between steps

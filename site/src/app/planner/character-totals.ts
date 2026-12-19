@@ -213,6 +213,33 @@ export function characterTotalsOf(baseline: CharacterBaseline, gearTotal: (affix
   return totals;
 }
 
+// --- Display ---------------------------------------------------------------------------------
+
+/** "1,214", "44%", "~1,955", "100/100": the total with the planner's gear, or DDOBuilder's without one. */
+export function formatCharacterValue(total: CharacterTotal): string {
+  const value = total.total ?? total.reported;
+  const text = value.toLocaleString('en-US') + (total.def.percent ? '%' : '');
+  const capped = total.cap !== undefined ? `${text}/${total.cap}${total.def.percent ? '%' : ''}` : text;
+  return total.total !== null && total.def.approx ? `~${capped}` : capped;
+}
+
+/** "+66", "−7": the change from DDOBuilder's total; null when there's no change, or no total with the planner's gear. */
+export function formatCharacterChange(total: CharacterTotal): string | null {
+  if (total.change === null || total.change === 0) {
+    return null;
+  }
+  return (total.change > 0 ? '+' : '\u2212') + Math.abs(total.change).toLocaleString('en-US');
+}
+
+/** What a total is, for its tooltip. */
+export function describeCharacterTotal(total: CharacterTotal): string {
+  const reported = `DDOBuilder: ${total.reported.toLocaleString('en-US')}${total.def.percent ? '%' : ''}, with its gear.`;
+  if (total.total === null) {
+    return `${reported} Tick Gear in DDOBuilder's Forum Export and import again to see it with the planner's gear.`;
+  }
+  return `${reported} With the planner's gear: ${formatCharacterValue(total)}.${total.def.approx ? ' ' + total.def.approx : ''}`;
+}
+
 // --- The `chartotals` param ------------------------------------------------------------------
 
 /**

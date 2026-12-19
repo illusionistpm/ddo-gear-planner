@@ -6,7 +6,7 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../shared/auth.service';
 import { DailyChartComponent, shortDay } from './daily-chart.component';
-import { DailyPoint, GaCount, GaReport, GscReport, SearchMetrics, SiteDailyRow, SourceResult, StatsResponse } from './stats.model';
+import { DailyPoint, SiteDailyRow, StatsResponse } from './stats.model';
 
 export const RANGE_OPTIONS = [30, 90, 180, 365] as const;
 const DEFAULT_RANGE = 90;
@@ -15,7 +15,7 @@ type PageState = 'loading' | 'signed-out' | 'denied' | 'error' | 'ready';
 
 export interface ChartCard {
   title: string;
-  /** The figure under the title: the range's total, or its overall rate. */
+  /** The figure under the title: the range's total, or its busiest day. */
   summary: string;
   unit: string;
   points: DailyPoint[];
@@ -31,63 +31,31 @@ export interface Kpi {
   detail: string;
 }
 
-export interface CountRow {
-  name: string;
-  current: string;
-  previous: string;
-  change: string;
-}
-
 export const formatCount = (value: number): string => Math.round(value).toLocaleString('en-US');
-export const formatPercent = (value: number): string => `${(value * 100).toFixed(1)}%`;
-export const formatDecimal = (value: number): string => value.toFixed(1);
-
-/** "+12%", "−40%", "new" when there was nothing before. */
-export function formatChange(current: number, previous: number): string {
-  if (previous === 0) {
-    return current === 0 ? '–' : 'new';
-  }
-  const change = Math.round(((current - previous) / previous) * 100);
-  return change === 0 ? '0%' : `${change > 0 ? '+' : '−'}${Math.abs(change)}%`;
-}
 
 function sum(points: DailyPoint[]): number {
   return points.reduce((total, point) => total + point.value, 0);
+}
+
+function busiest(points: DailyPoint[]): number {
+  return Math.max(0, ...points.map(point => point.value));
 }
 
 function series<T extends { day: string }>(rows: T[], value: (row: T) => number): DailyPoint[] {
   return rows.map(row => ({ day: row.day, value: value(row) }));
 }
 
-/** CTR over a range is total clicks over total impressions, not the mean of each day's. */
-export function overallSearchMetrics(rows: SearchMetrics[]): SearchMetrics {
-  const clicks = rows.reduce((total, row) => total + row.clicks, 0);
-  const impressions = rows.reduce((total, row) => total + row.impressions, 0);
-  const weightedPosition = rows.reduce((total, row) => total + row.position * row.impressions, 0);
-  return {
-    clicks,
-    impressions,
-    ctr: impressions > 0 ? clicks / impressions : 0,
-    position: impressions > 0 ? weightedPosition / impressions : 0
-  };
-}
-
-function countRows(counts: GaCount[]): CountRow[] {
-  return counts.map(count => ({
-    name: count.name || '(not set)',
-    current: formatCount(count.current),
-    previous: formatCount(count.previous),
-    change: formatChange(count.current, count.previous)
-  }));
+/** A series counted only from the day its log starts: none of it before, when that day is null. */
+function since(points: DailyPoint[], first: string | null): DailyPoint[] {
+  return first === null ? [] : points.filter(point => point.day >= first);
 }
 
 /**
- * The site owner's usage dashboard, at /stats: sign-ups, sign-ins and what
- * players make, from the Worker's own database, and Google Analytics' and
- * Search Console's numbers, which the Worker fetches with a service account.
- * GET /api/admin/stats answers only the accounts listed in the Worker's
- * ADMIN_SUBS; everyone else sees a page that says so. Loaded on first visit
- * (StatsPageComponent), so it costs other pages nothing.
+ * The site owner's usage dashboard, at /stats: sign-ups, sign-ins, what
+ * players make and how much the shopping list is used, all from the Worker's
+ * own database. GET /api/admin/stats answers only the accounts listed in the
+ * Worker's ADMIN_SUBS; everyone else sees a page that says so. Loaded on
+ * first visit (StatsPageComponent), so it costs other pages nothing.
  */
 @Component({
   selector: 'app-stats-dashboard',
@@ -99,9 +67,6 @@ function countRows(counts: GaCount[]): CountRow[] {
 })
 export class StatsDashboardComponent implements OnInit, OnDestroy {
   readonly rangeOptions = RANGE_OPTIONS;
-  readonly formatCount = formatCount;
-  readonly formatPercent = formatPercent;
-  readonly formatDecimal = formatDecimal;
 
   state: PageState = 'loading';
   days = DEFAULT_RANGE;
@@ -113,13 +78,8 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
   response: StatsResponse | null = null;
   kpis: Kpi[] = [];
   siteCharts: ChartCard[] = [];
+  shoppingCharts: ChartCard[] = [];
   siteDaily: SiteDailyRow[] = [];
-  ga: SourceResult<GaReport> | null = null;
-  gaCharts: ChartCard[] = [];
-  gaEvents: CountRow[] = [];
-  gaChannels: CountRow[] = [];
-  gsc: SourceResult<GscReport> | null = null;
-  gscCharts: ChartCard[] = [];
 
   private readonly subscriptions = new Subscription();
   private request?: Subscription;
@@ -137,7 +97,7 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
     }));
     this.subscriptions.add(this.auth.isAuthenticated$.subscribe(isAuthenticated => {
       if (isAuthenticated) {
-        this.load(false);
+        this.load();
       } else {
         this.request?.unsubscribe();
         this.state = 'signed-out';
@@ -158,15 +118,11 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
   setRange(days: number): void {
     if (days !== this.days) {
       this.days = days;
-      this.load(false);
+      this.load();
     }
   }
 
-  refresh(): void {
-    this.load(true);
-  }
-
-  load(refresh: boolean): void {
+  load(): void {
     this.request?.unsubscribe();
     if (this.state === 'ready') {
       this.refreshing = true;
@@ -174,8 +130,7 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
       this.state = 'loading';
     }
     this.cdr.markForCheck();
-    const query = `days=${this.days}${refresh ? '&refresh=1' : ''}`;
-    this.request = this.http.get<StatsResponse>(`${environment.apiBaseUrl}/api/admin/stats?${query}`).subscribe({
+    this.request = this.http.get<StatsResponse>(`${environment.apiBaseUrl}/api/admin/stats?days=${this.days}`).subscribe({
       next: response => {
         this.show(response);
         this.state = 'ready';
@@ -197,41 +152,10 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  fetchedAt(source: SourceResult<unknown> | null): string {
-    return source?.status === 'ok' ? StatsDashboardComponent.time(source.fetchedAt) : '';
-  }
-
   get updatedAt(): string {
-    return this.response ? StatsDashboardComponent.time(this.response.generatedAt) : '';
-  }
-
-  private static time(iso: string): string {
-    return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  }
-
-  missing(source: SourceResult<unknown> | null): string {
-    return source?.status === 'not-configured' ? source.missing.join(', ') : '';
-  }
-
-  errorOf(source: SourceResult<unknown> | null): string {
-    return source?.status === 'error' ? source.message : '';
-  }
-
-  gscQueries(): GscReport['topQueries'] {
-    return this.gsc?.status === 'ok' ? this.gsc.data.topQueries : [];
-  }
-
-  gscPages(): GscReport['topPages'] {
-    return this.gsc?.status === 'ok' ? this.gsc.data.topPages : [];
-  }
-
-  pagePath(page: string): string {
-    try {
-      const url = new URL(page);
-      return url.pathname + url.search || '/';
-    } catch {
-      return page;
-    }
+    return this.response
+      ? new Date(this.response.generatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+      : '';
   }
 
   private show(response: StatsResponse): void {
@@ -250,62 +174,33 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
 
     const countCard = (title: string, unit: string, points: DailyPoint[], note?: string): ChartCard =>
       ({ title, unit, points, kind: 'bar', format: formatCount, summary: `${formatCount(sum(points))} ${inRange}`, note });
+    // For a count of who, which doesn't add up across days: the same player shops on many.
+    const peopleCard = (title: string, unit: string, points: DailyPoint[], note: string, notYet: string): ChartCard =>
+      ({ ...countCard(title, unit, points, note), summary: points.length > 0 ? `${formatCount(busiest(points))} on the busiest day` : notYet });
 
-    const loginsSince = site.loginsTrackedSince;
-    const signedInPoints = series(site.daily, row => row.signedIn).filter(point => loginsSince !== null && point.day >= loginsSince);
     this.siteDaily = site.daily;
+    const loginsSince = site.loginsTrackedSince;
     this.siteCharts = [
       countCard('New sign-ups', 'sign-ups', series(site.daily, row => row.signups)),
       {
-        ...countCard('Signed-in players', 'signed in', signedInPoints,
+        ...countCard('Signed-in players', 'signed in', since(series(site.daily, row => row.signedIn), loginsSince),
           loginsSince ? `Counted since ${shortDay(loginsSince)}. Each player once a day.` : 'Counted from the first sign-in after this deploy.'),
         summary: loginsSince ? `${formatCount(site.recent.signedIn30d)} in the last 30 days` : 'Not counted yet'
       },
       countCard('Builds saved', 'new builds', series(site.daily, row => row.buildsCreated), 'New saves only; a deleted build drops out.'),
       countCard('Share links made', 'links', series(site.daily, row => row.shortLinks)),
-      countCard('Group lists started', 'lists', series(site.daily, row => row.groupsCreated)),
-      countCard('Builds added to group lists', 'builds', series(site.daily, row => row.groupBuildsAdded)),
       countCard('Data reports', 'reports', series(site.daily, row => row.reports))
     ];
 
-    this.ga = response.googleAnalytics;
-    if (this.ga.status === 'ok') {
-      const daily = this.ga.data.daily;
-      this.gaCharts = [
-        countCard('Active users', 'active users', series(daily, row => row.activeUsers)),
-        countCard('New users', 'new users', series(daily, row => row.newUsers)),
-        countCard('Sessions', 'sessions', series(daily, row => row.sessions)),
-        countCard('Page views', 'page views', series(daily, row => row.pageViews))
-      ];
-      // A day's active users don't add up across days; say so rather than print a misleading total.
-      this.gaCharts[0].summary = `${formatCount(Math.max(0, ...daily.map(row => row.activeUsers)))} on the busiest day`;
-      this.gaEvents = countRows(this.ga.data.events);
-      this.gaChannels = countRows(this.ga.data.channels);
-    } else {
-      this.gaCharts = [];
-      this.gaEvents = [];
-      this.gaChannels = [];
-    }
-
-    this.gsc = response.searchConsole;
-    if (this.gsc.status === 'ok') {
-      const daily = this.gsc.data.daily;
-      const overall = overallSearchMetrics(daily);
-      this.gscCharts = [
-        countCard('Search clicks', 'clicks', series(daily, row => row.clicks)),
-        countCard('Search impressions', 'impressions', series(daily, row => row.impressions)),
-        {
-          title: 'Click-through rate', unit: 'CTR', kind: 'line', format: formatPercent,
-          points: series(daily, row => row.ctr), summary: `${formatPercent(overall.ctr)} overall`
-        },
-        {
-          title: 'Average position', unit: 'average position', kind: 'line', format: formatDecimal,
-          points: series(daily, row => row.position), summary: `${formatDecimal(overall.position)} overall`,
-          note: 'Lower is better: 1 is the top result.'
-        }
-      ];
-    } else {
-      this.gscCharts = [];
-    }
+    const shoppingSince = site.shoppingTrackedSince;
+    const counted = shoppingSince ? `Counted since ${shortDay(shoppingSince)}.` : 'Counted from the first list saved after this deploy.';
+    this.shoppingCharts = [
+      peopleCard('Players shopping', 'players', since(series(site.daily, row => row.shoppingPlayers), shoppingSince),
+        `${counted} Players who saved progress on a list that day.`, 'Not counted yet'),
+      peopleCard('Lists in use', 'lists', since(series(site.daily, row => row.shoppingBuilds), shoppingSince),
+        `${counted} Saved builds whose list had progress saved that day.`, 'Not counted yet'),
+      countCard('Group lists started', 'lists', series(site.daily, row => row.groupsCreated)),
+      countCard('Builds added to group lists', 'builds', series(site.daily, row => row.groupBuildsAdded))
+    ];
   }
 }

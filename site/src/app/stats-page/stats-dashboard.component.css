@@ -24,7 +24,7 @@
 }
 
 .stats-subtitle,
-.source-note,
+.section-note,
 .chart-card-note,
 .kpi-detail {
   color: var(--text-secondary);
@@ -76,8 +76,7 @@ h3 {
 }
 
 .kpi,
-.chart-card,
-.table-card {
+.chart-card {
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -130,28 +129,8 @@ h3 {
   margin: 0.25rem 0 0;
 }
 
-.source-note {
+.section-note {
   margin: 0 0 0.75rem;
-}
-
-.source-error {
-  color: var(--danger-color);
-}
-
-.table-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
-  gap: var(--space-12);
-  margin-top: var(--space-12);
-}
-
-.table-card {
-  padding: var(--space-12) var(--space-16);
-  min-width: 0;
-}
-
-.table-card h3 {
-  margin-bottom: var(--space-8);
 }
 
 .table-scroll {
@@ -187,15 +166,6 @@ h3 {
 
 .stats-table tbody th {
   font-weight: normal;
-}
-
-.stats-path {
-  word-break: break-all;
-}
-
-.stats-empty {
-  color: var(--text-secondary);
-  text-align: center !important;
 }
 
 .stats-table-toggle {

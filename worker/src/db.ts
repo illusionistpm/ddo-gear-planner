@@ -168,6 +168,19 @@ export async function recordLoginDay(db: D1Database, userId: string, day: string
 }
 
 /**
+ * Notes that this build's shopping list was used on this UTC day, for the
+ * owner's stats page. Best effort, like recordLoginDay: a Worker deployed
+ * before migrations/0012_shopping_days.sql was applied mustn't fail the write.
+ */
+export async function recordShoppingDay(db: D1Database, buildId: string, userId: string, day: string): Promise<void> {
+  try {
+    await db.prepare('INSERT OR IGNORE INTO shopping_days (day, build_id, user_id) VALUES (?, ?, ?)').bind(day, buildId, userId).run();
+  } catch (err) {
+    console.warn('recording the shopping day failed', err);
+  }
+}
+
+/**
  * Insert-if-missing, with no write at all (not even to last_login_at) when
  * the row already exists - unlike upsertUser, this never means "a login
  * just happened," so it shouldn't touch that field. Reserved for

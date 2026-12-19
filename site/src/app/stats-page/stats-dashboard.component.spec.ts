@@ -5,13 +5,14 @@ import { BehaviorSubject } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../shared/auth.service';
-import { formatChange, overallSearchMetrics, StatsDashboardComponent } from './stats-dashboard.component';
+import { StatsDashboardComponent } from './stats-dashboard.component';
 import { SiteDailyRow, StatsResponse } from './stats.model';
 
 const STATS_URL = `${environment.apiBaseUrl}/api/admin/stats`;
 
 function day(dayString: string, overrides: Partial<SiteDailyRow> = {}): SiteDailyRow {
-  return { day: dayString, signups: 0, signedIn: 0, buildsCreated: 0, shortLinks: 0, groupsCreated: 0, groupBuildsAdded: 0, reports: 0, ...overrides };
+  return { day: dayString, signups: 0, signedIn: 0, buildsCreated: 0, shortLinks: 0, groupsCreated: 0, groupBuildsAdded: 0, reports: 0,
+    shoppingBuilds: 0, shoppingPlayers: 0, ...overrides };
 }
 
 function response(overrides: Partial<StatsResponse> = {}): StatsResponse {
@@ -22,20 +23,12 @@ function response(overrides: Partial<StatsResponse> = {}): StatsResponse {
       totals: { users: 1234, usersWithBuilds: 400, builds: 900, shortLinks: 300, groups: 12, buildsWithProgress: 50, reports: 7 },
       recent: { signedIn7d: 80, signedIn30d: 210, buildsUpdated7d: 33, shoppingListsTicked7d: 9 },
       loginsTrackedSince: '2026-12-12',
-      daily: [day('2026-12-11', { signups: 2 }), day('2026-12-12', { signups: 3, signedIn: 5 }), day('2026-12-13', { signups: 1, signedIn: 6 })]
-    },
-    googleAnalytics: { status: 'not-configured', missing: ['google-service-account-key (secret)', 'GA4_PROPERTY_ID'] },
-    searchConsole: {
-      status: 'ok',
-      fetchedAt: '2026-12-13T14:30:00.000Z',
-      data: {
-        daily: [
-          { day: '2026-12-10', clicks: 10, impressions: 100, ctr: 0.1, position: 5 },
-          { day: '2026-12-11', clicks: 0, impressions: 300, ctr: 0, position: 9 }
-        ],
-        topQueries: [{ query: 'ddo gear planner', clicks: 8, impressions: 40, ctr: 0.2, position: 1.1 }],
-        topPages: [{ page: 'https://ddo-gear-planner.com/about.html', clicks: 2, impressions: 30, ctr: 0.0667, position: 7 }]
-      }
+      shoppingTrackedSince: '2026-12-12',
+      daily: [
+        day('2026-12-11', { signups: 2, groupsCreated: 1 }),
+        day('2026-12-12', { signups: 3, signedIn: 5, shoppingBuilds: 4, shoppingPlayers: 3 }),
+        day('2026-12-13', { signups: 1, signedIn: 6, shoppingBuilds: 2, shoppingPlayers: 2, groupBuildsAdded: 3 })
+      ]
     },
     ...overrides
   };
@@ -93,7 +86,7 @@ describe('StatsDashboardComponent', () => {
     expect(fixture.nativeElement.querySelector('.stats-account-id').textContent).toBe('google-oauth2|42');
   });
 
-  it('shows the headline numbers, a chart per series, and what Google still needs set up', () => {
+  it('shows the headline numbers and a chart per series', () => {
     const fixture = render();
 
     http.expectOne(`${STATS_URL}?days=90`).flush(response());
@@ -112,15 +105,39 @@ describe('StatsDashboardComponent', () => {
     const signedInCard = cards.find(card => card.querySelector('h3')?.textContent === 'Signed-in players')!;
     expect(signedInCard.querySelectorAll('path.bar')).toHaveLength(2);
     expect(signedInCard.textContent).toContain('Counted since Dec 12');
-
-    expect(text(fixture)).toContain('the Worker is missing google-service-account-key (secret), GA4_PROPERTY_ID');
-    const ctr = cards.find(card => card.querySelector('h3')?.textContent === 'Click-through rate')!;
-    expect(ctr.querySelector('.chart-card-summary')?.textContent).toBe('2.5% overall');
-    expect(text(fixture)).toContain('ddo gear planner');
-    expect(text(fixture)).toContain('/about.html');
   });
 
-  it('refetches for the range picked, and bypasses the cache on Refresh', () => {
+  it('charts the shopping list from the day its log starts, with group lists alongside', () => {
+    const fixture = render();
+    http.expectOne(`${STATS_URL}?days=90`).flush(response());
+    fixture.detectChanges();
+
+    const section = fixture.nativeElement.querySelector('section[aria-labelledby="stats-shopping"]') as HTMLElement;
+    const cards = [...section.querySelectorAll('.chart-card')] as HTMLElement[];
+    expect(Object.fromEntries(cards.map(card => [card.querySelector('h3')?.textContent, card.querySelector('.chart-card-summary')?.textContent])))
+      .toEqual({
+        'Players shopping': '3 on the busiest day',
+        'Lists in use': '4 on the busiest day',
+        'Group lists started': '1 in 90 days',
+        'Builds added to group lists': '3 in 90 days'
+      });
+    expect(cards[0].querySelectorAll('path.bar')).toHaveLength(2);
+    expect(cards[0].textContent).toContain('Counted since Dec 12');
+  });
+
+  it('says the shopping list isn\'t counted yet before its log has a day', () => {
+    const fixture = render();
+    const base = response();
+    http.expectOne(`${STATS_URL}?days=90`).flush(response({ site: { ...base.site, shoppingTrackedSince: null } }));
+    fixture.detectChanges();
+
+    const section = fixture.nativeElement.querySelector('section[aria-labelledby="stats-shopping"]') as HTMLElement;
+    const players = section.querySelector('.chart-card') as HTMLElement;
+    expect(players.querySelector('.chart-card-summary')?.textContent).toBe('Not counted yet');
+    expect(players.textContent).toContain('No data for this range yet.');
+  });
+
+  it('refetches for the range picked, and again on Refresh', () => {
     const fixture = render();
     http.expectOne(`${STATS_URL}?days=90`).flush(response());
     fixture.detectChanges();
@@ -131,7 +148,7 @@ describe('StatsDashboardComponent', () => {
     fixture.detectChanges();
 
     buttons.find(button => button.textContent?.trim() === 'Refresh')!.click();
-    http.expectOne(`${STATS_URL}?days=30&refresh=1`).flush(response({ days: 30 }));
+    http.expectOne(`${STATS_URL}?days=30`).flush(response({ days: 30 }));
     fixture.detectChanges();
     expect(text(fixture)).toContain('in 30 days');
   });
@@ -144,21 +161,5 @@ describe('StatsDashboardComponent', () => {
     expect(text(fixture)).toContain('The API answered 500.');
     (fixture.nativeElement.querySelector('.stats-message button') as HTMLButtonElement).click();
     http.expectOne(`${STATS_URL}?days=90`).flush(response());
-  });
-});
-
-describe('stats formatting', () => {
-  it('describes a change from the 30 days before', () => {
-    expect(formatChange(12, 8)).toBe('+50%');
-    expect(formatChange(6, 8)).toBe('−25%');
-    expect(formatChange(5, 0)).toBe('new');
-    expect(formatChange(0, 0)).toBe('–');
-  });
-
-  it('takes a range\'s CTR from its totals and its position weighted by impressions', () => {
-    expect(overallSearchMetrics([
-      { clicks: 10, impressions: 100, ctr: 0.1, position: 5 },
-      { clicks: 0, impressions: 300, ctr: 0, position: 9 }
-    ])).toEqual({ clicks: 10, impressions: 400, ctr: 0.025, position: 8 });
   });
 });

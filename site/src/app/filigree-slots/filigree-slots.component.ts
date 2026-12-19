@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit, Type } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit, Type, inject } from '@angular/core';
 import { NgbDropdown } from '@ng-bootstrap/ng-bootstrap';
 import { Subscription, merge } from 'rxjs';
 
@@ -9,6 +9,7 @@ import { FiligreeDbService } from '../gear/filigree-db.service';
 import { CountedFiligree, FILIGREE_HOST_TEXT, FiligreeChoice, FiligreeHost } from '../gear/filigree';
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
+import { TapShieldRelease, TapShieldService } from '../shared/tap-shield.service';
 import { describeFiligreeAffixes } from '../gear/filigree-text';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 
@@ -71,6 +72,9 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
   pickerComponent: Type<unknown> | null = null;
 
   private openDropdown: NgbDropdown | null = null;
+  private readonly tapShield = inject(TapShieldService);
+  /** While a picker is open, a tap outside closes it without reaching the page under it. */
+  private releaseShield?: TapShieldRelease;
   private subscription?: Subscription;
   private cachedPickerInputs?: {
     host: FiligreeHost;
@@ -101,6 +105,7 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subscription?.unsubscribe();
+    this.releaseShield?.();
   }
 
   get visibleRows(): FiligreeSlotRow[] {
@@ -131,12 +136,16 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
       if (this.pickerIndex === index) {
         this.pickerIndex = null;
         this.openDropdown = null;
+        this.releaseShield?.();
+        this.releaseShield = undefined;
       }
       this.changeDetector.markForCheck();
       return;
     }
     this.pickerIndex = index;
     this.openDropdown = dropdown;
+    this.releaseShield?.();
+    this.releaseShield = this.tapShield.raise(() => dropdown.close(), { dimOnPhone: true });
     if (!this.pickerComponent) {
       // The picker's list and logic are only needed once a slot is opened.
       const { FiligreePickerComponent } = await import('../filigree-picker/filigree-picker.component');

@@ -86,6 +86,7 @@
       </nav>
 
       @if (setMenuOpen && activeSets.length) {
+        <app-menu-backdrop label="Close the sets menu" (dismiss)="closeSetMenu()"></app-menu-backdrop>
         <div class="slot-jump-set-menu" role="menu" aria-label="Jump to a set" [style.right.px]="setMenuRight">
           @for (setBonus of activeSets; track setTarget(setBonus)) {
             <button type="button" class="slot-jump-set-item" role="menuitem"

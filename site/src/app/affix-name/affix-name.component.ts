@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, TemplateRef, ViewChild, inject } from '@angular/core';
 import { NgbPopover } from '@ng-bootstrap/ng-bootstrap';
 import { AffixDetails } from '../affixes/affix-ui.service';
 import { AffixDetailsComponent } from '../affix-details/affix-details.component';
 import { canHover, HoverPopover } from '../affix-details/hover-popover';
+import { TapShieldRelease, TapShieldService } from '../shared/tap-shield.service';
 import { TapTooltipOwner, TapTooltipPanelComponent } from '../tap-tooltip/tap-tooltip.component';
 
 /** Template context for the details content: the popover shows the affix's name; the panel sits under its row. */
@@ -44,6 +45,9 @@ export class AffixNameComponent implements TapTooltipOwner, OnDestroy {
   private readonly hoverCapable = canHover();
   /** Opened by a click: stays open until another click, Escape or a click elsewhere. */
   private pinned = false;
+  private readonly tapShield = inject(TapShieldService);
+  /** While pinned, a click elsewhere closes the details and goes no further. */
+  private releaseShield?: TapShieldRelease;
 
   constructor(private elementRef: ElementRef<HTMLElement>, private cdr: ChangeDetectorRef) {
   }
@@ -74,6 +78,7 @@ export class AffixNameComponent implements TapTooltipOwner, OnDestroy {
       if (!this.popover?.isOpen()) {
         this.popover?.open({ heading: true } satisfies DetailsContext);
       }
+      this.releaseShield ??= this.tapShield.raise(() => this.popover?.close());
     }
   }
 
@@ -91,6 +96,8 @@ export class AffixNameComponent implements TapTooltipOwner, OnDestroy {
 
   onPopoverHidden() {
     this.pinned = false;
+    this.releaseShield?.();
+    this.releaseShield = undefined;
   }
 
   /** A click outside closes the panel: the panel listens for it while open. */
@@ -103,6 +110,7 @@ export class AffixNameComponent implements TapTooltipOwner, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.releaseShield?.();
     this.hover.destroy();
     this.panel?.close(this);
   }

@@ -33,6 +33,8 @@ import { confirmLeaveUnsavedChanges } from '../build/unsaved-changes.guard';
 import { startNewBuild } from '../start/start-new-build';
 import { PageChromeBack } from '../page-chrome/page-chrome.component';
 import { CloseRequestRelease, CloseRequestService } from '../shared/close-request.service';
+import { TapShieldRelease, TapShieldService } from '../shared/tap-shield.service';
+import { NgbDropdown } from '@ng-bootstrap/ng-bootstrap';
 import { FilterSheetService } from '../planner/filter-sheet.service';
 import { EditHistoryService } from '../build/edit-history.service';
 import { UndoService } from '../undo/undo.service';
@@ -69,6 +71,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly dataBuiltAt = formatBuiltAt(buildInfo.builtAt);
   private filterSheetSubscription?: Subscription;
   private releaseFilterCloseRequest?: CloseRequestRelease;
+  private readonly tapShield = inject(TapShieldService);
+  private releaseRankLegendShield?: TapShieldRelease;
   filterPeekSuppressed = false;
   /** The intro has just been finished: its closing "you're all set" message is up. */
   wrapUpShown = false;
@@ -359,6 +363,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.releaseRankLegendShield?.();
     // Nothing left to cover: apply any held filter changes now.
     this.releaseFilterCloseRequest?.();
     this.cancelFilterRelease();
@@ -710,6 +715,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
     }
     event.preventDefault();
+  }
+
+  /** While the colors key is open, a tap outside closes it without reaching the gear under it. */
+  onRankLegendOpenChange(open: boolean, dropdown: NgbDropdown) {
+    this.releaseRankLegendShield?.();
+    this.releaseRankLegendShield = open ? this.tapShield.raise(() => dropdown.close()) : undefined;
   }
 
   toggleFilters() {

@@ -1,6 +1,9 @@
 # Character totals from DDOBuilder: design
 
-Status: design, revised after the owner's review (Dec 19). Nothing built yet.
+Status: first cut built (Dec 19). What shipped differs from this design in a few places:
+the start page's "Import from DDOBuilder" opens a blank build in the planner with the dialog
+over it, rather than a wizard step; enhancement and destiny sources aren't detected yet; and
+the competing-effects table covers feats, spells and Self and Party Buffs (15 sources today).
 Written against master at 39437c9, and against DDOBuilder V2 as it is in the
 owner's fork (illusionistpm/DDOBuilderV2 at f550f29), including its data files.
 

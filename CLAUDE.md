@@ -145,7 +145,10 @@ diff the unnamed options' descriptions before and after.
 **Query-param keys belong to `build/build-param-keys.ts`.** It owns the fixed
 key names, the `ml_<slot>` / `craft_<n>_<field>` builders and parsers, and the
 list that decides whether a URL key is build data at all. A new param that
-skips it will be dropped by the codec or leak into view state.
+skips it will be dropped by the codec or leak into view state. A service that owns
+a new fixed key (registers with `QueryParamsService`) must be created before the
+first URL is applied - AppComponent injects them all for that - or it misses
+the initial params, and the key, owned but unproduced, is dropped on the next write.
 
 **View state rides in the URL fragment, never in query keys.** The shopping
 list's `#shopping-list` (`build/shopping-list-link.ts`) lives there because the

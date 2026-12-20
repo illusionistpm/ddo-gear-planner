@@ -12,6 +12,12 @@ From the repository root, once `npx wrangler login` has been done in `worker/`:
 node tools/build-stats/export-builds.mjs            # or --no-names to drop build names
 ```
 
+In a Claude Code cloud session, skip `wrangler login`: the proxy adds the
+API token and `CLOUDFLARE_ACCOUNT_ID` is already set, so run
+`CLOUDFLARE_API_TOKEN=dummy node tools/build-stats/export-builds.mjs`. That
+token can't list accounts, so `wrangler whoami` fails there even though the
+export works; don't take that failure to mean there's no access.
+
 That writes `tools/build-stats/builds.local.json` (gitignored): each saved
 build's blob, name and timestamps, plus share links whose gear no saved build
 has. Owners become `u1`, `u2`, ...; emails, display names and user ids are

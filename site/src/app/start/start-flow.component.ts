@@ -104,6 +104,8 @@ export class StartFlowComponent implements OnInit, OnDestroy {
 
   /** null on the landing; a step while setting up. */
   step: StartStep | null = null;
+  /** Whether the first screen shown has been counted: it may be the landing, which `step` starts as. */
+  private landingTracked = false;
   answers: NewBuildAnswers = emptyAnswers();
 
   authReady = false;
@@ -293,7 +295,13 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     } else if (step) {
       this.newBuild.apply(this.answers);
     }
+    const previousStep = this.step;
     this.step = step && this.steps.includes(step) ? step : step ? 'summary' : null;
+    if (this.step !== previousStep || !this.landingTracked) {
+      // One event per screen shown, so a GA funnel can say where setup is left.
+      this.landingTracked = true;
+      this.analytics.track('start_flow_step', { step: this.step ?? 'landing', editing: this.editing });
+    }
     if (this.step && !this.answers.visitedSteps.includes(this.step)) {
       this.update({ visitedSteps: [...this.answers.visitedSteps, this.step] });
     }

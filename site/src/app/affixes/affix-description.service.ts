@@ -1,5 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, Optional, signal } from '@angular/core';
 import { Affix } from './affix';
+import { AppUpdateService } from '../shared/app-update.service';
 
 /**
  * data/affix-descriptions.json's "texts": affix name to its wiki text, under "*" and under any type
@@ -37,9 +38,17 @@ export class AffixDescriptionService {
   private readonly descriptions = signal<AffixDescriptionFile | null>(null);
   private loadPromise?: Promise<void>;
 
+  // Optional only so specs can construct it bare, as many do.
+  constructor(@Optional() private readonly updates?: AppUpdateService) { }
+
   load(): Promise<void> {
-    this.loadPromise ??= import('@data/affix-descriptions.json')
+    const load = () => import('@data/affix-descriptions.json');
+    this.loadPromise ??= (this.updates ? this.updates.loadOnDemand('affix_descriptions', load) : load())
       .then(module => {
+        if (!module) {
+          this.loadPromise = undefined;  // a later ask tries again
+          return;
+        }
         const file = jsonModuleValue<AffixDescriptionFile>(module);
         this.use(file.texts, file.numbers);
       });

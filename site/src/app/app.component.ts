@@ -15,11 +15,14 @@ import {
 import { hasUnsavedWork } from './build/unsaved-changes.guard';
 import { PlannerOnboardingService } from './planner/planner-onboarding.service';
 import { perfAfterFrames, perfStart } from './shared/perf-trace';
+import { AppUpdateService } from './shared/app-update.service';
+import { PageViewTracker } from './shared/page-view-tracker';
 
 @Component({
     selector: 'app-root',
     template: `
     <router-outlet></router-outlet>
+    <app-update-banner></app-update-banner>
   `,
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
@@ -48,10 +51,13 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly currentBuild: CurrentBuildService,
     private readonly auth: AuthService,
     private readonly onboarding: PlannerOnboardingService,
-    private readonly titleService: Title
+    private readonly titleService: Title,
+    private readonly updates: AppUpdateService,
+    private readonly pageViews: PageViewTracker
   ) {}
 
   ngOnInit() {
+    this.pageViews.start();
     this.routerEventsSubscription = this.router.events.pipe(
       filter((event): event is NavigationStart | NavigationEnd => event instanceof NavigationStart || event instanceof NavigationEnd)
     ).subscribe(event => {
@@ -81,13 +87,15 @@ export class AppComponent implements OnInit, OnDestroy {
   // so the browser's generic warning there is a pure false alarm. Also off in
   // dev builds: ng serve's live reload triggers a full page reload on every
   // rebuild, and since the URL already carries the whole edit state nothing
-  // is lost across it - a pure false alarm there too. "Dirty" itself means
+  // is lost across it - a pure false alarm there too, as it is reloading for
+  // a new deploy (AppUpdateService). "Dirty" itself means
   // hasUnsavedWork: a build with no gear never prompts.
   warnOnUnload = environment.production;
 
   @HostListener('window:beforeunload', ['$event'])
   warnOnUnsavedChanges(event: BeforeUnloadEvent) {
-    if (this.warnOnUnload && hasUnsavedWork(this.currentBuild, this.equipped) && !this.auth.isRedirectingAwayForAuth) {
+    if (this.warnOnUnload && hasUnsavedWork(this.currentBuild, this.equipped) && !this.auth.isRedirectingAwayForAuth
+      && !this.updates.isReloadingForUpdate) {
       event.preventDefault();
       event.returnValue = true;
     }

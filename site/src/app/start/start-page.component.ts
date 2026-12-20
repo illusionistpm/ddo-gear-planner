@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, Type } from '@angular/core';
+import { AppUpdateService } from '../shared/app-update.service';
 
 /**
  * Where a visit to the bare site starts (/start): your builds, or a guided
@@ -16,7 +17,7 @@ export class StartPageComponent implements OnInit {
   body: Type<unknown> | null = null;
   loadFailed = false;
 
-  constructor(private readonly cdr: ChangeDetectorRef) { }
+  constructor(readonly updates: AppUpdateService, private readonly cdr: ChangeDetectorRef) { }
 
   ngOnInit(): void {
     this.loadBody();
@@ -24,11 +25,10 @@ export class StartPageComponent implements OnInit {
 
   async loadBody(): Promise<void> {
     this.loadFailed = false;
-    try {
-      const { StartFlowComponent } = await import('./start-flow.component');
-      this.body = StartFlowComponent;
-    } catch {
-      // A deploy since this page loaded can leave its chunk gone.
+    const loaded = await this.updates.loadOnDemand('start_page', () => import('./start-flow.component'));
+    if (loaded) {
+      this.body = loaded.StartFlowComponent;
+    } else {
       this.loadFailed = true;
     }
     this.cdr.markForCheck();

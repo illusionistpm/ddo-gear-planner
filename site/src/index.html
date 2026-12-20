@@ -173,7 +173,9 @@
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
 
-    gtag('config', 'G-ZE5J6NX22N');
+    // Page views are the app's own, one per route (PageViewTracker): GA's
+    // would count every edit, as each one is a history entry.
+    gtag('config', 'G-ZE5J6NX22N', { send_page_view: false });
   </script>
 
 </body>

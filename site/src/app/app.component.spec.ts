@@ -14,6 +14,8 @@ import { QueryParamsService } from './build/query-params.service';
 import { BuildUrlCodecService } from './build/build-url-codec.service';
 import { EquippedService } from './planner/equipped.service';
 import { PlannerOnboardingService } from './planner/planner-onboarding.service';
+import { UpdateBannerComponent } from './update-banner/update-banner.component';
+import { AppUpdateService } from './shared/app-update.service';
 
 @Component({ selector: 'app-stub', template: '', standalone: false })
 class StubComponent {
@@ -48,6 +50,7 @@ describe('AppComponent', () => {
         StubComponent
       ],
       imports: [
+        UpdateBannerComponent,
         RouterTestingModule.withRoutes([
           { path: '**', component: StubComponent }
         ])
@@ -400,6 +403,25 @@ describe('AppComponent', () => {
     });
     vi.spyOn(TestBed.inject(EquippedService), 'isBuildEmpty').mockReturnValue(false);
     authServiceStub.isRedirectingAwayForAuth = true;
+    fixture.componentInstance.warnOnUnload = true;
+
+    const event = { preventDefault: vi.fn().mockName('preventDefault'), returnValue: undefined as any };
+    fixture.componentInstance.warnOnUnsavedChanges(event as any);
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(event.returnValue).toBeUndefined();
+  });
+
+  it('does not warn on window unload for a dirty build reloading for a new deploy, which the URL restores', () => {
+    const currentBuild = TestBed.inject(CurrentBuildService);
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    currentBuild.markLoaded({ shortId: 'abc123', name: 'My Build', canonicalParams: {} });
+    Object.defineProperty(currentBuild, 'value', {
+      get: () => ({ savedBuildId: null, shortId: 'abc123', name: 'My Build', isDirty: true, ownership: 'other' })
+    });
+    vi.spyOn(TestBed.inject(EquippedService), 'isBuildEmpty').mockReturnValue(false);
+    vi.spyOn(TestBed.inject(AppUpdateService), 'isReloadingForUpdate', 'get').mockReturnValue(true);
     fixture.componentInstance.warnOnUnload = true;
 
     const event = { preventDefault: vi.fn().mockName('preventDefault'), returnValue: undefined as any };

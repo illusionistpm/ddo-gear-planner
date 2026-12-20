@@ -3,6 +3,7 @@ import { Meta, Title } from '@angular/platform-browser';
 
 import { ListReturnService } from '../build/list-return.service';
 import { PageChromeBack } from '../page-chrome/page-chrome.component';
+import { AppUpdateService } from '../shared/app-update.service';
 
 const ROBOTS_META = 'name="robots"';
 
@@ -26,6 +27,7 @@ export class StatsPageComponent implements OnInit, OnDestroy {
   private previousTitle = '';
 
   constructor(
+    readonly updates: AppUpdateService,
     private readonly cdr: ChangeDetectorRef,
     private readonly title: Title,
     private readonly meta: Meta,
@@ -48,11 +50,10 @@ export class StatsPageComponent implements OnInit, OnDestroy {
 
   async loadBody(): Promise<void> {
     this.loadFailed = false;
-    try {
-      const { StatsDashboardComponent } = await import('./stats-dashboard.component');
-      this.body = StatsDashboardComponent;
-    } catch {
-      // A deploy since this page loaded can leave its chunk gone.
+    const loaded = await this.updates.loadOnDemand('stats_page', () => import('./stats-dashboard.component'));
+    if (loaded) {
+      this.body = loaded.StatsDashboardComponent;
+    } else {
       this.loadFailed = true;
     }
     this.cdr.markForCheck();

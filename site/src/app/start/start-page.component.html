@@ -5,7 +5,11 @@
       <ng-container *ngComponentOutlet="body"></ng-container>
     } @else if (loadFailed) {
       <div class="start-page-message" role="alert">
-        Couldn't load this page. <button type="button" class="start-page-retry" (click)="loadBody()">Try again</button>
+        @if (updates.offer$ | async) {
+          The planner has been updated since this tab was opened. <button type="button" class="start-page-retry" (click)="updates.reload()">Reload</button>
+        } @else {
+          Couldn't load this page. <button type="button" class="start-page-retry" (click)="loadBody()">Try again</button>
+        }
       </div>
     } @else {
       <p class="start-page-message" aria-live="polite">Loading…</p>

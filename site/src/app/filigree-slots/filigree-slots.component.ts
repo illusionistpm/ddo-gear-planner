@@ -9,6 +9,7 @@ import { FiligreeDbService } from '../gear/filigree-db.service';
 import { CountedFiligree, FILIGREE_HOST_TEXT, FiligreeChoice, FiligreeHost } from '../gear/filigree';
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
+import { AppUpdateService } from '../shared/app-update.service';
 import { TapShieldRelease, TapShieldService } from '../shared/tap-shield.service';
 import { describeFiligreeAffixes } from '../gear/filigree-text';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
@@ -91,7 +92,8 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     private gearDb: GearDbService,
     private analytics: AnalyticsService,
     private drawer: SuggestionDrawerService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    private updates: AppUpdateService
   ) { }
 
   ngOnInit() {
@@ -148,8 +150,16 @@ export class FiligreeSlotsComponent implements OnInit, OnDestroy {
     this.releaseShield = this.tapShield.raise(() => dropdown.close(), { dimOnPhone: true });
     if (!this.pickerComponent) {
       // The picker's list and logic are only needed once a slot is opened.
-      const { FiligreePickerComponent } = await import('../filigree-picker/filigree-picker.component');
-      this.pickerComponent = FiligreePickerComponent;
+      const loaded = await this.updates.loadOnDemand('filigree_picker', () => import('../filigree-picker/filigree-picker.component'));
+      if (!loaded) {
+        // Nothing to show in it: close it rather than leave an empty popup.
+        if (this.openDropdown === dropdown) {
+          dropdown.close();
+        }
+        this.changeDetector.markForCheck();
+        return;
+      }
+      this.pickerComponent = loaded.FiligreePickerComponent;
     }
     this.changeDetector.markForCheck();
   }

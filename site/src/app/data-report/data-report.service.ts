@@ -3,6 +3,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 
 import { Item } from '../gear/item';
 import { AnalyticsService } from '../shared/analytics.service';
+import { AppUpdateService } from '../shared/app-update.service';
 
 /** What the "Report a data problem" dialog starts with: the item, or the slot, it was opened from. */
 export interface DataReportPrefill {
@@ -27,6 +28,7 @@ export interface OpenDataReport {
 @Injectable({ providedIn: 'root' })
 export class DataReportService {
   private readonly analytics = inject(AnalyticsService);
+  private readonly updates = inject(AppUpdateService);
   private readonly openSubject = new BehaviorSubject<OpenDataReport | null>(null);
   /** Counts opens and closes, so a close while the component loads wins over the open. */
   private generation = 0;
@@ -36,9 +38,9 @@ export class DataReportService {
   async open(prefill: DataReportPrefill, source: DataReportSource): Promise<void> {
     const generation = ++this.generation;
     this.analytics.track('open_data_report', { source, prefilled: prefill.item ? 'item' : prefill.slot ? 'slot' : 'none' });
-    const { DataReportDialogComponent } = await import('./data-report-dialog.component');
-    if (generation === this.generation) {
-      this.openSubject.next({ component: DataReportDialogComponent, prefill });
+    const loaded = await this.updates.loadOnDemand('data_report', () => import('./data-report-dialog.component'));
+    if (loaded && generation === this.generation) {
+      this.openSubject.next({ component: loaded.DataReportDialogComponent, prefill });
     }
   }
 

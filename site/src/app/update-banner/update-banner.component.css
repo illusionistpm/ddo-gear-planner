@@ -1,0 +1,71 @@
+/* Over the top bar (1100) and the drawer (1210), under the popups (1300). */
+.update-banner {
+  left: 50%;
+  max-width: calc(100vw - 2 * var(--space-12));
+  position: fixed;
+  top: calc(var(--space-8) + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  z-index: 1240;
+}
+
+.update-banner.active {
+  align-items: center;
+  background: var(--surface-elevated-color);
+  border: 1px solid var(--primary-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+  display: flex;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
+  width: max-content;
+}
+
+.update-banner-message {
+  font-size: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.update-banner-action,
+.update-banner-dismiss {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  flex: 0 0 auto;
+  min-height: 2rem;
+  min-width: 2rem;
+}
+
+.update-banner-action {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  font-weight: 700;
+  padding: 0 var(--space-12);
+}
+
+.update-banner-action:hover,
+.update-banner-action:focus-visible {
+  background: var(--primary-fill-color);
+  color: var(--on-accent-text-color);
+}
+
+.update-banner-dismiss {
+  color: var(--text-secondary);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.update-banner-dismiss:hover,
+.update-banner-dismiss:focus-visible {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+  .update-banner-action,
+  .update-banner-dismiss {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}

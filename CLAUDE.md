@@ -265,6 +265,15 @@ on filled buttons - the only literals left in the tree.
   standalone component loaded with `import()` and `ngComponentOutlet`, as
   `ShoppingListComponent.startArranging` does - and check the production
   build's initial total before and after.
+- **An on-demand `import()` goes through `AppUpdateService.loadOnDemand`.**
+  Players keep a tab open for days across deploys, and Netlify answers a
+  deleted chunk with `index.html`, so a bare `import()` of a lazy component
+  fails in that tab and the click silently does nothing. The wrapper returns
+  null (back out), and offers a reload when a newer deploy is live.
+- **GA page views are the app's own** (`PageViewTracker`, one per route path;
+  `send_page_view: false` in `index.html`, and enhanced measurement's history
+  page views off in GA). Every edit is a history entry, so GA's own counted
+  each one as a page view.
 - Specs that drive a component **through its rendered DOM** survive refactors of
   the component's internals; specs that call its methods do not. Prefer the
   former when the point is to pin behaviour before changing structure.

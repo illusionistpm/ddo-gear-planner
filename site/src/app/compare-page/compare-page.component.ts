@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 
 import { ListReturnService } from '../build/list-return.service';
 import { PageChromeBack } from '../page-chrome/page-chrome.component';
+import { AppUpdateService } from '../shared/app-update.service';
 
 /**
  * Two saved builds side by side, at /compare(/:a(/:b)): each tracked affix's
@@ -30,6 +31,7 @@ export class ComparePageComponent implements OnInit, OnDestroy {
   private subscription?: Subscription;
 
   constructor(
+    readonly updates: AppUpdateService,
     private readonly route: ActivatedRoute,
     private readonly cdr: ChangeDetectorRef,
     listReturn: ListReturnService
@@ -51,11 +53,10 @@ export class ComparePageComponent implements OnInit, OnDestroy {
 
   async loadBody(): Promise<void> {
     this.loadFailed = false;
-    try {
-      const { BuildCompareComponent } = await import('./build-compare.component');
-      this.body = BuildCompareComponent;
-    } catch {
-      // A deploy since this page loaded can leave its chunk gone.
+    const loaded = await this.updates.loadOnDemand('compare_page', () => import('./build-compare.component'));
+    if (loaded) {
+      this.body = loaded.BuildCompareComponent;
+    } else {
       this.loadFailed = true;
     }
     this.cdr.markForCheck();

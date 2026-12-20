@@ -5,6 +5,7 @@ import {
 import { Subscription } from 'rxjs';
 
 import { AnalyticsService } from '../shared/analytics.service';
+import { AppUpdateService } from '../shared/app-update.service';
 import { TroveImportService } from '../planner/trove-import.service';
 import { TroveImportCounts } from '../planner/user-gear.service';
 import { FriendShoppingList } from '../planner/shopping-list/friend-shopping-list.service';
@@ -101,7 +102,8 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
     private readonly analytics: AnalyticsService,
     private readonly cdr: ChangeDetectorRef,
     private readonly elementRef: ElementRef<HTMLElement>,
-    private readonly zone: NgZone
+    private readonly zone: NgZone,
+    private readonly updates: AppUpdateService
   ) { }
 
   ngOnInit(): void {
@@ -479,11 +481,15 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
     this.expandedRowId = null;
     if (!this.arrangeComponent) {
       // Drag-drop is only needed here: loaded on first use.
-      const [{ ShoppingListArrangeComponent }, { ShoppingListArrangeNavComponent }] = await Promise.all([
+      const loaded = await this.updates.loadOnDemand('shopping_arrange', () => Promise.all([
         import('./shopping-list-arrange.component'), import('./shopping-list-arrange-nav.component')
-      ]);
-      this.arrangeComponent = ShoppingListArrangeComponent;
-      this.arrangeNavComponent = ShoppingListArrangeNavComponent;
+      ]));
+      if (loaded) {
+        this.arrangeComponent = loaded[0].ShoppingListArrangeComponent;
+        this.arrangeNavComponent = loaded[1].ShoppingListArrangeNavComponent;
+      } else {
+        this.arranging = false;
+      }
       this.cdr.markForCheck();
     }
   }

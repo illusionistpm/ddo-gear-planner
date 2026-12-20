@@ -955,6 +955,46 @@ with the simulation, the expert's tiers and the gem advice, all four kinds
 of evidence point the same way: count what augments can carry, plan for
 the artifact, and keep total value as the objective.
 
+## Swaps that make nothing worse (2026-12-20)
+
+The question: would a feature that proposes item swaps, limited to ones that
+leave no tracked bonus type lower, find anything? It needs no affix weights.
+Export of 2026-12-20: 1,023 saved builds and 108 share links. 747 are
+finished endgame builds (9+ slots, median item level 28+). Run with
+`upgrade-swaps.spec.ts` (`tools/build-stats/README.md`).
+Values are capped at each bonus type's best. The model agrees with the
+planner's own totals on 98.5% of tracked bonus types.
+
+- **Players track a lot.** The median finished build tracks about 190
+  (affix, bonus type) pairs, and 713 of 747 track 100 or more. So "nothing
+  tracked gets worse" is a strict test on paper.
+- **Empty augment slots come first.** 698 builds have an empty crafting slot,
+  and filling them raises something tracked in 678. Every comparison below is
+  against the build with those slots filled, so a swap isn't credited for
+  augments the player hasn't picked yet.
+- **Almost every build has a free swap anyway.** 646 of 747 (86%) have one
+  swap, or a pair, that raises a tracked bonus type and lowers none; 608
+  (81%) gain at least one bonus type's worth (gains summed as shares of
+  best). One swap nearly always does it: a second swap or an augment change
+  was needed in only 9 builds. In 101 builds every swap is a trade, and in 94
+  of those some trade loses just one bonus type.
+- **Weapons inflate it.** The weapon is the most common slot with a free
+  swap (341 builds), but weapons are chosen for damage and effects nobody
+  tracks. With weapons and offhands left alone (every 4th build, 186), 77%
+  still have a free swap and 72% gain at least one bonus type's worth.
+- **The catch is what isn't tracked.** The best free swap gives up at least
+  one untracked affix the saved item had in 130 of 139 builds (typically 3-4,
+  most often the elemental Absorptions, Spell Resistance, Bluff and
+  Diplomacy). Only 38 of 186 builds (20%) have a free swap that gives up
+  nothing untracked, and 17 (9%) one that also gains a bonus type's worth.
+  Likewise 22% of the augments players chose feed nothing they track.
+
+So the filter rarely says no, and a list of "free upgrades" would mostly be
+swaps that lose something the player may want but doesn't track. A swap
+feature is worth it only if its comparison shows untracked losses as well as
+tracked ones. Filling empty augment slots (proposal 4) is the bigger, safer
+win.
+
 ## Bundles: what people drop, and what they add
 
 `tools/build-stats/bundle-usage.py` compares every exported build's tracked

@@ -13,8 +13,7 @@ import { AppUpdateService } from '../shared/app-update.service';
   template: `
     <div class="update-banner" role="status" aria-live="polite" [class.active]="!!(updates.offer$ | async)">
       @if (updates.offer$ | async) {
-        <span class="update-banner-message">The planner has been updated since this tab was opened.
-          Reload to get the latest; your build is in the address bar, so nothing is lost.</span>
+        <span class="update-banner-message">The planner has been updated - reload for the latest data and features.</span>
         <button type="button" class="update-banner-action" (click)="updates.reload()">Reload</button>
         <button type="button" class="update-banner-dismiss" aria-label="Dismiss" (click)="updates.dismiss()">
           <span aria-hidden="true">&times;</span>

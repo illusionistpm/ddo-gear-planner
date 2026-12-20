@@ -6,7 +6,7 @@
     } @else if (loadFailed) {
       <div class="start-page-message" role="alert">
         @if (updates.offer$ | async) {
-          The planner has been updated since this tab was opened. <button type="button" class="start-page-retry" (click)="updates.reload()">Reload</button>
+          The planner has been updated. <button type="button" class="start-page-retry" (click)="updates.reload()">Reload</button>
         } @else {
           Couldn't load this page. <button type="button" class="start-page-retry" (click)="loadBody()">Try again</button>
         }

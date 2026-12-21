@@ -300,17 +300,29 @@
                 <div class="equipment-view-switch segmented-toggle" role="group" aria-label="Equipment view">
                     <span class="segmented-toggle-label">Show</span>
                     <span class="segmented-toggle-options">
-                        <button type="button" class="segmented-toggle-option" [class.active]="!craftingSlotsOpen"
-                            [attr.aria-pressed]="!craftingSlotsOpen" (click)="showItems()">Items</button>
+                        <button type="button" class="segmented-toggle-option" [class.active]="!craftingSlotsOpen && !upgradesOpen"
+                            [attr.aria-pressed]="!craftingSlotsOpen && !upgradesOpen" (click)="showItems()">Items</button>
                         <button type="button" class="segmented-toggle-option" [class.active]="craftingSlotsOpen"
                             [attr.aria-pressed]="craftingSlotsOpen" (click)="showCraftingSlots()">Crafting slots</button>
+                        <button type="button" class="segmented-toggle-option equipment-view-upgrades" [class.active]="upgradesOpen"
+                            [attr.aria-pressed]="upgradesOpen" (click)="showUpgrades()">Upgrades</button>
                     </span>
                 </div>
             </div>
             <!-- Hidden rather than destroyed, so going back to the cards is instant. -->
-            <app-gear-list [hidden]="craftingSlotsOpen"></app-gear-list>
+            <app-gear-list [hidden]="craftingSlotsOpen || upgradesOpen"></app-gear-list>
             @if (craftingSlotsOpen) {
                 <app-crafting-slots></app-crafting-slots>
+            }
+            @if (upgradesOpen) {
+                @if (upgradesComponent) {
+                    <ng-container *ngComponentOutlet="upgradesComponent"></ng-container>
+                } @else if (upgradesLoadFailed) {
+                    <p class="equipment-view-load-failed">Couldn't load upgrades.
+                        <button type="button" class="equipment-view-retry" (click)="loadUpgrades()">Try again</button></p>
+                } @else {
+                    <p class="equipment-view-loading" aria-live="polite">Loading…</p>
+                }
             }
         </section>
 

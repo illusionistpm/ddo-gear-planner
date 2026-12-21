@@ -991,7 +991,7 @@ app-admin-link {
   }
 }
 
-/* Show: Items | Crafting slots, at the top of the Equipment panel, placed and
+/* Show: Items | Crafting slots | Upgrades, at the top of the Equipment panel, placed and
    styled as Build Goals' Group by is at the top of its panel (the global
    .segmented-toggle in styles.css). */
 .equipment-view-bar {
@@ -1004,6 +1004,22 @@ app-admin-link {
 
 .equipment-view-switch {
   margin-left: auto;
+}
+
+/* The Upgrades view while it loads, or if it couldn't. */
+.equipment-view-loading,
+.equipment-view-load-failed {
+  color: var(--text-secondary);
+  margin: var(--space-16) 0;
+}
+
+.equipment-view-retry {
+  background: none;
+  border: 0;
+  color: var(--primary-color);
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
 }
 
 /*

@@ -416,12 +416,7 @@ export type AffixTotalRules = Omit<VisibleTypeRules, 'isAvailable'>;
  * bonus type the affix has at any level - so, unlike the planner, whatever its level filters.
  */
 export function affixTotal(view: BuildView, affixSvc: AffixService, rules: AffixTotalRules, name: string): AffixTotal {
-  const value = (affixName: string, bonusType: string) => bestValueFor(view, affixSvc, affixName, bonusType);
-  const allTypes = [...new Set([
-    ...rules.allLevelTypes(name), ...equippedItemBonusTypes(view, affixSvc, name), ...compoundBonusTypes(view, affixSvc, name)
-  ])];
-  const covered = allTypes.filter(bonusType => bonusType !== 'Penalty')
-    .map(bonusType => ({ bonusType, value: value(name, bonusType) }));
+  const { value, allTypes, covered } = coveredTypesOf(view, affixSvc, rules, name);
   const hasPenalty = allTypes.includes('Penalty') && hasPenaltyTo(view, affixSvc, name);
 
   if (isBoolAffixTypes(covered)) {
@@ -440,6 +435,30 @@ export function affixTotal(view: BuildView, affixSvc: AffixService, rules: Affix
     types: rows.map(row => typeTotal(view, affixSvc, name, row)),
     hasPenalty,
   };
+}
+
+/**
+ * affixTotal's total and whether it's an on/off affix, without the rows' sources or the penalty
+ * check: for comparing many builds' totals (the Upgrades view's swaps), where only the number counts.
+ */
+export function affixTotalValue(view: BuildView, affixSvc: AffixService, rules: AffixTotalRules, name: string): { checklist: boolean; total: number } {
+  const { value, covered } = coveredTypesOf(view, affixSvc, rules, name);
+  if (isBoolAffixTypes(covered)) {
+    return { checklist: true, total: covered[0].value > 0 ? 1 : 0 };
+  }
+  const rows = visibleTypesOf(covered, name, value, { ...rules, isAvailable: () => false });
+  return { checklist: false, total: rows.reduce((sum, row) => sum + row.value, 0) };
+}
+
+/** Every bonus type an affix has at any level or on the build, and the build's value of each but Penalty. */
+function coveredTypesOf(view: BuildView, affixSvc: AffixService, rules: AffixTotalRules, name: string) {
+  const value = (affixName: string, bonusType: string) => bestValueFor(view, affixSvc, affixName, bonusType);
+  const allTypes = [...new Set([
+    ...rules.allLevelTypes(name), ...equippedItemBonusTypes(view, affixSvc, name), ...compoundBonusTypes(view, affixSvc, name)
+  ])];
+  const covered = allTypes.filter(bonusType => bonusType !== 'Penalty')
+    .map(bonusType => ({ bonusType, value: value(name, bonusType) }));
+  return { value, allTypes, covered };
 }
 
 function typeTotal(view: BuildView, affixSvc: AffixService, name: string, row: TrackedBonusTypeDisplay): AffixTypeTotal {

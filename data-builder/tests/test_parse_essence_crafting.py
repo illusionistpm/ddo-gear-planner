@@ -372,6 +372,15 @@ def test_missing_tables_are_reported_with_the_page_headings():
         module.get_essence_crafting_item_types_from_wiki(soup)
 
 
+def test_parenthesized_progression_values_are_unknown_not_a_crash():
+    # Since 22 December 2026 the wiki's Good Luck row gives "(2)" for values it
+    # hasn't confirmed.
+    assert module.parse_wiki_value('(2)') is None
+    assert module.parse_wiki_value(' ( 3 ) ') is None
+    assert module.parse_wiki_value('3') == 3
+    assert module.parse_wiki_value('??') is None
+
+
 def test_two_tables_for_one_item_type_are_rejected():
     soup = build_slots_soup(list(module.ESSENCE_CRAFTING_SECTIONS) + ['Orbs'])
     with pytest.raises(ValueError, match='Two Essence Crafting tables for Orb'):

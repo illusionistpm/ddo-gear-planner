@@ -359,6 +359,10 @@ def parse_wiki_value(value: str) -> int | float | str | None:
     value = value.strip()
     if value in ['', '-', '??', '?']:
         return None
+    # "(2)": the wiki marks a value it hasn't confirmed this way (Good Luck's
+    # row). Treat it as unknown rather than guess.
+    if re.fullmatch(r'\(\s*\d+(\.\d+)?\s*\)', value):
+        return None
     if 'd' in value:
         return value
     number = float(value)

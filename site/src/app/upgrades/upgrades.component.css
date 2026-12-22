@@ -140,6 +140,36 @@
   margin-top: var(--space-4);
 }
 
+/* Side by side while both fit, one above the other in a narrow column. */
+.upgrade-cards {
+  display: grid;
+  gap: var(--space-8);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  margin: var(--space-8) 0 var(--space-12);
+}
+
+.upgrade-card {
+  background: var(--surface-elevated-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  min-width: 0;
+  padding: var(--space-8);
+}
+
+.upgrade-card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-8);
+}
+
+.upgrade-card-role {
+  color: var(--text-secondary);
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
 .upgrades-more {
   display: flex;
   margin: var(--space-12) auto 0;

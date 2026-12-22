@@ -1,3 +1,4 @@
+import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { merge, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -6,6 +7,8 @@ import { QueryParamsService } from '../build/query-params.service';
 import { BuildCompareService } from '../compare/build-compare.service';
 import { BuildComparison } from '../compare/build-comparison';
 import { ComparisonResultsComponent } from '../comparison-results/comparison-results.component';
+import { GearDescriptionComponent } from '../gear-description/gear-description.component';
+import { Item } from '../gear/item';
 import { slotLabel } from '../gear/slot-display';
 import { EquippedService } from '../planner/equipped.service';
 import { FiltersService } from '../planner/filters.service';
@@ -33,7 +36,7 @@ const RESEARCH_DELAY_MS = 300;
   templateUrl: './upgrades.component.html',
   styleUrls: ['../shared/pill-button.css', './upgrades.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ComparisonResultsComponent, SlotIconComponent],
+  imports: [ComparisonResultsComponent, NgComponentOutlet, SlotIconComponent],
 })
 export class UpgradesComponent implements OnInit, OnDestroy {
   /** The last search's answer; kept on screen while a new one runs. */
@@ -47,7 +50,14 @@ export class UpgradesComponent implements OnInit, OnDestroy {
   tracksAffixes = false;
   hasGear = false;
 
+  /**
+   * How the suggestion drawer's preview shows an item, for the two items of a swap. Declared in the
+   * eager AppModule, so it's rendered with ngComponentOutlet rather than imported here.
+   */
+  readonly gearDescription = GearDescriptionComponent;
+
   private readonly open = new Set<UpgradeSwap>();
+  private readonly cardInputs = new WeakMap<Item, Record<string, unknown>>();
   private readonly comparisons = new WeakMap<UpgradeSwap, BuildComparison>();
   private subscription = new Subscription();
   private run = 0;
@@ -155,6 +165,16 @@ export class UpgradesComponent implements OnInit, OnDestroy {
       const noun = `${color ? color + ' ' : ''}augment slot${count > 1 ? 's' : ''}`;
       return count > 1 ? `${count} empty ${noun}` : `an empty ${noun}`;
     }).join(', ');
+  }
+
+  /** GearDescriptionComponent's inputs for one of a swap's items: read-only, as the list judged it. */
+  cardInputsOf(item: Item): Record<string, unknown> {
+    let inputs = this.cardInputs.get(item);
+    if (!inputs) {
+      inputs = { item, readonly: true, equipOnChange: false };
+      this.cardInputs.set(item, inputs);
+    }
+    return inputs;
   }
 
   slotName(slot: string): string {

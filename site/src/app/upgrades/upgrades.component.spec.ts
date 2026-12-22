@@ -71,7 +71,7 @@ describe('UpgradesComponent', () => {
     }
   });
 
-  it('shows a swap\'s details as the compare page would', async () => {
+  it('shows a swap\'s two items and its details as the compare page would', async () => {
     equipped.setImportantAffixes(['Constitution']);
     equipped.set(ring([{ name: 'Constitution', type: 'Enhancement', value: 1 }]));
     await render();
@@ -83,6 +83,11 @@ describe('UpgradesComponent', () => {
     expect(details).toBeTruthy();
     expect(text('.compare-count.down', details)[0]).toContain('0 lower');
     expect(text('.compare-gear-items', details)[0]).toContain('Plain Test Ring');
+    const cards = Array.from(el().querySelectorAll<HTMLElement>('.upgrade-card'));
+    expect(text('.upgrade-card-title', cards[0])[0]).toBe('Now Plain Test Ring');
+    expect(text('.upgrade-card-title', cards[1])[0]).toBe(`Swap in ${text('.upgrade-to')[0]}`);
+    expect(cards.every(card => card.querySelector('app-gear-description'))).toBe(true);
+    expect(cards[0].textContent).toContain('Constitution');
   });
 
   it('equips a swap, with Undo, and looks again for the build it makes', async () => {

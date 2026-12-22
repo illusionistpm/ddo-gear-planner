@@ -59,6 +59,16 @@
         @if (isOpen(swap)) {
           @if (comparisonOf(swap); as comparison) {
             <div class="upgrade-details">
+              <div class="upgrade-cards">
+                <section class="upgrade-card" aria-label="The item you're wearing">
+                  <h4 class="upgrade-card-title"><span class="upgrade-card-role">Now</span> {{swap.current.name}}</h4>
+                  <ng-container *ngComponentOutlet="gearDescription; inputs: cardInputsOf(swap.current)"></ng-container>
+                </section>
+                <section class="upgrade-card" aria-label="The item that would replace it">
+                  <h4 class="upgrade-card-title"><span class="upgrade-card-role">Swap in</span> {{swap.item.name}}</h4>
+                  <ng-container *ngComponentOutlet="gearDescription; inputs: cardInputsOf(swap.item)"></ng-container>
+                </section>
+              </div>
               <app-comparison-results [comparison]="comparison"></app-comparison-results>
             </div>
           }

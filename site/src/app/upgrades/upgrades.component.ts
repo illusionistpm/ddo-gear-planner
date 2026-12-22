@@ -25,7 +25,7 @@ const RESEARCH_DELAY_MS = 300;
 /**
  * The Upgrades view: single-item swaps that raise tracked affixes and lower none (UpgradeSwapsService),
  * best first, each with its details as the compare page shows two builds, and a button to equip it.
- * Swaps that lower one tracked affix are offered too, behind a switch. The list follows the build: an
+ * Swaps that lower one tracked affix follow them. The list follows the build: an
  * edit, here or anywhere, runs the search again.
  */
 @Component({
@@ -39,14 +39,11 @@ export class UpgradesComponent implements OnInit, OnDestroy {
   /** The last search's answer; kept on screen while a new one runs. */
   search: UpgradeSearch | null = null;
   searching = false;
-  showTrades = false;
   shownCount = UPGRADES_PAGE_SIZE;
   /** What the list shows, worked out when the search or the switch changes. */
   visible: UpgradeSwap[] = [];
   /** Swaps the list holds beyond those shown, for Show more. */
   remaining = 0;
-  /** Trades the switch would add, to say so when there are no upgrades. */
-  tradeCount = 0;
   tracksAffixes = false;
   hasGear = false;
 
@@ -105,12 +102,6 @@ export class UpgradesComponent implements OnInit, OnDestroy {
     this.refreshView();
   }
 
-  setShowTrades(on: boolean): void {
-    this.showTrades = on;
-    this.shownCount = UPGRADES_PAGE_SIZE;
-    this.refreshView();
-  }
-
   showMore(): void {
     this.shownCount += UPGRADES_PAGE_SIZE;
     this.refreshView();
@@ -155,6 +146,17 @@ export class UpgradesComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** The augment slots only the new item has: "an empty Yellow augment slot", "2 empty Blue augment slots". */
+  emptySlotsText(swap: UpgradeSwap): string {
+    const counts = new Map<string, number>();
+    swap.emptySlots.forEach(slot => counts.set(slot, (counts.get(slot) ?? 0) + 1));
+    return [...counts].map(([slot, count]) => {
+      const color = slot.replace(/ ?Augment Slot$/, '');
+      const noun = `${color ? color + ' ' : ''}augment slot${count > 1 ? 's' : ''}`;
+      return count > 1 ? `${count} empty ${noun}` : `an empty ${noun}`;
+    }).join(', ');
+  }
+
   slotName(slot: string): string {
     return slotLabel(slot);
   }
@@ -179,18 +181,19 @@ export class UpgradesComponent implements OnInit, OnDestroy {
     return `${swap.slot}|${swap.item.name}`;
   }
 
-  /** Upgrades, then (with the switch on) trades, each with every slot's best few first. */
+  /** Upgrades, then trades, each with every slot's best few first. */
   private listed(): UpgradeSwap[] {
     const swaps = this.search?.swaps ?? [];
-    const upgrades = arrangeBySlot(swaps.filter(swap => !swap.lowered.length));
-    return this.showTrades ? [...upgrades, ...arrangeBySlot(swaps.filter(swap => swap.lowered.length))] : upgrades;
+    return [
+      ...arrangeBySlot(swaps.filter(swap => !swap.lowered.length)),
+      ...arrangeBySlot(swaps.filter(swap => swap.lowered.length)),
+    ];
   }
 
   private refreshView(): void {
     const listed = this.listed();
     this.visible = listed.slice(0, this.shownCount);
     this.remaining = listed.length - this.visible.length;
-    this.tradeCount = (this.search?.swaps ?? []).filter(swap => swap.lowered.length).length;
     this.cdr.markForCheck();
   }
 }

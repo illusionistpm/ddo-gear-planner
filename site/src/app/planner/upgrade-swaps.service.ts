@@ -4,6 +4,7 @@ import { BuildCompareService } from '../compare/build-compare.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { BuildModel, buildModelOf } from './build-snapshot';
+import { carryAugments } from './carried-augments';
 import { EquippedService } from './equipped.service';
 import { FiligreeLoadoutService } from './filigree-loadout.service';
 import { withSuggestedCrafting } from './suggestion-scorer';
@@ -21,8 +22,13 @@ export interface UpgradeSwap {
   slot: string;
   /** What the slot holds now. */
   current: Item;
-  /** What would go in, with the crafting the drawer would suggest for it and the slot's bonuses: ready to equip. */
+  /**
+   * What would go in, ready to equip: the current item's augments (carryAugments), the crafting the
+   * drawer would suggest for its other systems, and the slot's bonuses.
+   */
   item: Item;
+  /** Augment slots the item has that the current one doesn't ("Yellow Augment Slot"), left empty. */
+  emptySlots: string[];
   raised: AffixChange[];
   /** Empty for an upgrade; one affix for a trade. */
   lowered: AffixChange[];
@@ -40,7 +46,8 @@ export interface UpgradeSearch {
 
 /**
  * Looks for single-item swaps that make the build better on its tracked affixes: for each filled slot,
- * the drawer's best-scored candidates, each with the crafting the drawer would give it, compared with the
+ * the drawer's best-scored candidates, each with the current item's augments and the drawer's crafting
+ * for the rest, compared with the
  * build as the compare page compares two builds. Weapons and offhands are swapped only for their own
  * type, which the build's feats chose.
  */
@@ -80,11 +87,12 @@ export class UpgradeSwapsService {
         .slice(0, CANDIDATES_PER_SLOT);
       for (const { item, score } of candidates) {
         const copy = withSuggestedCrafting(item, scorer.suggestedCrafting(item));
+        const emptySlots = carryAugments(copy, current);
         // As equipping it would: the slot keeps its Mythic Boost, Reaper bonus and Curse.
         copy.bonuses = { ...current.bonuses, ...copy.bonuses };
         const outcome = evaluateSwap(before, beforeTotals, slot, copy, deps);
         if (outcome.raised.length && outcome.lowered.length <= 1) {
-          swaps.push({ slot, current, item: copy, ...outcome, scoreGain: score - currentScore });
+          swaps.push({ slot, current, item: copy, emptySlots, ...outcome, scoreGain: score - currentScore });
         }
       }
     }

@@ -1,12 +1,8 @@
 <div class="upgrades-bar">
   <p class="upgrades-lead">
-    One-item swaps that raise your tracked affixes and lower none, best first. Each comes with the
-    augments the suggestions would give it.
+    One-item swaps that raise your tracked affixes, best first: those that lower none, then those that
+    lower one. Your augments move to the new item.
   </p>
-  <label class="upgrades-toggle">
-    <input type="checkbox" [checked]="showTrades" (change)="setShowTrades($any($event.target).checked)">
-    Include swaps that lower one tracked affix
-  </label>
 </div>
 
 <!-- Always there, so a screen reader hears when the list changes. -->
@@ -22,12 +18,7 @@
   <p class="upgrades-none">Equip some gear first: upgrades are swaps for what you're wearing.</p>
 } @else if (search && !visible.length && !searching) {
   <p class="upgrades-none">
-    No single swap raises a tracked affix without lowering another.
-    @if (!showTrades && tradeCount) {
-      <button type="button" class="upgrades-link-button" (click)="setShowTrades(true)">
-        Show {{tradeCount}} {{tradeCount === 1 ? 'swap' : 'swaps'}} that lower one
-      </button>
-    }
+    No single swap raises a tracked affix while lowering at most one other.
   </p>
 } @else if (visible.length) {
   <ol class="upgrades-list" [class.stale]="searching">
@@ -50,6 +41,9 @@
             <li class="upgrade-change down"><i class="fas fa-arrow-down" aria-hidden="true"></i> {{changeText(change)}}</li>
           }
         </ul>
+        @if (swap.emptySlots.length) {
+          <p class="upgrade-empty-slots">Plus {{emptySlotsText(swap)}}</p>
+        }
         @if (craftingOf(swap); as crafting) {
           @if (crafting.length) {
             <p class="upgrade-crafting">With {{crafting.join(', ')}}</p>

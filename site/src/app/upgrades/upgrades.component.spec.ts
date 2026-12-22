@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Item } from '../gear/item';
 import { EquippedService } from '../planner/equipped.service';
+import { UpgradeSwapsService } from '../planner/upgrade-swaps.service';
 import { UndoService } from '../undo/undo.service';
 import { UpgradesComponent } from './upgrades.component';
 
@@ -100,16 +101,11 @@ describe('UpgradesComponent', () => {
     expect(offered).toBe(true);
   });
 
-  it('offers swaps that lower one tracked affix only behind the switch, saying what they lower', async () => {
+  it('lists swaps that lower one tracked affix, saying what they lower', async () => {
     equipped.setImportantAffixes(['Constitution', 'Strength']);
     // More Strength than any ring gives: every swap loses some.
     equipped.set(ring([{ name: 'Constitution', type: 'Enhancement', value: 1 }, { name: 'Strength', type: 'Enhancement', value: 99 }]));
     await render();
-
-    expect(el().querySelector('.upgrade')).toBeNull();
-    expect(text('.upgrades-none')[0]).toContain('No single swap raises a tracked affix without lowering another');
-    el().querySelector<HTMLButtonElement>('.upgrades-link-button')!.click();
-    fixture.detectChanges();
 
     const swaps = Array.from(el().querySelectorAll<HTMLElement>('.upgrade'));
     expect(swaps.length).toBeGreaterThan(0);
@@ -117,6 +113,24 @@ describe('UpgradesComponent', () => {
       expect(swap.classList).toContain('trade');
       expect(text('.upgrade-change.down', swap)).toEqual([expect.stringMatching(/^Strength −\d+/)]);
     }
-    expect(el().querySelector<HTMLInputElement>('.upgrades-toggle input')!.checked).toBe(true);
+  });
+
+  it('lists every swap that lowers nothing ahead of those that lower one', async () => {
+    equipped.setImportantAffixes(['Constitution', 'Strength']);
+    equipped.set(ring([{ name: 'Constitution', type: 'Enhancement', value: 1 }, { name: 'Strength', type: 'Enhancement', value: 1 }]));
+    const current = equipped.getSlotsSnapshot().get('Ring1')!;
+    const change = (name: string, before: number, after: number) => ({ name, before, after, checklist: false });
+    const swap = (name: string, lowered: boolean, scoreGain: number) => ({
+      slot: 'Ring1', current, item: Object.assign(new Item(current), { name }), emptySlots: name === 'Upgrade B' ? ['Yellow Augment Slot'] : [],
+      raised: [change('Constitution', 1, 2)], lowered: lowered ? [change('Strength', 1, 0)] : [], scoreGain, after: null!,
+    });
+    // Out of order, as no search returns them, to see the view put them in order.
+    vi.spyOn(TestBed.inject(UpgradeSwapsService), 'find').mockResolvedValue({
+      before: null!, swaps: [swap('Trade', true, 50), swap('Upgrade A', false, 10), swap('Upgrade B', false, 5)],
+    });
+    await render();
+
+    expect(text('.upgrade-to')).toEqual(['Upgrade A', 'Upgrade B', 'Trade']);
+    expect(text('.upgrade-empty-slots')).toEqual(['Plus an empty Yellow augment slot']);
   });
 });

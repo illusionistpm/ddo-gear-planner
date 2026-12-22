@@ -17,13 +17,6 @@
   margin: 0;
 }
 
-.upgrades-toggle {
-  align-items: center;
-  cursor: pointer;
-  display: inline-flex;
-  gap: var(--space-8);
-  margin: 0;
-}
 
 .upgrades-status {
   color: var(--text-secondary);
@@ -36,14 +29,6 @@
   margin: var(--space-8) 0 var(--space-16);
 }
 
-.upgrades-link-button {
-  background: none;
-  border: 0;
-  color: var(--primary-color);
-  font: inherit;
-  padding: 0;
-  text-decoration: underline;
-}
 
 .upgrades-list {
   display: flex;
@@ -137,7 +122,8 @@
   color: var(--danger-color);
 }
 
-.upgrade-crafting {
+.upgrade-crafting,
+.upgrade-empty-slots {
   color: var(--text-secondary);
   font-size: 0.8rem;
   margin: var(--space-8) 0 0;

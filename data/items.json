@@ -8897,7 +8897,7 @@
     {
         "affixes": [
             {
-                "name": "None",
+                "name": "",
                 "type": "Bool",
                 "value": 1
             }
@@ -35819,7 +35819,7 @@
         "ml": 1,
         "name": "Club of the Holy Flame",
         "quests": [
-            "None"
+            "Colam Mersein"
         ],
         "slot": "Weapon",
         "type": "Clubs",
@@ -50482,13 +50482,13 @@
             "w": 1.0
         },
         "ml": 6,
-        "name": "Devotion (Handwraps)",
+        "name": "Devotion (handwraps)",
         "quests": [
             "The Missing Party"
         ],
         "slot": "Weapon",
         "type": "Handwraps",
-        "url": "/page/Item:Devotion_(Handwraps)"
+        "url": "/page/Item:Devotion_(handwraps)"
     },
     {
         "affixes": [
@@ -126884,7 +126884,7 @@
     {
         "affixes": [
             {
-                "name": "None",
+                "name": "",
                 "type": "Bool",
                 "value": 1
             }

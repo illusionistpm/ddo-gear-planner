@@ -1328,6 +1328,10 @@ def parse_affixes_from_cell(itemName, cell, synonymMap, fakeBonuses, ml, craftin
         affixes = [cell]
 
     for affix in affixes:
+        # A blank cell, or one that says "None", is an item with no enchantments,
+        # not an effect of that name.
+        if affix.get_text(strip=True) in ('', 'None'):
+            continue
         itemAffixMap = translate_list_tag_to_affix_map(itemName, affix, synonymMap, fakeBonuses, ml, craftingSystems, sets)
         if isinstance(itemAffixMap, list):
             for affixEntry in itemAffixMap:

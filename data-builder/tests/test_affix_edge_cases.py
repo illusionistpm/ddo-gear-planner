@@ -527,3 +527,16 @@ def test_dragons_edge_value_is_its_tooltips_fortification_bypass(rank, bypass):
 def test_dragons_edge_without_a_stated_bypass_raises_rather_than_keep_its_rank():
     with pytest.raises(ValueError, match="Dragon's Edge"):
         translate_list_tag_to_affix_map('Test Item', dragons_edge_li('7'), {}, get_fake_bonuses(), 10, {}, {})
+
+
+@pytest.mark.parametrize('html', [
+    '<td>\n</td>',
+    '<td>\n<p>None\n</p>\n</td>',
+    '<td>None</td>',
+    '<td><ul><li>None</li></ul></td>',
+])
+def test_a_cell_with_no_enchantments_has_no_affixes(html):
+    # Iskaryte's Gem's cell went from "None" to blank on 24 December 2026, which
+    # became an affix with no name.
+    cell = BeautifulSoup(html, 'html.parser').td
+    assert parse_affixes_from_cell.parse_affixes_from_cell("Iskaryte's Gem", cell, {}, [], 13, {}, {}) == []

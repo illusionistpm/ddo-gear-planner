@@ -1136,7 +1136,10 @@ export class GearDbService {
   findGearBySlot(type: string, name: string) {
     const canonicalName = canonicalizeGeneratedCraftedItemName(name);
     const slotItems = this.getGearBySlot(type);
-    const item = slotItems ? slotItems.find(e => e.name === canonicalName) : undefined;
+    // Failing an exact match, ignore case: the wiki recapitalizes items ("Devotion
+    // (Handwraps)" became "(handwraps)"), and links and saved builds hold the old name.
+    const item = slotItems?.find(e => e.name === canonicalName)
+      ?? slotItems?.find(e => e.name.toLowerCase() === canonicalName.toLowerCase());
     if (item) {
       return new Item(item);
     }

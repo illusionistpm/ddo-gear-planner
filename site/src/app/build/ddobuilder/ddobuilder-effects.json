@@ -1,0 +1,456 @@
+{
+ "sources": [
+  {
+   "name": "Nightshield",
+   "kind": "buff",
+   "effects": [
+    {
+     "affix": "Resistance",
+     "type": "Resistance",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "name": "Rage",
+   "kind": "buff",
+   "effects": [
+    {
+     "affix": "Will Save",
+     "type": "Morale",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "Recitation",
+   "kind": "buff",
+   "effects": [
+    {
+     "affix": "Resistance",
+     "type": "Luck",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "name": "Shield",
+   "kind": "buff",
+   "effects": [
+    {
+     "affix": "Armor Class",
+     "type": "Shield",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Clear Your Mind",
+   "kind": "enhancement",
+   "tree": "Dragon Disciple",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Clear Your Mind",
+     "halfAbilityMod": "Wisdom"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Clear Your Mind",
+     "halfAbilityMod": "Wisdom"
+    }
+   ]
+  },
+  {
+   "name": "Might or Outburst: Draconic Conviction",
+   "kind": "enhancement",
+   "tree": "Dragon Lord",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Draconic Conviction",
+     "halfAbilityMod": "Charisma"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Draconic Conviction",
+     "halfAbilityMod": "Charisma"
+    }
+   ]
+  },
+  {
+   "name": "Might or Outburst: Might in Order",
+   "kind": "enhancement",
+   "tree": "Dragon Lord",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Might in Order",
+     "halfAbilityMod": "Strength"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Might in Order",
+     "halfAbilityMod": "Strength"
+    }
+   ]
+  },
+  {
+   "name": "Deadly Instinct",
+   "kind": "enhancement",
+   "tree": "Falconry",
+   "effects": [
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Deadly Instinct",
+     "halfAbilityMod": "Wisdom"
+    }
+   ]
+  },
+  {
+   "name": "Know the Angles",
+   "kind": "enhancement",
+   "tree": "Harper Agent",
+   "effects": [
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Know the Angles",
+     "halfAbilityMod": "Intelligence"
+    }
+   ]
+  },
+  {
+   "name": "Clear Your Mind",
+   "kind": "enhancement",
+   "tree": "Henshin Mystic",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Clear Your Mind",
+     "halfAbilityMod": "Wisdom"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Clear Your Mind",
+     "halfAbilityMod": "Wisdom"
+    }
+   ]
+  },
+  {
+   "name": "Focus",
+   "kind": "enhancement",
+   "tree": "Henshin Mystic",
+   "effects": [
+    {
+     "affix": "Universal Spell Power",
+     "type": "Exceptional",
+     "values": [
+      10
+     ],
+     "stance": "Centered"
+    },
+    {
+     "affix": "Accuracy",
+     "type": "Exceptional",
+     "values": [
+      5
+     ],
+     "stance": "Centered"
+    }
+   ]
+  },
+  {
+   "name": "No Step Missed",
+   "kind": "enhancement",
+   "tree": "Horizon Walker",
+   "effects": [
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "No Missed Step",
+     "halfAbilityMod": "Dexterity"
+    }
+   ]
+  },
+  {
+   "name": "Divine Might",
+   "kind": "enhancement",
+   "tree": "Knight of the Chalice",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Divine Might",
+     "halfAbilityMod": "Charisma"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Divine Might",
+     "halfAbilityMod": "Charisma"
+    }
+   ]
+  },
+  {
+   "name": "Cover of Darkness",
+   "kind": "enhancement",
+   "tree": "Shadowdancer",
+   "effects": [
+    {
+     "affix": "Resistance",
+     "type": "Resistance",
+     "values": [
+      0,
+      0,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Good Luck",
+   "kind": "enhancement",
+   "tree": "Shiradi Champion",
+   "effects": [
+    {
+     "affix": "Resistance",
+     "type": "Luck",
+     "values": [
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Divine Might: Divine Might",
+   "kind": "enhancement",
+   "tree": "War Soul",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Divine Might",
+     "halfAbilityMod": "Charisma"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Divine Might",
+     "halfAbilityMod": "Charisma"
+    }
+   ]
+  },
+  {
+   "name": "Divine Might: Divine Will",
+   "kind": "enhancement",
+   "tree": "War Soul",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Divine Will",
+     "halfAbilityMod": "Wisdom"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Divine Will",
+     "halfAbilityMod": "Wisdom"
+    }
+   ]
+  },
+  {
+   "name": "Divine Might: Divine Might",
+   "kind": "enhancement",
+   "tree": "Warpriest",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Divine Might",
+     "halfAbilityMod": "Charisma"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Divine Might",
+     "halfAbilityMod": "Charisma"
+    }
+   ]
+  },
+  {
+   "name": "Divine Might: Divine Will",
+   "kind": "enhancement",
+   "tree": "Warpriest",
+   "effects": [
+    {
+     "affix": "Accuracy",
+     "type": "Insight",
+     "stance": "Divine Will",
+     "halfAbilityMod": "Wisdom"
+    },
+    {
+     "affix": "Deadly",
+     "type": "Insight",
+     "stance": "Divine Will",
+     "halfAbilityMod": "Wisdom"
+    }
+   ]
+  },
+  {
+   "name": "Titan's Blood",
+   "kind": "feat",
+   "effects": [
+    {
+     "affix": "False Life (%)",
+     "type": "Legendary",
+     "value": 10
+    }
+   ]
+  },
+  {
+   "name": "Bear's Endurance",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Constitution",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Bear's Endurance, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Constitution",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Bull's Strength",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Strength",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Bull's Strength, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Strength",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Cat's Grace",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Dexterity",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Cat's Grace, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Dexterity",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Eagle's Splendor",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Charisma",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Eagle's Splendor, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Charisma",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Fox's Cunning",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Intelligence",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Fox's Cunning, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Intelligence",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Owl's Wisdom",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Wisdom",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "name": "Owl's Wisdom, Mass",
+   "kind": "spell",
+   "effects": [
+    {
+     "affix": "Wisdom",
+     "type": "Enhancement",
+     "value": 4
+    }
+   ]
+  }
+ ]
+}

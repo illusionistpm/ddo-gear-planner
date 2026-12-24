@@ -105,6 +105,15 @@
                     [style.width.%]="getTotalProgressPercent(affixName)"></span>
             </span>
         </span>
+        @if (characterTotal(affixName); as character) {
+            <span class="tracked-affix-character" [title]="describeCharacterTotal(character)">
+                {{character.total === null ? 'DDOBuilder' : 'With character'}}
+                <strong>{{formatCharacterValue(character)}}</strong>
+                @if (formatCharacterChange(character); as change) {
+                    <span class="character-change">({{change}})</span>
+                }
+            </span>
+        }
     </div>
 </ng-template>
 
@@ -112,6 +121,22 @@
     <div class="tracked-affixes-content">
     <!-- What's tracked, the guided setup, and a search to add any one goal. -->
     <app-goals-bar></app-goals-bar>
+    @if (hasCharacter) {
+        <!-- The DDOBuilder import's totals for stats no tracked row shows: see CharacterTotalsService. -->
+        <div class="character-totals-line" role="group" aria-label="Character totals">
+            <span class="character-totals-title">Character@if (characterLevel !== null) { · Level {{characterLevel}}}</span>
+            @for (total of characterLine; track total.def.key) {
+                <span class="character-total" [title]="describeCharacterTotal(total)">
+                    {{total.def.label}} <strong>{{formatCharacterValue(total)}}</strong>
+                    @if (formatCharacterChange(total); as change) {
+                        <span class="character-change">({{change}})</span>
+                    }
+                </span>
+            }
+            <button type="button" class="character-totals-more" [attr.aria-pressed]="showAllCharacterStats"
+                (click)="showAllCharacterStats = !showAllCharacterStats">{{showAllCharacterStats ? 'Fewer' : 'Show all'}}</button>
+        </div>
+    }
     <!-- Only this view uses it, so it lives here rather than in the page header.
          Set once and left: it can scroll away with the list. -->
     <div class="tracked-affix-groupby segmented-toggle" role="group" aria-label="Group build goals by">

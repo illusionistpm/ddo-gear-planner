@@ -1,5 +1,5 @@
 import { AffixUiService } from '../affixes/affix-ui.service';
-import { Component, DoCheck, ElementRef, OnDestroy, OnInit, Input, ChangeDetectionStrategy, ChangeDetectorRef, ViewChild } from '@angular/core';
+import { Component, DoCheck, ElementRef, OnDestroy, OnInit, Input, ChangeDetectionStrategy, ChangeDetectorRef, ViewChild, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { skip } from 'rxjs/operators';
 
@@ -99,6 +99,11 @@ interface ChipBuild {
   availability?: RemainingAvailability;
 }
 
+import {
+  CharacterTotal, describeCharacterTotal, formatCharacterChange, formatCharacterValue
+} from '../planner/character-totals';
+import { CharacterTotalsService } from '../planner/character-totals.service';
+
 @Component({
     selector: 'app-effects-table',
     templateUrl: './effects-table.component.html',
@@ -151,6 +156,13 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
 
   @Input() sortOwnedToTop: boolean = true;
 
+  private readonly characterTotals = inject(CharacterTotalsService);
+  /** The Character line shows every stat the import read, not just the defenses. */
+  showAllCharacterStats = false;
+  readonly formatCharacterValue = formatCharacterValue;
+  readonly formatCharacterChange = formatCharacterChange;
+  readonly describeCharacterTotal = describeCharacterTotal;
+
   constructor(
     public equipped: EquippedService,
     public gearDB: GearDbService,
@@ -171,11 +183,39 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     this.boolAffixNames = [];
   }
 
+  /** The character's total for a tracked affix's stat (a DDOBuilder import's), if it has one. */
+  characterTotal(affixName: string): CharacterTotal | null {
+    return this.characterTotals.getTotalForAffix(affixName);
+  }
+
+  /** The character's level, when the build has a DDOBuilder import. */
+  get characterLevel(): number | null {
+    return this.characterTotals.getBaseline()?.level ?? null;
+  }
+
+  get hasCharacter(): boolean {
+    return !!this.characterTotals.getBaseline();
+  }
+
+  /**
+   * The stats for the Character line above the goals: the defenses every build sees (or, with
+   * Show all, every stat the import read), less those a tracked affix's row already shows.
+   */
+  get characterLine(): CharacterTotal[] {
+    const totals = this.characterTotals.getTotals();
+    if (!totals) {
+      return [];
+    }
+    return [...totals.values()].filter(total => (this.showAllCharacterStats || total.def.defense)
+      && !(total.def.affix && this.equipped.isImportantAffix(total.def.affix)));
+  }
+
   setGroupMode(mode: TrackedAffixGroupMode) {
     this.equipped.setTrackedAffixGroupMode(mode);
   }
 
   ngOnInit() {
+    this.goalsBarSubscriptions.add(this.characterTotals.getChanges().subscribe(() => this.cdr.markForCheck()));
     this.viewStateSubscription = this.equipped.getTrackedAffixViewState().subscribe(state => {
       this.groupMode = state.groupMode;
       this.collapsedAffixGroups = new Set(state.collapsed);

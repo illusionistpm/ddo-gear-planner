@@ -260,6 +260,20 @@ export class QueryParamsService {
   }
 
   /**
+   * Runs several changes - to the gear, the filters and more - as one edit: one pushed
+   * history entry, so one step of undo. Inside an outer holdingUrl() (the start page) it
+   * writes nothing, like any other change there.
+   */
+  asOneEdit(change: () => void): void {
+    this.holdingUrl(change);
+    if (this.holdingWrites > 0) {
+      return;
+    }
+    this.holdingUntilFirstEdit = false;
+    this.navigateWithParams(this.withBuildIdentityForUrl(this.getCombinedParams()), false);
+  }
+
+  /**
    * Opens the current build in the planner at `/`, its params in the URL -
    * a pushed entry, so Back returns to the page that called this. Ends any
    * hold.

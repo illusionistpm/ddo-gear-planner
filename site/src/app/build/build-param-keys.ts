@@ -17,6 +17,8 @@ export const TRACKED_KEY = 'tracked';
 /** Affixes the player has banned: an item or crafting option carrying one is never suggested. Repeated, like `tracked`. */
 export const BANNED_KEY = 'banned';
 export const NONGEAR_KEY = 'nongear';
+/** The character's non-gear stat baseline from a DDOBuilder import (planner/character-totals.ts). */
+export const CHAR_TOTALS_KEY = 'chartotals';
 /** The slotted filigrees, as JSON (planner/filigree-params.ts). */
 export const FILIGREE_KEY = 'filigree';
 export const LEVEL_RANGE_KEY = 'levelrange';
@@ -39,6 +41,7 @@ export const FIXED_BUILD_PARAM_KEYS = [
   BANNED_KEY,
   NONGEAR_KEY,
   FILIGREE_KEY,
+  CHAR_TOTALS_KEY,
   ...FILTER_PARAM_KEYS
 ] as const;
 

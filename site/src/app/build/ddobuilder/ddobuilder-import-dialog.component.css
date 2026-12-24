@@ -1,0 +1,82 @@
+:host {
+  --list-dialog-max-height: calc(100svh - 1rem);
+  --list-dialog-width: 40rem;
+}
+
+.ddob-paste {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.ddob-privacy {
+  font-size: 0.8rem;
+}
+
+.ddob-summary {
+  margin-top: var(--space-8);
+}
+
+.ddob-summary p {
+  margin: var(--space-2) 0 0;
+}
+
+.ddob-missing {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.ddob-gear,
+.ddob-effects {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.ddob-effects {
+  padding-left: var(--space-16);
+}
+
+.ddob-gear {
+  list-style: none;
+}
+
+.ddob-gear-row {
+  border-top: 1px solid var(--border-color);
+  column-gap: var(--space-8);
+  display: grid;
+  font-size: 0.85rem;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  padding: var(--space-2) 0;
+}
+
+.ddob-gear-slot {
+  color: var(--text-secondary);
+}
+
+.ddob-gear-item {
+  overflow-wrap: anywhere;
+}
+
+.ddob-gear-status {
+  color: var(--success-color);
+  white-space: nowrap;
+}
+
+.ddob-partial .ddob-gear-status,
+.ddob-not-found .ddob-gear-status {
+  color: var(--warning-color);
+}
+
+.ddob-gear-unmatched {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  grid-column: 2 / -1;
+  overflow-wrap: anywhere;
+}
+
+.ddob-check {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}

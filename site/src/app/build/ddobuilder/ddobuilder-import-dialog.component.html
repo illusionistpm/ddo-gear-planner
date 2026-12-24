@@ -1,0 +1,94 @@
+<app-list-dialog heading="Import from DDOBuilder" (closed)="close()">
+  <p class="list-dialog-note">
+    In DDOBuilder, open <strong>File ▸ Forum Export</strong>. Tick <strong>Gear</strong>, <strong>Weapon Damage</strong>,
+    <strong>Spell Powers</strong>, <strong>Level and Feat Selections</strong>, <strong>Enhancement Trees</strong>,
+    <strong>Destiny Trees</strong> and <strong>Self and Party Buffs</strong>, then copy it and paste it here.
+  </p>
+
+  <label class="list-dialog-field">
+    <span class="list-dialog-label">DDOBuilder's Forum Export</span>
+    <textarea class="list-dialog-input ddob-paste" rows="6" spellcheck="false" autocomplete="off"
+      placeholder="[font=courier]&#10;Character name: …&#10;Classes: …" [disabled]="loading"
+      [ngModel]="text" (ngModelChange)="setText($event)"></textarea>
+  </label>
+  <p class="list-dialog-note ddob-privacy">
+    Your paste stays in this browser. Only the numbers are saved with the build; your character's name isn't.
+  </p>
+
+  @if (loading) {
+    <p class="list-dialog-note" role="status">Loading…</p>
+  } @else if (notAnExport) {
+    <p class="list-dialog-error ddob-not-export" role="alert">
+      This doesn't look like a DDOBuilder Forum Export. It needs at least the Classes line and the ability scores.
+    </p>
+  } @else if (plan) {
+    <div class="ddob-summary" role="status">
+      <p class="ddob-found"><strong>Found:</strong> {{foundText}}</p>
+      @for (section of missing; track section.name) {
+        <p class="ddob-missing">Tick <strong>{{section.name}}</strong> in the export {{section.why}}.</p>
+      }
+      @for (warning of plan.parsed.warnings; track warning) {
+        <p class="ddob-missing">{{warning}}</p>
+      }
+    </div>
+
+    @if (plan.gear) {
+      <span class="list-dialog-section">Gear DDOBuilder had equipped</span>
+      @if (gearSetNote) {
+        <p class="list-dialog-note">{{gearSetNote}}</p>
+      }
+      <ul class="ddob-gear">
+        @for (result of plan.gear.results; track $index) {
+          <li class="ddob-gear-row" [class.ddob-not-found]="result.status === 'notFound'" [class.ddob-partial]="result.status === 'partial'">
+            <span class="ddob-gear-slot">{{result.slot ?? result.ddoSlot}}</span>
+            <span class="ddob-gear-item">{{result.item ?? result.ddoItem}}</span>
+            <span class="ddob-gear-status">
+              <i class="fas" [class.fa-check]="result.status === 'matched'" [class.fa-triangle-exclamation]="result.status !== 'matched'" aria-hidden="true"></i>
+              {{statusLabel(result.status)}}
+            </span>
+            @if (result.unmatched.length) {
+              <span class="ddob-gear-unmatched">Not found: {{result.unmatched.join('; ')}}</span>
+            }
+          </li>
+        }
+        @if (plan.gear.unmatchedFiligrees.length) {
+          <li class="ddob-gear-row ddob-partial">
+            <span class="ddob-gear-slot">Filigree</span>
+            <span class="ddob-gear-item">Not found: {{plan.gear.unmatchedFiligrees.join('; ')}}</span>
+          </li>
+        }
+      </ul>
+      <p class="list-dialog-note">Totals read high where an item that wasn't found gave bonuses.</p>
+      <label class="ddob-check">
+        <input type="checkbox" class="ddob-equip" [(ngModel)]="equipGear">
+        Equip DDOBuilder's gear in the planner (replaces your current gear)
+      </label>
+    }
+
+    <span class="list-dialog-section">What importing does</span>
+    <ul class="ddob-effects">
+      @if (plan.levelRange) {
+        <li>Sets the item levels to {{plan.levelRange[0]}}–{{plan.levelRange[1]}}.</li>
+      }
+      <li>
+        @if (currentEntries) {
+          Clears your {{currentEntries}} Non-gear {{currentEntries === 1 ? 'entry' : 'entries'}}.
+        }
+        @if (plan.entries.length) {
+          Adds what you have that competes with gear: {{entryNames}}.
+        } @else {
+          Finds nothing you have that competes with gear.
+        }
+      </li>
+      @if (plan.missingForEffects.length) {
+        <li class="ddob-missing">Tick {{plan.missingForEffects.join(' and ')}} to find bonuses like Titan's Blood that compete with gear.</li>
+      }
+      <li>Shows your totals with the planner's gear on the Build Goals tab.</li>
+    </ul>
+  }
+
+  <div class="list-dialog-actions">
+    <button type="button" class="pill-button" (click)="close()">Cancel</button>
+    <button type="button" class="pill-button primary ddob-import" [disabled]="!plan" (click)="import()">Import</button>
+  </div>
+</app-list-dialog>

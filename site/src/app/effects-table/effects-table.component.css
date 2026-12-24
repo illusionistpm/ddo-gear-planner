@@ -762,3 +762,50 @@
 .category-section .tracked-affix-collapse-indicator {
     color: var(--text-secondary);
 }
+
+/* A DDOBuilder import's total for the row's stat: baseline plus the planner's gear. */
+.tracked-affix-character {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.tracked-affix-character strong {
+    color: var(--text-primary);
+}
+
+.character-change {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.character-totals-line {
+    align-items: baseline;
+    background: var(--surface-subtle-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    column-gap: var(--space-12);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    margin: var(--space-8) 0;
+    padding: var(--space-4) var(--space-8);
+    row-gap: var(--space-2);
+}
+
+.character-totals-title {
+    font-weight: 700;
+}
+
+.character-total {
+    white-space: nowrap;
+}
+
+.character-totals-more {
+    background: transparent;
+    border: 0;
+    color: var(--primary-color);
+    margin-left: auto;
+    padding: 0;
+}

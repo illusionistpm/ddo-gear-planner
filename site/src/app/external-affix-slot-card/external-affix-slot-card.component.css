@@ -10,7 +10,8 @@
 }
 
 /* Takes the header's colour, as a gear slot's badges do, and stands out on hover. */
-.external-add-button {
+.external-add-button,
+.external-import-button {
     align-items: center;
     background: transparent;
     border: 0;
@@ -22,7 +23,9 @@
 }
 
 .external-slot-header:hover .external-add-button,
-.external-add-button:focus-visible {
+.external-slot-header:hover .external-import-button,
+.external-add-button:focus-visible,
+.external-import-button:focus-visible {
     opacity: 1;
 }
 
@@ -99,4 +102,29 @@
 
 .show-on-hover {
     visibility: visible;
+}
+
+.external-import-button {
+    margin-left: auto;
+}
+
+.external-baseline-row {
+    align-items: center;
+    margin-top: var(--space-4);
+}
+
+.external-baseline-label {
+    font-weight: 600;
+}
+
+.external-baseline-totals {
+    background: transparent;
+    border: 0;
+    color: var(--primary-color);
+    padding: 0 var(--space-4);
+}
+
+.external-baseline-totals:hover,
+.external-baseline-totals:focus-visible {
+    text-decoration: underline;
 }

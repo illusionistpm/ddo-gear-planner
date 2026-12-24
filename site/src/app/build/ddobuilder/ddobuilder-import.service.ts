@@ -9,6 +9,7 @@ import { CharacterTotalsService } from '../../planner/character-totals.service';
 import { EquippedService } from '../../planner/equipped.service';
 import { FiligreeLoadoutService } from '../../planner/filigree-loadout.service';
 import { FiltersService } from '../../planner/filters.service';
+import { AppUpdateService } from '../../shared/app-update.service';
 import { QueryParamsService } from '../query-params.service';
 import { parseDdoBuilderExport } from './ddobuilder-forum-parse';
 import { DdoBuilderImportPlan, EffectSource, planDdoBuilderImport } from './ddobuilder-import';
@@ -36,14 +37,19 @@ export class DdoBuilderImportService {
     private readonly filters: FiltersService,
     private readonly characterTotals: CharacterTotalsService,
     private readonly queryParams: QueryParamsService,
+    private readonly updates: AppUpdateService,
   ) {
     this.rules = visibleTypeRulesOf(gearDb, affixSvc);
   }
 
-  /** Loads what planning needs (the names and the effects table); call before plan(). */
-  async load(): Promise<void> {
-    await this.names.load();
-    this.effects ??= ((await import('./ddobuilder-effects.json')).default as { sources: EffectSource[] }).sources;
+  /** Loads what planning needs (the names and the effects table); call before plan(). False when it couldn't. */
+  async load(): Promise<boolean> {
+    const names = await this.names.load();
+    if (!this.effects) {
+      const loaded = await this.updates.loadOnDemand('ddobuilder_effects', () => import('./ddobuilder-effects.json'));
+      this.effects = loaded ? (loaded.default as { sources: EffectSource[] }).sources : null;
+    }
+    return !!names && !!this.effects;
   }
 
   /** What importing `text` would do; null when it isn't a DDOBuilder Forum Export. */

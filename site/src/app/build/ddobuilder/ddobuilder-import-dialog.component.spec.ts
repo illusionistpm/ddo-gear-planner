@@ -15,6 +15,8 @@ import { FiltersService } from '../../planner/filters.service';
 import { AuthService } from '../../shared/auth.service';
 import { QueryParamsService } from '../query-params.service';
 import { forumExportBbcode } from './ddobuilder-forum-fixture';
+import { DdoBuilderImportDialogService } from './ddobuilder-import-dialog.service';
+import { DdoBuilderNamesService } from './ddobuilder-names.service';
 
 describe('Import from DDOBuilder', () => {
   const onboardingStateKey = 'ddo-planner-onboarding-state-v1';
@@ -184,5 +186,22 @@ describe('Import from DDOBuilder', () => {
     expect(TestBed.inject(CharacterTotalsService).getBaseline()).toBeNull();
     expect(query(fixture, '.external-baseline-row')).toBeNull();
     expect(query(fixture, '.character-totals-line')).toBeNull();
+  });
+
+  it('backs out when a deploy has removed what the dialog needs', async () => {
+    const fixture = createMain();
+    vi.spyOn(TestBed.inject(DdoBuilderNamesService), 'load').mockResolvedValue(null);
+
+    query(fixture, 'app-external-affix-slot-card .external-import-button')!.click();
+    const open = vi.fn();
+    const subscription = TestBed.inject(DdoBuilderImportDialogService).open$.subscribe(state => open(!!state));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(open.mock.calls.map(([isOpen]) => isOpen)).toEqual([false, true, false]);
+    }, { timeout: 5000 });
+    fixture.detectChanges();
+    subscription.unsubscribe();
+
+    expect(query(fixture, 'app-ddobuilder-import-dialog')).toBeNull();
   });
 });

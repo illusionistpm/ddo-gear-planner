@@ -61,7 +61,11 @@ export class DdoBuilderImportDialogComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.equipGear = this.source === 'start' || this.equipped.isBuildEmpty();
-    await this.importer.load();
+    if (!await this.importer.load()) {
+      // Without them every augment and buff would look unmatched. A newer deploy, if that's why, has offered its reload.
+      this.dialog.close();
+      return;
+    }
     this.loading = false;
     this.update();
     this.cdr.markForCheck();

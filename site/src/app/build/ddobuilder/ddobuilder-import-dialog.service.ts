@@ -1,5 +1,7 @@
-import { Injectable, Type } from '@angular/core';
+import { Injectable, Type, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
+
+import { AppUpdateService } from '../../shared/app-update.service';
 
 /** Where the import dialog was opened from, for analytics. */
 export type DdoBuilderImportSource = 'non_gear_card' | 'start';
@@ -17,6 +19,7 @@ export interface OpenDdoBuilderImport {
  */
 @Injectable({ providedIn: 'root' })
 export class DdoBuilderImportDialogService {
+  private readonly updates = inject(AppUpdateService);
   private readonly openSubject = new BehaviorSubject<OpenDdoBuilderImport | null>(null);
   /** Counts opens and closes, so a close while the component loads wins over the open. */
   private generation = 0;
@@ -25,9 +28,9 @@ export class DdoBuilderImportDialogService {
 
   async open(source: DdoBuilderImportSource): Promise<void> {
     const generation = ++this.generation;
-    const { DdoBuilderImportDialogComponent } = await import('./ddobuilder-import-dialog.component');
-    if (generation === this.generation) {
-      this.openSubject.next({ component: DdoBuilderImportDialogComponent, source });
+    const loaded = await this.updates.loadOnDemand('ddobuilder_import', () => import('./ddobuilder-import-dialog.component'));
+    if (loaded && generation === this.generation) {
+      this.openSubject.next({ component: loaded.DdoBuilderImportDialogComponent, source });
     }
   }
 

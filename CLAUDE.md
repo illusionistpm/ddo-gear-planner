@@ -112,7 +112,9 @@ and PR Checks fails when it isn't. So:
   that makes a parser raise can't be committed by the nightly either; the
   failed nightly uploads its `data-preview` (master uploads one only on
   failure), and its `fix-with-claude` job opens a fix PR from it, when the
-  repo has a Claude secret.
+  repo has a Claude secret. New data that builds but fails PR Checks' data
+  checks is committed anyway, and gets a fix PR the same way: until that
+  merges, every PR's `data-builder` check is red through no fault of its own.
 - **"Universal" is its own stacking channel; an unqualified bonus isn't.**
   `Universal Spell Power` / `Lore` / `Critical Damage` are companions that stack
   with each element's bonus. A bare "+N Spell Power" (or "Spell Critical Damage")

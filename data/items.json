@@ -8895,13 +8895,7 @@
         "url": "/page/Item:Auspicious_Bracers"
     },
     {
-        "affixes": [
-            {
-                "name": "",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
+        "affixes": [],
         "ml": 13,
         "name": "Aussiredar's Gem",
         "quests": [
@@ -126882,13 +126876,7 @@
         "url": "/page/Item:Ironwood_Khopesh_(level_25)"
     },
     {
-        "affixes": [
-            {
-                "name": "",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
+        "affixes": [],
         "ml": 13,
         "name": "Iskaryte's Gem",
         "quests": [
@@ -217768,13 +217756,7 @@
         "url": "/page/Item:Luminous_Truth"
     },
     {
-        "affixes": [
-            {
-                "name": "None",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
+        "affixes": [],
         "damage": {
             "dice": "1d2",
             "w": 1.0
@@ -238440,13 +238422,7 @@
         "url": "/page/Item:Oladren%27s_Great_Crossbow"
     },
     {
-        "affixes": [
-            {
-                "name": "None",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
+        "affixes": [],
         "ml": 13,
         "name": "Omaekrix's Gem",
         "quests": [
@@ -285735,13 +285711,7 @@
         "url": "/page/Item:Sustaining_Symbiont"
     },
     {
-        "affixes": [
-            {
-                "name": "None",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
+        "affixes": [],
         "ml": 11,
         "name": "Sventusk's Gem",
         "quests": [
@@ -291313,13 +291283,7 @@
         "url": "/page/Item:Thaarak_Wraps"
     },
     {
-        "affixes": [
-            {
-                "name": "None",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
+        "affixes": [],
         "ml": 11,
         "name": "Thadargix's Gem",
         "quests": [
@@ -311268,13 +311232,7 @@
         "url": "/page/Item:Vulkoorim_Pendant"
     },
     {
-        "affixes": [
-            {
-                "name": "None",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
+        "affixes": [],
         "ml": 11,
         "name": "Vuthesjing's Gem",
         "quests": [

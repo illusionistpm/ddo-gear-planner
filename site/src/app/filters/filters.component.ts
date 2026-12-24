@@ -258,7 +258,7 @@ export class FiltersComponent implements OnInit {
   /** Hands the file on to be read (MainComponent parses it), or says why not. */
   private loadTroveFile(file: File) {
     if (!file.name.toLowerCase().endsWith('.csv')) {
-      this.troveUploadStatus = `${file.name} isn't a .csv file: load the TroveExport.csv the Trove plugin wrote.`;
+      this.troveUploadStatus = `${file.name} isn't a .csv file: load the TroveExport CSV the Trove plugin wrote.`;
       return;
     }
     this.troveUploadStatus = '';

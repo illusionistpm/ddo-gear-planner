@@ -73,7 +73,7 @@
       <!-- The file goes in by the button or by dropping it here. -->
       <div class="owned-gear-drop" [class.dragging]="troveDragging"
         (dragover)="onTroveDragOver($event)" (dragleave)="troveDragging = false" (drop)="onTroveDrop($event)">
-        <label for="trove-upload" class="btn btn-success btn-sm w-100">Load TroveExport.csv</label>
+        <label for="trove-upload" class="btn btn-success btn-sm w-100">Load Trove export (.csv)</label>
         <span class="owned-gear-drop-hint" aria-hidden="true">or drop it here</span>
       </div>
       <input id="trove-upload" type="file" accept=".csv" style="display:none" (change)="onTroveFileSelected($event)">
@@ -98,7 +98,9 @@
         <p class="owned-gear-help">
           <a href='https://dungeonhelper.com/' target="_blank" rel="noreferrer">Dungeon Helper</a>'s Trove plugin reads the gear
           your characters own from the game and exports it to a CSV file. Loading that file here labels the gear you already own.
-          After exporting, the file is usually in
+          After exporting, look for <code>TroveExport.Inventory.csv</code> in
+          <code>C:\Users\USERNAME\AppData\Local\DungeonHelperData\plugins\Trove\SERVER\</code>.
+          Older versions of Dungeon Helper wrote <code>TroveExport.csv</code> to
           <code>C:\Users\USERNAME\AppData\Roaming\Dungeon Helper\plugins\Trove\SERVER\</code>.
         </p>
       </details>

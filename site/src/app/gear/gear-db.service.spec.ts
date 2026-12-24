@@ -37,6 +37,14 @@ describe('GearDbService', () => {
     expect(service.findGearBySlot('Weapon', 'Cannith Melee')?.name).toBe('Essence Crafting Melee');
   });
 
+  it('finds an item whose name has since been recapitalized', () => {
+    const service: GearDbService = TestBed.inject(GearDbService);
+    const ring = service.getGearBySlot('Ring1').find(item => /[a-z]/.test(item.name))!;
+
+    expect(service.findGearBySlot('Ring1', ring.name.toUpperCase())?.name).toBe(ring.name);
+    expect(service.findGearBySlot('Ring1', `${ring.name} no such item`)).toBeUndefined();
+  });
+
   it('adds non-named weapon augment slot choices to generated Essence Crafting blanks', () => {
     const service: GearDbService = TestBed.inject(GearDbService);
     const item = service.findGearBySlot('Weapon', 'Essence Crafting Melee');

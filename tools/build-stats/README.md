@@ -12,6 +12,12 @@ From the repository root, once `npx wrangler login` has been done in `worker/`:
 node tools/build-stats/export-builds.mjs            # or --no-names to drop build names
 ```
 
+In a Claude Code cloud session, skip `wrangler login`: the proxy adds the
+API token and `CLOUDFLARE_ACCOUNT_ID` is already set, so run
+`CLOUDFLARE_API_TOKEN=dummy node tools/build-stats/export-builds.mjs`. That
+token can't list accounts, so `wrangler whoami` fails there even though the
+export works; don't take that failure to mean there's no access.
+
 That writes `tools/build-stats/builds.local.json` (gitignored): each saved
 build's blob, name and timestamps, plus share links whose gear no saved build
 has. Owners become `u1`, `u2`, ...; emails, display names and user ids are
@@ -94,6 +100,30 @@ Builds posted as text (forum guides) can be ranked the same way:
 ```sh
 SUGGESTION_EVAL_GEAR_LISTS=lists.json SUGGESTION_EVAL_GEAR_LISTS_OUT=builds.json \
   npx ng test --watch=false --include src/app/suggestion-eval/gear-lists.spec.ts
+```
+
+## Swaps that make nothing worse
+
+`src/app/suggestion-eval/upgrade-swaps.spec.ts` asks, of each finished
+endgame build in the export, whether some change raises a tracked bonus type
+and lowers none (values capped at their best, no affix weights). It tries one
+item swap, two swaps where the second makes up the first's losses, a swap plus
+changing one chosen augment, and changing one augment alone. A swapped-in
+item's empty crafting slots are filled to restore losses first. The build is
+compared with its own empty crafting slots filled the same way, so a swap
+isn't credited for augments the player simply hasn't picked.
+`UPGRADE_EVAL_SKIP_SLOTS=Weapon|Offhand` leaves those slots alone, and the
+report counts the untracked affixes each build's best swap gives up. From `site/`,
+about 15 seconds a build, so shard it:
+
+```sh
+for k in 0 1 2 3; do
+  NODE_OPTIONS=--max-old-space-size=2048 UPGRADE_EVAL_SHARD=$k/4 \
+  UPGRADE_EVAL_BUILDS=$PWD/../tools/build-stats/builds.local.json \
+  UPGRADE_EVAL_REPORT=$PWD/../tools/build-stats/upgrades-$k.local.json \
+    npx ng test --watch=false --include src/app/suggestion-eval/upgrade-swaps.spec.ts &
+done; wait
+python3 ../tools/build-stats/merge-upgrades.py ../tools/build-stats/upgrades-*.local.json
 ```
 
 ## The synthetic harness

@@ -9,6 +9,7 @@ import { FiligreeDbService } from '../gear/filigree-db.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { ItemBonusService } from '../gear/item-bonus.service';
 import { BuildModel, buildModelOf, snapshotFromBlob } from '../planner/build-snapshot';
+import { SwapDeps } from '../planner/upgrade-swaps';
 import { BuildComparison, compareBuilds } from './build-comparison';
 
 /**
@@ -47,6 +48,11 @@ export class BuildCompareService {
       }));
     }
     return this.models.get(blob) ?? null;
+  }
+
+  /** What evaluateSwap needs to work out a build with one item changed and its totals. */
+  swapDeps(): SwapDeps {
+    return { gearDb: this.gearDb, filigreeDb: this.filigreeDb, affixSvc: this.affixSvc, rules: this.rules };
   }
 
   compare(a: BuildModel, b: BuildModel): BuildComparison {

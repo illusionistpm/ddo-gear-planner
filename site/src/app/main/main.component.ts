@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, OnDestroy, OnInit, Type, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, combineLatest, distinctUntilChanged, take } from 'rxjs';
@@ -26,6 +26,8 @@ import { ListReturnService } from '../build/list-return.service';
 import { QueryParamsService } from '../build/query-params.service';
 import { ShoppingListViewService } from '../planner/shopping-list/shopping-list-view.service';
 import { CraftingSlotsViewService } from '../planner/crafting-slots/crafting-slots-view.service';
+import { UpgradesViewService } from '../upgrades/upgrades-view.service';
+import { AppUpdateService } from '../shared/app-update.service';
 import { SuggestionDrawerService } from '../suggestion-drawer/suggestion-drawer.service';
 import { SupportLinkComponent } from '../support-link/support-link.component';
 import { BuildActionsComponent, BuildActionsMenu, NEW_BUILD_CONFIRM_MESSAGE } from '../build-actions/build-actions.component';
@@ -72,6 +74,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   private filterSheetSubscription?: Subscription;
   private releaseFilterCloseRequest?: CloseRequestRelease;
   private readonly tapShield = inject(TapShieldService);
+  private readonly upgradesView = inject(UpgradesViewService);
+  private readonly updates = inject(AppUpdateService);
   private releaseRankLegendShield?: TapShieldRelease;
   filterPeekSuppressed = false;
   /** The intro has just been finished: its closing "you're all set" message is up. */
@@ -160,6 +164,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   shoppingListOpen = false;
   /** Whether the Equipment panel shows the crafting slots view rather than the gear cards. */
   craftingSlotsOpen = false;
+  private upgradesSubscription?: Subscription;
+  /** Whether the Equipment panel shows the Upgrades view rather than the gear cards. */
+  upgradesOpen = false;
+  /** The Upgrades view, loaded the first time it opens: it and what it computes with stay out of the initial bundle. */
+  upgradesComponent: Type<unknown> | null = null;
+  upgradesLoadFailed = false;
 
   onSortOwnedToTopChanged(value: boolean) {
     this.sortOwnedToTop = value;
@@ -324,6 +334,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     this.craftingSlotsSubscription = this.craftingSlotsView.isOpen$.subscribe(open => {
       this.craftingSlotsOpen = open;
     });
+    this.upgradesSubscription = this.upgradesView.isOpen$.subscribe(open => {
+      this.upgradesOpen = open;
+      if (open && !this.upgradesComponent) {
+        this.loadUpgrades();
+      }
+    });
     // The chips and count show the filters as edited, held changes included.
     this.filterSubscription = this.filters.getEditedFilters().subscribe(itemFilters => {
       this.itemFilters = itemFilters;
@@ -381,6 +397,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ownershipMemoAuthSubscription?.unsubscribe();
     this.shoppingListSubscription?.unsubscribe();
     this.craftingSlotsSubscription?.unsubscribe();
+    this.upgradesSubscription?.unsubscribe();
     for (const slotSubscription of this.slotSubscriptions) {
       slotSubscription.unsubscribe();
     }
@@ -634,6 +651,25 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   showItems() {
     if (this.craftingSlotsOpen) {
       this.craftingSlotsView.close();
+    }
+    if (this.upgradesOpen) {
+      this.upgradesView.close();
+    }
+  }
+
+  showUpgrades() {
+    if (!this.upgradesOpen) {
+      this.upgradesView.open('switch');
+    }
+  }
+
+  async loadUpgrades(): Promise<void> {
+    this.upgradesLoadFailed = false;
+    const loaded = await this.updates.loadOnDemand('upgrades', () => import('../upgrades/upgrades.component'));
+    if (loaded) {
+      this.upgradesComponent = loaded.UpgradesComponent;
+    } else {
+      this.upgradesLoadFailed = true;
     }
   }
 

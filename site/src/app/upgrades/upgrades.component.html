@@ -1,0 +1,82 @@
+<div class="upgrades-bar">
+  <p class="upgrades-lead">
+    One-item swaps that raise your tracked affixes, best first: those that lower none, then those that
+    lower one. Your augments move to the new item.
+  </p>
+</div>
+
+<!-- Always there, so a screen reader hears when the list changes. -->
+<p class="upgrades-status" role="status">
+  @if (searching) {
+    <span class="fas fa-spinner fa-spin" aria-hidden="true"></span> Looking for upgrades…
+  }
+</p>
+
+@if (!tracksAffixes) {
+  <p class="upgrades-none">Track some affixes in your build goals first: upgrades are judged by what you track.</p>
+} @else if (!hasGear) {
+  <p class="upgrades-none">Equip some gear first: upgrades are swaps for what you're wearing.</p>
+} @else if (search && !visible.length && !searching) {
+  <p class="upgrades-none">
+    No single swap raises a tracked affix while lowering at most one other.
+  </p>
+} @else if (visible.length) {
+  <ol class="upgrades-list" [class.stale]="searching">
+    @for (swap of visible; track swapKey(swap)) {
+      <li class="upgrade" [class.trade]="swap.lowered.length">
+        <div class="upgrade-head">
+          <span class="upgrade-slot"><app-slot-icon [slot]="swap.slot"></app-slot-icon>{{slotName(swap.slot)}}</span>
+          <span class="upgrade-items">
+            <span class="upgrade-from">{{swap.current.name}}</span>
+            <i class="fas fa-arrow-right upgrade-arrow" aria-label="to"></i>
+            <span class="upgrade-to">{{swap.item.name}}</span>
+            <span class="upgrade-ml">ML {{swap.item.ml}}</span>
+          </span>
+        </div>
+        <ul class="upgrade-changes" aria-label="Tracked affixes it changes">
+          @for (change of swap.raised; track change.name) {
+            <li class="upgrade-change up"><i class="fas fa-arrow-up" aria-hidden="true"></i> {{changeText(change)}}</li>
+          }
+          @for (change of swap.lowered; track change.name) {
+            <li class="upgrade-change down"><i class="fas fa-arrow-down" aria-hidden="true"></i> {{changeText(change)}}</li>
+          }
+        </ul>
+        @if (swap.emptySlots.length) {
+          <p class="upgrade-empty-slots">Plus {{emptySlotsText(swap)}}</p>
+        }
+        @if (craftingOf(swap); as crafting) {
+          @if (crafting.length) {
+            <p class="upgrade-crafting">With {{crafting.join(', ')}}</p>
+          }
+        }
+        <div class="upgrade-actions">
+          <button type="button" class="pill-button upgrade-details-toggle" [attr.aria-expanded]="isOpen(swap)" (click)="toggleDetails(swap)">
+            <i class="fas" [class.fa-chevron-down]="isOpen(swap)" [class.fa-chevron-right]="!isOpen(swap)" aria-hidden="true"></i>
+            Details
+          </button>
+          <button type="button" class="pill-button primary upgrade-equip" (click)="equip(swap)">Equip</button>
+        </div>
+        @if (isOpen(swap)) {
+          @if (comparisonOf(swap); as comparison) {
+            <div class="upgrade-details">
+              <div class="upgrade-cards">
+                <section class="upgrade-card" aria-label="The item you're wearing">
+                  <h4 class="upgrade-card-title"><span class="upgrade-card-role">Now</span> {{swap.current.name}}</h4>
+                  <ng-container *ngComponentOutlet="gearDescription; inputs: cardInputsOf(swap.current)"></ng-container>
+                </section>
+                <section class="upgrade-card" aria-label="The item that would replace it">
+                  <h4 class="upgrade-card-title"><span class="upgrade-card-role">Swap in</span> {{swap.item.name}}</h4>
+                  <ng-container *ngComponentOutlet="gearDescription; inputs: cardInputsOf(swap.item)"></ng-container>
+                </section>
+              </div>
+              <app-comparison-results [comparison]="comparison"></app-comparison-results>
+            </div>
+          }
+        }
+      </li>
+    }
+  </ol>
+  @if (remaining > 0) {
+    <button type="button" class="pill-button upgrades-more" (click)="showMore()">Show more ({{remaining}})</button>
+  }
+}

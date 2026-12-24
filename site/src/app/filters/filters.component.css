@@ -218,3 +218,35 @@
   margin-bottom: var(--space-8);
 }
 
+
+.owned-gear-label {
+  color: var(--text-secondary);
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: var(--space-4);
+}
+
+.owned-gear-character {
+  margin-bottom: var(--space-4);
+}
+
+/* Copy and "load a CSV export": links in the help text, that act rather than go. */
+.owned-gear-copy,
+.owned-gear-csv {
+  background: none;
+  border: 0;
+  color: var(--link-color);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.owned-gear-where {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.owned-gear-copy {
+  margin-left: var(--space-4);
+}

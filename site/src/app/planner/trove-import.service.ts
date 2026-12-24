@@ -2,12 +2,18 @@ import { Injectable } from '@angular/core';
 
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
+import { TroveJsonError, TroveJsonFile, isTroveSnapshotName, parseTroveJson } from './trove-json';
 import { TroveImportCounts, UserGearService, troveNameKey } from './user-gear.service';
 
+/** Why an import loaded nothing, in words for the player. The gear loaded before is kept. */
+export class TroveImportError extends Error { }
+
 /**
- * Loads a TroveExport.csv - Dungeon Helper's Trove plugin's list of the gear a
- * player's characters own - into UserGearService, from either place that
- * offers it: the planner's Owned Gear panel and the start page.
+ * Loads what Dungeon Helper's Trove plugin knows of the gear a player's characters own into
+ * UserGearService, from every place that offers it: the Owned Gear panel, the planner's
+ * wrap-up and the shopping list. It reads either Trove's own folder of JSON files, which it
+ * keeps up to date and which say what each character is wearing (preferred), or the CSV it
+ * exports on request.
  */
 @Injectable({
   providedIn: 'root'
@@ -19,9 +25,56 @@ export class TroveImportService {
     private readonly analytics: AnalyticsService
   ) { }
 
-  /** Whether the file is named as the plugin names it: a .csv. */
+  /** Whether the file is named as the plugin names its export: a .csv. */
   isTroveFileName(name: string): boolean {
     return name.toLowerCase().endsWith('.csv');
+  }
+
+  /**
+   * Loads what the player chose: Trove's folder (or files from it), or a CSV export. A folder
+   * may hold both - Dungeon Helper 5 exports the CSV next to the account folders - and then the
+   * JSON wins, as it says more. Throws a TroveImportError when there's nothing to load.
+   */
+  async importFiles(files: readonly File[]): Promise<TroveImportCounts> {
+    const snapshots = files.filter(file => isTroveSnapshotName(file.name));
+    if (snapshots.length) {
+      return this.importJsonFiles(snapshots);
+    }
+    const csv = files.find(file => this.isTroveFileName(file.name));
+    if (csv) {
+      return this.importFile(csv);
+    }
+    throw new TroveImportError(files.length === 1
+      ? `${files[0].name} isn't a Trove file: choose your server's folder inside Trove's folder, or the CSV it exported.`
+      : 'No Trove files found there: choose your server\'s folder inside Trove\'s folder.');
+  }
+
+  private async importJsonFiles(files: readonly File[]): Promise<TroveImportCounts> {
+    // One at a time: a character's inventory alone can be a few megabytes.
+    const read: TroveJsonFile[] = [];
+    for (const file of files) {
+      read.push({ name: file.name, path: file.webkitRelativePath ?? '', text: await readFileText(file) });
+    }
+    return this.importJson(read);
+  }
+
+  importJson(files: readonly TroveJsonFile[]): TroveImportCounts {
+    let parsed;
+    try {
+      parsed = parseTroveJson(files);
+    } catch (error) {
+      throw error instanceof TroveJsonError ? new TroveImportError(error.message) : error;
+    }
+    const itemNames = new Set(this.gearDb.getAllItemNames().map(troveNameKey));
+    const optionNames = new Set(this.gearDb.getTroveTrackableCraftingOptionNames().map(troveNameKey));
+    const counts = this.userGear.importRows(parsed.rows, itemNames, optionNames, parsed.characters);
+    this.userGear.recordImport(parsed.server ?? 'your Trove folder', counts, new Date(), 'folder');
+    this.analytics.track('import_trove_folder', {
+      imported_item_count_bucket: countBucket(counts.items),
+      imported_augment_count_bucket: countBucket(counts.augments),
+      character_count_bucket: countBucket(parsed.characters.length)
+    });
+    return counts;
   }
 
   /** Reads the file and keeps the rows naming gear or augments the planner knows. */

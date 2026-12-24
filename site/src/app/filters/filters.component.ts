@@ -1,6 +1,10 @@
 import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TroveImportInfo, UserGearService } from '../planner/user-gear.service';
+import { TroveImportError, TroveImportService } from '../planner/trove-import.service';
+import { TroveCharacter } from '../planner/trove-json';
+import { droppedFiles } from '../planner/dropped-files';
+import { Clipboard } from '../shared/clipboard';
 
 import { FiltersService } from '../planner/filters.service';
 import { AnalyticsService } from '../shared/analytics.service';
@@ -22,6 +26,14 @@ interface BonusSystemOption {
 
 /** The sheet's sections, which fold away on a phone. */
 export type FilterPanelKey = 'content' | 'types' | 'owned' | 'bonuses';
+
+/** Where Dungeon Helper 5 keeps Trove's files: a folder per server inside. Windows' file dialogs accept it pasted. */
+export const TROVE_FOLDER_PATH = '%LOCALAPPDATA%\\DungeonHelperData\\plugins\\Trove';
+
+/** A character's value in the "Building for" list. */
+export function characterKey(character: { name: string, account?: string }): string {
+  return `${character.account ?? ''}/${character.name}`;
+}
 
 /** Below this the sheet is one column: its sections fold, and only Content starts open. */
 const NARROW_QUERY = '(max-width: 767.98px)';
@@ -67,7 +79,6 @@ export class FiltersComponent implements OnInit {
 
   sortOwnedToTop: boolean = true;
 
-  @Output() troveFileSelected = new EventEmitter<File>();
   @Output() sortOwnedToTopChanged = new EventEmitter<boolean>();
   readonly bonusSystems: BonusSystemOption[] = ITEM_BONUS_KINDS.map(kind => ({ kind, name: ITEM_BONUS_SYSTEM_NAMES[kind] }));
   troveUploadStatus: string = '';
@@ -75,6 +86,19 @@ export class FiltersComponent implements OnInit {
   importInfo: TroveImportInfo | null = null;
   /** A file is being dragged over the Owned Gear drop area. */
   troveDragging = false;
+  /** Files are being read. */
+  troveLoading = false;
+  readonly troveFolderPath = TROVE_FOLDER_PATH;
+  trovePathCopied = false;
+  /** The characters the gear came from, for "Building for". */
+  troveCharacters: readonly TroveCharacter[] = [];
+  /** The chosen character's characterKey, or '' for any character. */
+  buildingForKey = '';
+  /** Whether the gear says what's worn: only Trove's folder does. */
+  troveKnowsWorn = false;
+  countWornElsewhere = true;
+  readonly characterKey = characterKey;
+  private readonly troveImport = inject(TroveImportService);
   readonly loadedAgo = loadedAgo;
 
   /** One column, on a phone: the sections fold, and only Content starts open. */
@@ -119,6 +143,26 @@ export class FiltersComponent implements OnInit {
   updateUserGearCount() {
     this.userGearCount = this.userGear.size;
     this.importInfo = this.userGear.getImportInfo();
+    this.troveCharacters = this.userGear.getCharacters();
+    const target = this.userGear.getBuildingFor();
+    this.buildingForKey = target ? characterKey(target) : '';
+    this.troveKnowsWorn = this.userGear.knowsWornGear;
+    this.countWornElsewhere = this.userGear.getCountWornElsewhere();
+  }
+
+  onBuildingForChanged(key: string) {
+    const character = this.troveCharacters.find(c => characterKey(c) === key) ?? null;
+    this.userGear.setBuildingFor(character);
+    this.analytics.track('trove_building_for', { chosen: !!character, character_count_bucket: String(this.troveCharacters.length) });
+  }
+
+  onCountWornElsewhereChanged(count: boolean) {
+    this.userGear.setCountWornElsewhere(count);
+    this.analytics.track('trove_count_worn_elsewhere', { enabled: count });
+  }
+
+  copyTroveFolderPath() {
+    this.trovePathCopied = Clipboard.copy(this.troveFolderPath);
   }
 
   /** Whether a section shows: always, unless the sheet is narrow and it is folded. */
@@ -161,12 +205,12 @@ export class FiltersComponent implements OnInit {
     this.troveDragging = true;
   }
 
-  onTroveDrop(event: DragEvent) {
+  async onTroveDrop(event: DragEvent) {
     event.preventDefault();
     this.troveDragging = false;
-    const file = event.dataTransfer?.files?.[0];
-    if (file) {
-      this.loadTroveFile(file);
+    const files = await droppedFiles(event.dataTransfer);
+    if (files.length) {
+      await this.loadTroveFiles(files);
     }
   }
 
@@ -245,24 +289,32 @@ export class FiltersComponent implements OnInit {
     this.packMode = mode;
   }
 
-  onTroveFileSelected(event: Event) {
+  /** The folder picker's or the CSV picker's choice. */
+  async onTroveFilesSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) {
-      this.loadTroveFile(file);
-    }
-    // The same file again should load again, so the input forgets it.
+    const files = Array.from(input.files ?? []);
+    // The same choice again should load again, so the input forgets it.
     input.value = '';
+    if (files.length) {
+      await this.loadTroveFiles(files);
+    }
   }
 
-  /** Hands the file on to be read (MainComponent parses it), or says why not. */
-  private loadTroveFile(file: File) {
-    if (!file.name.toLowerCase().endsWith('.csv')) {
-      this.troveUploadStatus = `${file.name} isn't a .csv file: load the TroveExport CSV the Trove plugin wrote.`;
-      return;
-    }
+  /** Reads the files, or says why nothing was loaded. */
+  private async loadTroveFiles(files: File[]) {
     this.troveUploadStatus = '';
-    this.troveFileSelected.emit(file);
+    this.troveLoading = true;
+    try {
+      await this.troveImport.importFiles(files);
+    } catch (error) {
+      if (!(error instanceof TroveImportError)) {
+        throw error;
+      }
+      this.troveUploadStatus = error.message;
+    } finally {
+      this.troveLoading = false;
+      this.updateUserGearCount();
+    }
   }
 
   onSortOwnedToTopChanged() {

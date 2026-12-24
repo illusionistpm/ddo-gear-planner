@@ -6,7 +6,7 @@ import { Subscription } from 'rxjs';
 
 import { AnalyticsService } from '../shared/analytics.service';
 import { AppUpdateService } from '../shared/app-update.service';
-import { TroveImportService } from '../planner/trove-import.service';
+import { TroveImportError, TroveImportService } from '../planner/trove-import.service';
 import { TroveImportCounts } from '../planner/user-gear.service';
 import { FriendShoppingList } from '../planner/shopping-list/friend-shopping-list.service';
 import { ShoppingListService } from '../planner/shopping-list/shopping-list.service';
@@ -71,6 +71,8 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
   showOwnershipPrompt = false;
   /** What a Trove export loaded from the prompt held. */
   troveLoadedHere: TroveImportCounts | null = null;
+  /** Why the prompt's Trove button loaded nothing. */
+  troveError = '';
   private readonly injector = inject(Injector);
   /** ShoppingListArrangeComponent, once loaded. */
   arrangeComponent: Type<unknown> | null = null;
@@ -383,15 +385,23 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
   /** The prompt's Trove button: the same import as the Filters sheet's Owned Gear. */
   async loadTrove(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []);
     input.value = '';
-    // Looked up when used: only this needs the trove import.
-    const troveImport = this.injector.get(TroveImportService);
-    if (!file || !troveImport.isTroveFileName(file.name)) {
+    if (!files.length) {
       return;
     }
+    // Looked up when used: only this needs the trove import.
+    const troveImport = this.injector.get(TroveImportService);
     this.analytics.track('ownership_prompt_trove', {});
-    this.troveLoadedHere = await troveImport.importFile(file);
+    this.troveError = '';
+    try {
+      this.troveLoadedHere = await troveImport.importFiles(files);
+    } catch (error) {
+      if (!(error instanceof TroveImportError)) {
+        throw error;
+      }
+      this.troveError = error.message;
+    }
     this.cdr.markForCheck();
   }
 

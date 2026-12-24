@@ -796,6 +796,11 @@
     margin: 0;
 }
 
+.shopping-ownership-text p.shopping-ownership-error {
+    color: var(--danger-color);
+    margin-top: var(--space-4);
+}
+
 .shopping-ownership-actions {
     display: flex;
     flex-wrap: wrap;

@@ -70,13 +70,21 @@
       <ng-container *ngTemplateOutlet="panelTitle; context: { $implicit: 'owned', title: 'Owned Gear' }"></ng-container>
       @if (isPanelOpen('owned')) {
       <div id="filterPanel-owned">
-      <!-- The file goes in by the button or by dropping it here. -->
+      <!-- Trove's folder (or a CSV export) goes in by the buttons or by dropping it here. -->
       <div class="owned-gear-drop" [class.dragging]="troveDragging"
         (dragover)="onTroveDragOver($event)" (dragleave)="troveDragging = false" (drop)="onTroveDrop($event)">
-        <label for="trove-upload" class="btn btn-success btn-sm w-100">Load Trove export (.csv)</label>
+        <label for="trove-folder" class="btn btn-success btn-sm w-100">Choose your Trove folder</label>
         <span class="owned-gear-drop-hint" aria-hidden="true">or drop it here</span>
       </div>
-      <input id="trove-upload" type="file" accept=".csv" style="display:none" (change)="onTroveFileSelected($event)">
+      <p class="owned-gear-help owned-gear-where">
+        Choose your server's folder in <code>{{troveFolderPath}}</code>
+        <button type="button" class="owned-gear-copy" (click)="copyTroveFolderPath()">{{trovePathCopied ? 'Copied' : 'Copy'}}</button>
+      </p>
+      <input id="trove-folder" type="file" webkitdirectory multiple style="display:none" (change)="onTroveFilesSelected($event)">
+      <input #csvInput id="trove-upload" type="file" accept=".csv" style="display:none" (change)="onTroveFilesSelected($event)">
+      @if (troveLoading) {
+        <p class="owned-gear-help" role="status">Reading your Trove files...</p>
+      }
       @if (troveUploadStatus) {
         <p class="owned-gear-error" role="alert">{{troveUploadStatus}}</p>
       }
@@ -85,26 +93,55 @@
           <span>
             @if (importInfo; as info) {
               {{info.items}} item{{info.items === 1 ? '' : 's'}} and {{info.augments}} augment{{info.augments === 1 ? '' : 's'}}
-              <span class="owned-gear-source">from {{info.fileName}}, loaded {{loadedAgo(info.loadedAt)}}</span>
+              <span class="owned-gear-source">from {{info.source === 'folder' ? 'your Trove folder for ' + info.fileName : info.fileName}}, loaded {{loadedAgo(info.loadedAt)}}</span>
             } @else {
               {{userGearCount}} item{{userGearCount === 1 ? '' : 's'}} loaded
             }
           </span>
           <button type="button" class="btn btn-sm btn-outline-danger" (click)="onClearUserGear()">Clear</button>
         </div>
+        @if (troveCharacters.length) {
+          <label class="owned-gear-label" for="trove-building-for">Building for</label>
+          <select id="trove-building-for" class="form-select form-select-sm owned-gear-character"
+            [value]="buildingForKey" (change)="onBuildingForChanged($any($event.target).value)">
+            <option value="">Any character</option>
+            @for (character of troveCharacters; track characterKey(character)) {
+              <option [value]="characterKey(character)" [selected]="characterKey(character) === buildingForKey">{{character.name}}@if (character.lastUpdated) { (seen {{loadedAgo(character.lastUpdated)}})}</option>
+            }
+          </select>
+          <p class="owned-gear-help">
+            @if (buildingForKey) {
+              Gear bound to another character doesn't count as owned.
+            } @else {
+              Choose a character, and gear bound to your other characters stops counting as owned.
+            }
+          </p>
+          @if (buildingForKey && troveKnowsWorn) {
+            <div class="form-check form-switch">
+              <input type="checkbox" class="form-check-input" id="countWornElsewhere" [ngModel]="countWornElsewhere"
+                (ngModelChange)="onCountWornElsewhereChanged($event)">
+              <label class="form-check-label" for="countWornElsewhere">Count gear my other characters are wearing</label>
+            </div>
+          }
+        }
       }
       <details class="owned-gear-howto">
-        <summary>How do I get this file?</summary>
+        <summary>How do I get this?</summary>
         <p class="owned-gear-help">
-          <a href='https://dungeonhelper.com/' target="_blank" rel="noreferrer">Dungeon Helper</a>'s Trove plugin reads the gear
-          your characters own from the game and exports it to a CSV file. Loading that file here labels the gear you already own.
-          After exporting, look for <code>TroveExport.Inventory.csv</code> in
-          <code>C:\Users\USERNAME\AppData\Local\DungeonHelperData\plugins\Trove\SERVER\</code>.
-          Older versions of Dungeon Helper wrote <code>TroveExport.csv</code> to
-          <code>C:\Users\USERNAME\AppData\Roaming\Dungeon Helper\plugins\Trove\SERVER\</code>.
+          <a href='https://dungeonhelper.com/' target="_blank" rel="noreferrer">Dungeon Helper</a>'s Trove plugin keeps a list of
+          the gear your characters own, and what they're wearing, up to date as you play. Copy the folder above and paste it
+          into the folder picker's address bar to get there, then choose your server. A character is listed once you've
+          logged into it with Dungeon Helper running.
+        </p>
+        <p class="owned-gear-help">
+          On Dungeon Helper 4, the folder is <code>%APPDATA%\Dungeon Helper\plugins\Trove</code>. Or
+          <button type="button" class="owned-gear-csv" (click)="csvInput.click()">load a CSV export</button>
+          (<code>TroveExport.Inventory.csv</code>, or <code>TroveExport.csv</code> from Dungeon Helper 4): it doesn't say
+          what's being worn.
         </p>
       </details>
-      <p class="owned-gear-help owned-gear-private">Your item data stays on this computer: it is never uploaded.</p>
+      <p class="owned-gear-help owned-gear-private">Your item data stays on this computer: your browser may say it's
+        uploading the files, but they're only read here.</p>
       <div class="form-check form-switch">
         <input type="checkbox" class="form-check-input" id="sortOwnedToTop" [(ngModel)]="sortOwnedToTop" (change)="onSortOwnedToTopChanged()">
         <label class="form-check-label" for="sortOwnedToTop">Sort owned items to top</label>

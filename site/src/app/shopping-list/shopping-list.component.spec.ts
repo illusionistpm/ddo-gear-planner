@@ -481,7 +481,7 @@ describe('ShoppingListComponent', () => {
       // Nothing here the trove has.
       show({}, 'all', [sword, step, augment]);
       expect(prompt()?.textContent).toContain('What do you already have?');
-      expect(prompt()?.textContent).toContain('Load your Trove export');
+      expect(prompt()?.textContent).toContain('Load your Trove folder');
       expect(prompt()?.querySelector('.shopping-ownership-trove')).not.toBeNull();
 
       service.hasOwnTicks.mockReturnValue(true);
@@ -498,7 +498,7 @@ describe('ShoppingListComponent', () => {
       service.isOwnershipPromptDismissed.mockReturnValue(false);
       show({});
       // The trove has one Ring, of the two the build needs.
-      expect(prompt()?.textContent).toContain('Your Trove export has ticked off 1 of 5 below');
+      expect(prompt()?.textContent).toContain('Your Trove data has ticked off 1 of 5 below');
     });
 
     it('remembers a Got it', () => {

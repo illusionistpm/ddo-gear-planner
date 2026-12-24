@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { TroveRow } from './trove-json';
 import { troveNameKey, UserGearService } from './user-gear.service';
 
 const STORAGE_KEY = 'ddo-user-gear';
@@ -14,13 +15,19 @@ describe('UserGearService', () => {
   let service: UserGearService;
   const valid = new Set(['dinosaur bone light crossbow', 'celestial sapphire ring', 'drow scimitar']);
 
+  const clearStorage = () => {
+    for (const key of [STORAGE_KEY, 'ddo-user-gear-characters', 'ddo-user-gear-building-for', 'ddo-user-gear-count-worn-elsewhere']) {
+      localStorage.removeItem(key);
+    }
+  };
+
   beforeEach(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    clearStorage();
     TestBed.configureTestingModule({});
     service = TestBed.inject(UserGearService);
   });
 
-  afterEach(() => localStorage.removeItem(STORAGE_KEY));
+  afterEach(clearStorage);
 
   describe('importFromTroveCsv', () => {
     it('keeps known items with where each copy is, quoted or not', () => {
@@ -31,23 +38,23 @@ describe('UserGearService', () => {
 
       expect(count).toEqual({ items: 2, augments: 0 });
       expect(service.getItemLocations('Dinosaur Bone Light Crossbow'))
-        .toEqual([{ character: '-', location: 'SharedBank', tab: 'Main', quantity: 1, binding: 'BtA' }]);
+        .toEqual([{ character: '-', account: 'HASH', location: 'SharedBank', tab: 'Main', quantity: 1, binding: 'BtA' }]);
       expect(service.getItemLocations('Celestial Sapphire Ring'))
-        .toEqual([{ character: 'Khalarim', location: 'Inventory', tab: '6', quantity: 1, binding: 'BtA' }]);
+        .toEqual([{ character: 'Khalarim', account: 'HASH', location: 'Inventory', tab: '6', quantity: 1, binding: 'BtA' }]);
     });
 
     it('reads how many copies each spot holds, and leaves unbound copies unmarked', () => {
       service.importFromTroveCsv(csv('HASH,Khalarim,Inventory,6,Drow Scimitar,3,None'), valid);
 
       expect(service.getItemLocations('Drow Scimitar'))
-        .toEqual([{ character: 'Khalarim', location: 'Inventory', tab: '6', quantity: 3 }]);
+        .toEqual([{ character: 'Khalarim', account: 'HASH', location: 'Inventory', tab: '6', quantity: 3 }]);
     });
 
     it('reads an export without the Quantity and Binding columns', () => {
       service.importFromTroveCsv(['SubscriptionHash,Character,Location,Tab,Name', 'HASH,A,Bank,Main,Drow Scimitar']
         .join('\n'), valid);
 
-      expect(service.getItemLocations('Drow Scimitar')).toEqual([{ character: 'A', location: 'Bank', tab: 'Main' }]);
+      expect(service.getItemLocations('Drow Scimitar')).toEqual([{ character: 'A', account: 'HASH', location: 'Bank', tab: 'Main' }]);
     });
 
     it('drops names that aren\'t known items, and the header', () => {
@@ -78,7 +85,7 @@ describe('UserGearService', () => {
 
       expect(count).toEqual({ items: 1, augments: 1 });
       expect(service.getItemLocations('Diamond of Heal +20'))
-        .toEqual([{ character: 'Khalarim', location: 'Inventory', tab: '6', quantity: 2 }]);
+        .toEqual([{ character: 'Khalarim', account: 'HASH', location: 'Inventory', tab: '6', quantity: 2 }]);
     });
 
     it('matches names however their spaces are doubled', () => {
@@ -117,6 +124,91 @@ describe('UserGearService', () => {
     expect(changes).toBe(2);
   });
 
+  describe('building for one character', () => {
+    // Khalarim and Gargret on one account, Denthalia on another; a shared bank; a ring worn by Gargret.
+    const rows = csv(
+      'HASH,Khalarim,Inventory,6,Drow Scimitar,1,BtC',
+      'HASH,Gargret,Bank,Main,Celestial Sapphire Ring,1,BtC',
+      'HASH,-,SharedBank,Main,Dinosaur Bone Light Crossbow,1,BtA',
+      'OTHER,Denthalia,Bank,Main,Dinosaur Bone Light Crossbow,1,None',
+    );
+    const worn = (character: string, binding?: string): TroveRow => ({
+      itemName: 'Celestial Sapphire Ring',
+      location: { character, account: 'HASH', location: 'Equipped', tab: '', slot: 'First Finger', ...(binding ? { binding } : {}) }
+    });
+
+    it('lists the characters the import names, without the shared banks', () => {
+      service.importFromTroveCsv(rows, valid);
+
+      expect(service.getCharacters()).toEqual([
+        { name: 'Denthalia', account: 'OTHER' }, { name: 'Gargret', account: 'HASH' }, { name: 'Khalarim', account: 'HASH' },
+      ]);
+    });
+
+    it('counts every copy until a character is chosen', () => {
+      service.importFromTroveCsv(rows, valid);
+
+      expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
+      expect(service.getItemLocations('Dinosaur Bone Light Crossbow')?.length).toBe(2);
+    });
+
+    it('then leaves out gear bound to another character, and gear on another account', () => {
+      service.importFromTroveCsv(rows, valid);
+      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
+
+      expect(service.hasItem('Drow Scimitar')).toBe(true);
+      expect(service.hasItem('Celestial Sapphire Ring')).toBe(false);
+      expect(service.getItemLocations('Dinosaur Bone Light Crossbow')?.map(l => l.character)).toEqual(['-']);
+      expect(service.getAllItemLocations('Celestial Sapphire Ring')?.length).toBe(1);
+    });
+
+    it('counts gear another character wears unless told not to, but never their bound gear', () => {
+      service.importRows([worn('Gargret')], valid);
+      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
+      expect(service.knowsWornGear).toBe(true);
+      expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
+
+      service.setCountWornElsewhere(false);
+      expect(service.hasItem('Celestial Sapphire Ring')).toBe(false);
+
+      service.setBuildingFor({ name: 'Gargret', account: 'HASH' });
+      expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
+
+      service.setCountWornElsewhere(true);
+      service.importRows([worn('Gargret', 'BtC')], valid);
+      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
+      expect(service.hasItem('Celestial Sapphire Ring')).toBe(false);
+    });
+
+    it('announces each choice, and keeps it for the next visit', () => {
+      service.importFromTroveCsv(rows, valid);
+      let changes = 0;
+      service.userItemsChanged$.subscribe(() => changes++);
+      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
+      service.setCountWornElsewhere(false);
+
+      const fresh = new UserGearService();
+      fresh.loadFromStorage();
+      expect(changes).toBe(2);
+      expect(fresh.getBuildingFor()).toEqual({ name: 'Khalarim', account: 'HASH' });
+      expect(fresh.getCountWornElsewhere()).toBe(false);
+      expect(fresh.hasItem('Celestial Sapphire Ring')).toBe(false);
+    });
+
+    it('forgets the choice when a new import doesn\'t have that character, and on Clear', () => {
+      service.importFromTroveCsv(rows, valid);
+      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
+      service.importFromTroveCsv(csv('HASH,Gargret,Bank,Main,Drow Scimitar,1,BtC'), valid);
+      expect(service.getBuildingFor()).toBeNull();
+
+      service.importFromTroveCsv(rows, valid);
+      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
+      service.clear();
+      expect(service.getBuildingFor()).toBeNull();
+      expect(service.getCharacters()).toEqual([]);
+    });
+  });
+
   describe('the last import', () => {
     afterEach(() => localStorage.removeItem('ddo-user-gear-import'));
 
@@ -141,7 +233,7 @@ describe('UserGearService', () => {
     it('persists an import and loads it into a fresh service', () => {
       service.importFromTroveCsv(csv('HASH,A,Bank,Main,Drow Scimitar,1,BtA'), valid);
 
-      const stored = [{ character: 'A', location: 'Bank', tab: 'Main', quantity: 1, binding: 'BtA' }];
+      const stored = [{ character: 'A', account: 'HASH', location: 'Bank', tab: 'Main', quantity: 1, binding: 'BtA' }];
       expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([{ itemName: 'Drow Scimitar', locations: stored }]);
 
       const fresh = new UserGearService();

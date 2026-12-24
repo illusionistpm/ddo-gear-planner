@@ -302,16 +302,77 @@ describe('FiltersComponent', () => {
     expect(labels.every(label => label.toLowerCase().includes('ravenloft'))).toBe(true);
   });
 
-  it('says why a file that isn\'t a .csv wasn\'t loaded', () => {
-    const loaded = vi.fn();
-    component.troveFileSelected.subscribe(loaded);
-    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#trove-upload')!;
-    Object.defineProperty(input, 'files', { value: [new File(['x'], 'notes.txt')], configurable: true });
+  /** Chooses files with the panel's input, as the browser would, and waits for them to load. */
+  async function choose(inputId: string, files: File[]): Promise<void> {
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(inputId)!;
+    Object.defineProperty(input, 'files', { value: files, configurable: true });
     input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
     fixture.detectChanges();
+  }
 
-    expect(loaded).not.toHaveBeenCalled();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.owned-gear-error')?.textContent).toContain("notes.txt isn't a .csv file");
+  function troveFile(name: string, data: unknown): File {
+    return new File([JSON.stringify(data)], name, { type: 'application/json' });
+  }
+
+  it('says why a file that isn\'t Trove\'s wasn\'t loaded', async () => {
+    await choose('#trove-upload', [new File(['x'], 'notes.txt')]);
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.owned-gear-error')?.textContent).toContain("notes.txt isn't a Trove file");
+    expect(TestBed.inject(UserGearService).size).toBe(0);
+  });
+
+  it('loads Trove\'s folder, then asks which character the build is for', async () => {
+    const userGear = TestBed.inject(UserGearService);
+    await choose('#trove-folder', [
+      troveFile('Khalarim-1494-inventory.json', {
+        Name: 'Khalarim', Server: 'Thrane', SubscriptionKeyHash: 'HASH', LastUpdated: new Date().toISOString(),
+        Inventory: [{ Container: 'Equipped', Tab: 13, Name: 'Legendary Heartshard', EquipsTo: ['Trinket'], Binding: 'BoundToAccount' }]
+      }),
+      troveFile('Gargret-1495-inventory.json', {
+        Name: 'Gargret', Server: 'Thrane', SubscriptionKeyHash: 'HASH',
+        Inventory: [{ Container: 'Inventory', Tab: 1, Name: 'Legendary Cranium Sphere', Binding: 'BoundToCharacter' }]
+      }),
+      new File(['ignored'], 'notes.txt'),
+    ]);
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.owned-gear-status')?.textContent?.replace(/\s+/g, ' '))
+      .toContain('2 items and 0 augments from your Trove folder for Thrane, loaded today');
+    const select = element.querySelector<HTMLSelectElement>('#trove-building-for')!;
+    expect(Array.from(select.options).map(option => option.textContent!.trim()))
+      .toEqual(['Any character', 'Gargret', 'Khalarim (seen today)']);
+    expect(userGear.hasItem('Legendary Cranium Sphere')).toBe(true);
+
+    select.value = select.options[2].value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(userGear.getBuildingFor()).toEqual({ name: 'Khalarim', account: 'HASH' });
+    expect(userGear.hasItem('Legendary Cranium Sphere')).toBe(false);
+    expect(userGear.hasItem('Legendary Heartshard')).toBe(true);
+    const worn = element.querySelector<HTMLInputElement>('#countWornElsewhere')!;
+    expect(worn.checked).toBe(true);
+
+    worn.click();
+    fixture.detectChanges();
+    expect(userGear.getCountWornElsewhere()).toBe(false);
+    userGear.clear();
+  });
+
+  it('keeps the gear it had when the folder can\'t be read', async () => {
+    const userGear = TestBed.inject(UserGearService);
+    userGear.importFromTroveCsv('HASH,A,Bank,Main,Drow Scimitar,1', new Set(['drow scimitar']));
+    await choose('#trove-folder', [
+      troveFile('A-1-inventory.json', { Name: 'A', Server: 'Thrane', Inventory: [] }),
+      troveFile('B-2-inventory.json', { Name: 'B', Server: 'Cormyr', Inventory: [] }),
+    ]);
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.owned-gear-error')?.textContent)
+      .toContain('come from 2 servers');
+    expect(userGear.hasItem('Drow Scimitar')).toBe(true);
+    userGear.clear();
   });
 
   it('says where the owned gear came from and when', () => {

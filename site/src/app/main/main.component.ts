@@ -7,7 +7,7 @@ import { GoalsBarService } from '../planner/goals-bar.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
 import { GearCompleteHint, GearCompleteHintService } from '../planner/gear-complete-hint.service';
-import { TroveImportService } from '../planner/trove-import.service';
+import { TroveImportError, TroveImportService } from '../planner/trove-import.service';
 import { TroveImportCounts, UserGearService } from '../planner/user-gear.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
@@ -82,6 +82,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   troveLoaded = false;
   /** What the wrap-up's own Trove button just loaded, to confirm it in place of the offer. */
   troveLoadedHere: TroveImportCounts | null = null;
+  /** Why the wrap-up's Trove button loaded nothing. */
+  troveError = '';
   private hintSubscriptions = new Subscription();
   /** For the wrap-up: the sign-in suggestion is only for someone signed out. */
   signedIn = false;
@@ -910,13 +912,21 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   /** The wrap-up's Trove button: the same import as the Filters sheet's Owned Gear. */
   async wrapUpLoadTrove(event: Event) {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []);
     input.value = '';
-    if (!file || !this.troveImport.isTroveFileName(file.name)) {
+    if (!files.length) {
       return;
     }
     this.analytics.track('wrap_up_action', { action: 'trove' });
-    this.troveLoadedHere = await this.troveImport.importFile(file);
+    this.troveError = '';
+    try {
+      this.troveLoadedHere = await this.troveImport.importFiles(files);
+    } catch (error) {
+      if (!(error instanceof TroveImportError)) {
+        throw error;
+      }
+      this.troveError = error.message;
+    }
   }
 
   gearCompleteOpenShoppingList() {
@@ -964,11 +974,6 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   dismissGearCompleteHint() {
     this.analytics.track('gear_complete_hint', { action: 'dismiss' });
     this.gearCompleteHints.dismiss();
-  }
-
-  /** A TroveExport.csv from the Filters sheet, which has already checked it is a .csv. */
-  onTroveFileSelected(file: File) {
-    void this.troveImport.importFile(file);
   }
 
   private refreshOnboardingState() {

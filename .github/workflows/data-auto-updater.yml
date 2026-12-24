@@ -25,6 +25,12 @@ jobs:
       script: ${{ steps.build.outcome }}
       site-build: ${{ steps.site-build.outcome }}
       site-test: ${{ steps.site-test.outcome }}
+      data-check: ${{ steps.data-check.outcome }}
+      # For report, which posts what they say.
+      problems: ${{ steps.problems.outputs.text }}
+      check-failures: ${{ steps.data-check.outputs.failures }}
+      # The commit this run made, if it got that far.
+      commit: ${{ steps.commit.outputs.commit_hash }}
 
     steps:
       # The Commit step pushes to master, past the ruleset that requires a
@@ -61,16 +67,27 @@ jobs:
           python -m playwright install chromium
 
       # Every run writes a preview to data-preview/, even one that fails: a
-      # failed nightly's is what fix-with-claude works from. Only master
-      # posts to Discord, and the Commit step below is master-only too. The
-      # checkout already holds the committed snapshot, and a page already on
-      # disk isn't downloaded again, so start from an empty one. build.py
-      # posts to Discord only when it fails or makes the data worse.
+      # failed nightly's is what fix-with-claude works from. The checkout
+      # already holds the committed snapshot, and a page already on disk isn't
+      # downloaded again, so start from an empty one.
       - name: Run script
         id: build
-        env:
-          DISCORD_HOOK: ${{ env.IS_MASTER == 'true' && secrets.AUTO_UPDATER_DISCORD_HOOK || '' }}
-        run: python data-builder/build.py --clear-snapshot --discord "$DISCORD_HOOK" --preview-dir data-preview
+        run: python data-builder/build.py --clear-snapshot --report "$RUNNER_TEMP/problems.md" --preview-dir data-preview
+
+      # Why the build failed, or what it found wrong; empty if nothing. The
+      # delimiter is random because the text quotes wiki pages.
+      - name: Keep the build's problems for the report
+        id: problems
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: |
+          [ -s "$RUNNER_TEMP/problems.md" ] || exit 0
+          delimiter=$(cat /proc/sys/kernel/random/uuid)
+          {
+            echo "text<<$delimiter"
+            head -c 6000 "$RUNNER_TEMP/problems.md" | iconv -c -f utf-8 -t utf-8
+            echo
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Check for substantive data changes
         id: data-changes
@@ -87,20 +104,9 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # The preview is published before the site build and tests, and even
-      # when build.py failed - a parser the wiki broke still uploads the
-      # pages it downloaded - so it is there to inspect when the new data, or
-      # a new page, is what broke something. Master uploads it only then.
       - name: Show data preview summary
         if: ${{ !cancelled() && hashFiles('data-preview/summary.md') != '' }}
         run: cat data-preview/summary.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload data preview
-        if: ${{ !cancelled() && hashFiles('data-preview/summary.md') != '' && (env.IS_MASTER != 'true' || failure()) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: data-preview
-          path: data-preview/
 
       # The site type-checks the generated JSON against game-data-types.ts, so
       # build it before committing: data the site can't compile against fails
@@ -138,6 +144,7 @@ jobs:
           fi
 
       - name: Commit
+        id: commit
         if: steps.data-changes.outputs.changed == 'true' && env.IS_MASTER == 'true'
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
@@ -150,24 +157,51 @@ jobs:
           # crafting devices into source_packs.json.
           file_pattern: data/*.json wiki-snapshot data-builder/source_packs.json
 
-      # Discord hears only about problems. build.py reports its own
-      # failures; this covers every other step, such as the site failing to
-      # build or test against the new data.
-      - name: Report failure to Discord
-        if: failure() && env.IS_MASTER == 'true' && steps.build.outcome != 'failure'
-        env:
-          DISCORD_HOOK: ${{ secrets.AUTO_UPDATER_DISCORD_HOOK }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # PR Checks' data checks, which would otherwise turn every open PR red
+      # with nobody on it. After the commit, not before: a vendor the wiki
+      # added and we can't place yet shouldn't hold back the rest of the data.
+      # Failing here hands it to fix-with-claude.
+      - name: Check the new data as PR Checks will
+        id: data-check
+        if: steps.data-changes.outputs.changed == 'true'
+        working-directory: data-builder
+        shell: bash
         run: |
-          [ -n "$DISCORD_HOOK" ] || exit 0
-          jq -n --arg content "**Data Auto Updater failed** - nothing was committed.
-          <$RUN_URL>" '{content: $content}' \
-            | curl -sS -H 'Content-Type: application/json' -d @- "$DISCORD_HOOK"
+          log="$RUNNER_TEMP/data-check.log"
+          failures=""
+          if ! python -m pytest 2>&1 | tee "$log"; then
+            failures=$(grep -oE '^(FAILED|ERROR) [^ ]+' "$log" | head -n 10 || true)
+            failures=${failures:-pytest failed}
+          fi
+
+          cp -R ../data "$RUNNER_TEMP/committed-data"
+          if ! python build.py --offline; then
+            failures+=$'\n'"The offline rebuild failed."
+          elif ! diff -rq "$RUNNER_TEMP/committed-data" ../data; then
+            failures+=$'\n'"data/ differs from an offline rebuild of its own snapshot."
+          fi
+
+          if [ -n "$failures" ]; then
+            echo "::error::The new data fails PR Checks (see above)."
+            delimiter=$(cat /proc/sys/kernel/random/uuid)
+            printf 'failures<<%s\n%s\n%s\n' "$delimiter" "$failures" "$delimiter" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      # Last, so that it is there whichever step failed: a parser the wiki
+      # broke still uploads the pages it downloaded, and data the site can't
+      # build or test against uploads itself. Master uploads it only on failure.
+      - name: Upload data preview
+        if: ${{ !cancelled() && hashFiles('data-preview/summary.md') != '' && (env.IS_MASTER != 'true' || failure()) }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: data-preview
+          path: data-preview/
 
   # When a nightly on master fails because the wiki changed under a parser
-  # (or the new data broke the site), Claude works out the fix from the
-  # failed run's preview and opens a PR for review, and Discord hears where
-  # it is. It can't merge: the Claude GitHub App isn't on the master ruleset's
+  # (or the new data broke the site, or fails PR Checks), Claude works out the
+  # fix from the failed run's preview and opens a PR for review; the report job
+  # says where it is. It can't merge: the Claude GitHub App isn't on the master ruleset's
   # bypass list, and the updater App's token never reaches this job.
   #
   # Needs one of two repository secrets: CLAUDE_CODE_OAUTH_TOKEN (from
@@ -179,9 +213,14 @@ jobs:
       failure() && github.ref == 'refs/heads/master' && (
         needs.build-data.outputs.script == 'failure' ||
         needs.build-data.outputs.site-build == 'failure' ||
-        needs.build-data.outputs.site-test == 'failure')
+        needs.build-data.outputs.site-test == 'failure' ||
+        needs.build-data.outputs.data-check == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      claude: ${{ steps.claude.outcome }}
+      result: ${{ steps.claude.outputs.structured_output }}
+      saved-patch: ${{ steps.unpushed.outputs.saved }}
     permissions:
       contents: write
       pull-requests: write
@@ -191,6 +230,8 @@ jobs:
       - name: Check out repository code
         uses: actions/checkout@v7
         with:
+          # With the run's own commit, when the data landed and then failed its checks.
+          ref: ${{ needs.build-data.outputs.commit || github.sha }}
           persist-credentials: false
 
       # Outside the checkout, so none of it can be committed by mistake.
@@ -244,7 +285,9 @@ jobs:
       # never committed or pushed. fix-notes/ holds Claude's commit message
       # and PR body; git ignores it.
       - name: Start the fix branch
+        id: branch
         run: |
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git checkout -b "claude/data-fix-${{ github.run_id }}"
           echo /fix-notes/ >> .git/info/exclude
 
@@ -267,7 +310,18 @@ jobs:
               got, and every wiki-snapshot page the run downloaded that is new or differs
               from the committed snapshot. If it is missing, the run failed before writing it.
 
-            Usually the wiki changed a page a parser reads. Follow CLAUDE.md, above all its
+            First run `gh pr list --state open --json url,title,headRefName`. If an earlier night's
+            claude/data-fix-* PR already fixes this same failure, open no second one: return its URL as pr_url.
+
+            If the step "Check the new data as PR Checks will" is what failed, the new data and
+            snapshot are already committed and checked out here. PR Checks is red on master and on
+            every open PR until this is fixed: `python -m pytest data-builder/tests` must pass, and
+            `python data-builder/build.py --offline` must leave the committed data/ unchanged. An unresolved source needs its
+            pack in data-builder/source_packs.json; say in the PR body what the pack rests on, and if
+            nothing in the snapshot settles it, say that it is a guess to check. Never relax a
+            check to make it pass.
+
+            Otherwise nothing was committed. Usually the wiki changed a page a parser reads. Follow CLAUDE.md, above all its
             "Game data" section:
             1. Fix the parser against the changed page in the preview, with tests.
             2. Copy into wiki-snapshot/ only the pages the fix needs, unchanged.
@@ -301,7 +355,7 @@ jobs:
             --max-turns 200
             --permission-mode acceptEdits
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python:*),Bash(python3:*),Bash(pytest:*),Bash(cp:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(diff:*),Bash(cd:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git branch:*),Bash(git rev-parse:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(npm run build),Bash(npm run lint),Bash(npm run admin:build),Bash(npx ng test:*)"
-            --json-schema '{"type":"object","properties":{"pr_url":{"type":"string","description":"The PR opened, or empty if none"},"summary":{"type":"string","description":"One or two sentences: what broke and what the PR does, or why there is no PR"}},"required":["pr_url","summary"]}'
+            --json-schema '{"type":"object","properties":{"pr_url":{"type":"string","description":"The PR opened, or the open one that already fixes this, or empty if none"},"summary":{"type":"string","description":"One or two sentences: what broke and what the PR does, or why there is no PR"}},"required":["pr_url","summary"]}'
 
       # Whatever Claude changed and didn't push - committed or not - as one
       # patch against the commit the run started from, so a fix that got
@@ -311,17 +365,18 @@ jobs:
         if: ${{ !cancelled() && steps.claude.outcome != 'skipped' }}
         env:
           BRANCH: claude/data-fix-${{ github.run_id }}
+          BASE: ${{ steps.branch.outputs.base }}
           PATCH: ${{ runner.temp }}/claude-fix/claude-fix.patch
         run: |
           git add -A
-          git diff --cached --quiet "$GITHUB_SHA" && exit 0
+          git diff --cached --quiet "$BASE" && exit 0
           # `git push -u` leaves this ref; the action's token is revoked by now.
           if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" >/dev/null \
             && git diff --cached --quiet "refs/remotes/origin/$BRANCH"; then
             exit 0
           fi
           mkdir -p "$(dirname "$PATCH")"
-          git diff --cached --binary "$GITHUB_SHA" > "$PATCH"
+          git diff --cached --binary "$BASE" > "$PATCH"
           echo "saved=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload unpushed work
@@ -331,36 +386,97 @@ jobs:
           name: claude-fix
           path: ${{ runner.temp }}/claude-fix/claude-fix.patch
 
+  # The run's one Discord message, once everything else is over. A job of its
+  # own, so that it still posts when the others fail, time out or never start,
+  # and with no checkout or install that could fail first. A clean run posts
+  # nothing. If posting fails the job does too, and GitHub's email says so.
+  report:
+    needs: [build-data, fix-with-claude]
+    if: always() && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      pull-requests: read
+    steps:
       - name: Report to Discord
-        if: ${{ !cancelled() }}
+        shell: bash
         env:
           DISCORD_HOOK: ${{ secrets.AUTO_UPDATER_DISCORD_HOOK }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
-          RESULT: ${{ steps.claude.outputs.structured_output }}
-          SAVED_PATCH: ${{ steps.unpushed.outputs.saved }}
+          BUILD: ${{ needs.build-data.result }}
+          COMMIT: ${{ needs.build-data.outputs.commit }}
+          PROBLEMS: ${{ needs.build-data.outputs.problems }}
+          CHECK_FAILURES: ${{ needs.build-data.outputs.check-failures }}
+          FIX: ${{ needs.fix-with-claude.result }}
+          CLAUDE: ${{ needs.fix-with-claude.outputs.claude }}
+          RESULT: ${{ needs.fix-with-claude.outputs.result }}
+          SAVED_PATCH: ${{ needs.fix-with-claude.outputs.saved-patch }}
         run: |
-          [ -n "$DISCORD_HOOK" ] || exit 0
-          pr_url=$(jq -r '.pr_url // ""' <<< "${RESULT:-{\}}")
-          summary=$(jq -r '.summary // ""' <<< "${RESULT:-{\}}")
-          patch_note=""
-          if [ "$SAVED_PATCH" = true ]; then
-            patch_note="
-          Its unpushed changes are in the run's claude-fix artifact: git apply claude-fix.patch on master."
+          if [ "$BUILD" = success ] && [ -z "$PROBLEMS" ]; then
+            echo "Nothing to report."
+            exit 0
           fi
-          if [ -n "$pr_url" ]; then
-            content="**Claude opened a fix for the failed data build** - review before merging: <$pr_url>
-          $summary"
-          elif [ "$CLAUDE_OUTCOME" = success ]; then
-            content="**Claude looked at the failed data build but opened no PR.**
-          $summary$patch_note
-          <$RUN_URL>"
-          elif [ "$CLAUDE_OUTCOME" = skipped ]; then
-            content="**Claude never started on the failed data build:** a setup step before it failed. See the fix-with-claude job's log.
-          <$RUN_URL>"
+
+          fix=""
+          if [ "$BUILD" = success ]; then
+            title="**Data build has problems** - it succeeded, but these need a look."
           else
-            content="**Claude couldn't run on the failed data build** (no CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret, or the action failed).$patch_note
-          <$RUN_URL>"
+            if [ -n "$COMMIT" ]; then
+              title="**Data Auto Updater failed** - the new data is on master, but a later step failed."
+            else
+              title="**Data Auto Updater failed** - nothing was committed."
+            fi
+            # Best effort from here: nothing that fails may stop the message.
+            step=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+              --jq '[.jobs[] | select(.name == "build-data") | .steps[] | select(.conclusion == "failure") | .name] | join(", ")') || step=""
+            [ -z "$step" ] || title+=$'\n'"Failed step: $step"
+
+            pr_url=$(jq -r '.pr_url // ""' <<< "$RESULT") || pr_url=""
+            summary=$(jq -r '.summary // ""' <<< "$RESULT") || summary=""
+            if [ -z "$pr_url" ] && [ "$FIX" != skipped ]; then
+              # Claude can open the PR and then run out of turns or time.
+              pr_url=$(gh api "repos/$REPO/pulls?state=open&head=$OWNER:claude/data-fix-$RUN_ID" \
+                --jq '.[0].html_url // ""') || pr_url=""
+            fi
+
+            if [ -n "$pr_url" ]; then
+              fix="**Claude has a fix** - review before merging: <$pr_url>"
+            elif [ "$FIX" = skipped ]; then
+              fix="Claude wasn't asked: this isn't a failure in the data or the code."
+            elif [ "$CLAUDE" = success ]; then
+              fix="**Claude looked but opened no PR.**"
+            elif [ "$CLAUDE" = failure ]; then
+              fix="**Claude couldn't fix it:** its step failed (no CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret, or the action failed)."
+            else
+              fix="**Claude never finished:** its job failed before it started, or timed out. See the fix-with-claude job's log."
+            fi
+            [ -z "$summary" ] || fix+=$'\n'"$summary"
+            if [ "$SAVED_PATCH" = true ]; then
+              fix+=$'\n'"Its unpushed changes are in the run's claude-fix artifact: git apply claude-fix.patch on ${COMMIT:-master}."
+            fi
           fi
-          jq -n --arg content "${content:0:1900}" '{content: $content}' \
-            | curl -sS -H 'Content-Type: application/json' -d @- "$DISCORD_HOOK"
+
+          # Discord rejects a message over 2000 characters. What to do comes
+          # first and the run's link always fits; the details are what's cut.
+          # The text quotes wiki pages, so it can't mention anyone.
+          jq -n --arg title "$title" --arg fix "$fix" --arg checks "$CHECK_FAILURES" --arg problems "$PROBLEMS" \
+            --arg footer $'\n\n'"<$RUN_URL>" '
+            ([$title, $fix, $checks, $problems] | map(select(. != "")) | join("\n\n")) as $body
+            | (1990 - ($footer | length)) as $room
+            | {
+                content: ((if ($body | length) > $room then $body[:$room - 1] + "…" else $body end) + $footer),
+                allowed_mentions: {parse: []}
+              }' > message.json
+          jq -r .content message.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [ -z "$DISCORD_HOOK" ]; then
+            echo "::error::No AUTO_UPDATER_DISCORD_HOOK secret, so nobody was told."
+            exit 1
+          fi
+          curl -sS --fail-with-body --retry 5 --retry-all-errors --max-time 30 \
+            -H 'Content-Type: application/json' -d @message.json "$DISCORD_HOOK"

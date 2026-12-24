@@ -1,4 +1,4 @@
-from build_problems import DISCORD_MESSAGE_LIMIT, MAX_LISTED, describe_problems, format_message, new_warnings
+from build_problems import MAX_LISTED, describe_problems, new_warnings
 
 
 def issue(severity, item, text='bad', category='unknown-type'):
@@ -39,10 +39,3 @@ def test_a_long_list_is_cut_short():
     assert 'Item 0' in sections[0]
     assert f'Item {MAX_LISTED}' not in sections[0]
     assert '...and 5 more' in sections[0]
-
-
-def test_a_message_fits_discord_and_keeps_the_run_link():
-    message = format_message('Title', ['x' * 5000], 'https://github.com/run/1')
-
-    assert len(message) <= DISCORD_MESSAGE_LIMIT
-    assert message.endswith('<https://github.com/run/1>')

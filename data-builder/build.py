@@ -14,7 +14,7 @@ from affix_descriptions import write_affix_descriptions
 from provenance_io import start_tooltip_capture
 from get_data_stats import get_data_stats, diff_data_stats, get_data_stats_description, check_stats_thresholds, get_unresolved_sources_in_data
 from validate_data import audit_data
-from build_problems import describe_problems, post_to_discord
+from build_problems import describe_problems
 import argparse
 from get_output_path import get_output_path
 from get_snapshot_path import get_snapshot_path
@@ -177,28 +177,27 @@ def write_failed_preview(previewDir, failure):
         print(f'Could not write the failed build\'s preview: {type(e).__name__}: {e}', file=sys.stderr)
 
 
-def run(clearSnapshot, discordURL, previewDir=None, offline=False):
-    """build_data, posting to Discord only when something is wrong.
+def write_report(reportPath, sections):
+    """What went wrong, for the caller to pass on. Empty when nothing did."""
+    if reportPath:
+        with open(reportPath, 'w', encoding='utf-8') as file:
+            file.write('\n\n'.join(section.strip() for section in sections))
 
-    The caller decides whether a run posts: the Data Auto Updater passes a
-    webhook only on master, whose runs also write a preview, so that a failed
-    nightly leaves its downloaded pages for the fix.
-    """
+
+def run(clearSnapshot, reportPath=None, previewDir=None, offline=False):
+    """build_data, leaving its problems - or why it failed - in reportPath."""
     try:
         problems = build_data(clearSnapshot, previewDir, offline=offline)
-    except BuildFailed as e:
-        write_failed_preview(previewDir, '\n'.join([e.reason, *(f" - {d}" for d in e.details)]))
-        if discordURL:
-            post_to_discord(discordURL, 'Data build failed', ['\n'.join([e.reason, *(f" - {d}" for d in e.details)])])
-        raise
-    except Exception as e:
-        write_failed_preview(previewDir, f"{type(e).__name__}: {e}")
-        if discordURL:
-            post_to_discord(discordURL, 'Data build failed', [f"{type(e).__name__}: {e}"])
+    except (BuildFailed, Exception) as e:
+        if isinstance(e, BuildFailed):
+            failure = '\n'.join([e.reason, *(f" - {d}" for d in e.details)])
+        else:
+            failure = f"{type(e).__name__}: {e}"
+        write_failed_preview(previewDir, failure)
+        write_report(reportPath, [failure])
         raise
 
-    if problems and discordURL:
-        post_to_discord(discordURL, 'Data build has problems', problems)
+    write_report(reportPath, problems)
 
 
 if __name__ == "__main__":
@@ -208,10 +207,11 @@ if __name__ == "__main__":
                       help='delete wiki-snapshot/ and download every page again')
     mode.add_argument('--offline', default=False, action='store_true',
                       help='build from the committed wiki-snapshot/ without contacting the wiki')
-    parser.add_argument('--discord', help='webhook to post to when the build fails or has problems')
+    parser.add_argument('--report', help='write why the build failed, or its problems, to this file (empty if none)')
     parser.add_argument('--preview-dir', help='write the build output, a diff and a summary here')
     args = parser.parse_args()
 
-    # build_data changes into data-builder/, so resolve this first.
+    # build_data changes into data-builder/, so resolve these first.
     previewDir = os.path.abspath(args.preview_dir) if args.preview_dir else None
-    run(args.clear_snapshot, args.discord, previewDir, offline=args.offline)
+    reportPath = os.path.abspath(args.report) if args.report else None
+    run(args.clear_snapshot, reportPath, previewDir, offline=args.offline)

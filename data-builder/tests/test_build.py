@@ -56,74 +56,54 @@ def test_offline_build_without_a_snapshot_stops_before_building(stubbed_build, m
 
 
 @pytest.fixture
-def posts(monkeypatch):
-    """Discord posts run() makes, as (title, sections)."""
-    sent = []
-    monkeypatch.setattr(build, 'post_to_discord', lambda url, title, sections: sent.append((title, sections)))
-    return sent
+def report(tmp_path):
+    return tmp_path / 'report.md'
 
 
-def test_a_clean_build_posts_nothing(stubbed_build, posts):
-    build.run(False, 'https://discord.example/hook', offline=True)
+def test_a_clean_build_reports_nothing(stubbed_build, report):
+    build.run(False, str(report), offline=True)
 
-    assert posts == []
+    assert report.read_text() == ''
 
 
-def test_a_build_with_problems_posts_them(stubbed_build, posts, monkeypatch):
+def test_a_build_with_problems_reports_them(stubbed_build, report, monkeypatch):
     monkeypatch.setattr(build, 'get_unresolved_sources_in_data', lambda: ['A Vendor'])
 
-    build.run(False, 'https://discord.example/hook', offline=True)
+    build.run(False, str(report), offline=True)
 
-    assert len(posts) == 1
-    title, sections = posts[0]
-    assert title == 'Data build has problems'
-    assert 'A Vendor' in sections[0]
+    assert 'A Vendor' in report.read_text()
 
 
-def test_warnings_already_in_the_data_are_not_posted_again(stubbed_build, posts, monkeypatch):
+def test_warnings_already_in_the_data_are_not_reported_again(stubbed_build, report, monkeypatch):
     warning = {'severity': 'warning', 'category': 'duplicate-affix', 'item': 'Sword', 'affix': 'Strength', 'issue': 'twice'}
     monkeypatch.setattr(build, 'audit_data', lambda: [warning])
 
-    build.run(False, 'https://discord.example/hook', offline=True)
+    build.run(False, str(report), offline=True)
 
-    assert posts == []
+    assert report.read_text() == ''
 
 
-def test_a_stats_drop_fails_the_build_and_posts_why(stubbed_build, posts, monkeypatch):
+def test_a_stats_drop_fails_the_build_and_reports_why(stubbed_build, report, monkeypatch):
     monkeypatch.setattr(build, 'check_stats_thresholds', lambda new, old: ['items - items: dropped 50%'])
 
     with pytest.raises(SystemExit):
-        build.run(False, 'https://discord.example/hook', offline=True)
+        build.run(False, str(report), offline=True)
 
-    assert len(posts) == 1
-    title, sections = posts[0]
-    assert title == 'Data build failed'
-    assert 'items - items: dropped 50%' in sections[0]
+    assert 'items - items: dropped 50%' in report.read_text()
 
 
-def test_a_crash_posts_the_exception(stubbed_build, posts, monkeypatch):
+def test_a_crash_reports_the_exception(stubbed_build, report, monkeypatch):
     def broken():
         raise ValueError('Unexpected status 503')
     monkeypatch.setattr(build, 'parse_items', broken)
 
     with pytest.raises(ValueError):
-        build.run(False, 'https://discord.example/hook', offline=True)
+        build.run(False, str(report), offline=True)
 
-    assert posts == [('Data build failed', ['ValueError: Unexpected status 503'])]
-
-
-def test_a_preview_still_posts_to_a_webhook_it_is_given(stubbed_build, posts, monkeypatch, tmp_path):
-    # Master runs write a preview too; whether to post is the caller's choice.
-    monkeypatch.setattr(build, 'check_stats_thresholds', lambda new, old: ['items - items: dropped 50%'])
-    monkeypatch.setattr(build, 'write_preview', lambda *args, **kwargs: None)
-
-    with pytest.raises(SystemExit):
-        build.run(False, 'https://discord.example/hook', str(tmp_path / 'preview'), offline=True)
-
-    assert [title for title, sections in posts] == ['Data build failed']
+    assert report.read_text() == 'ValueError: Unexpected status 503'
 
 
-def test_a_crash_still_writes_the_preview_with_the_failure(stubbed_build, posts, monkeypatch, tmp_path):
+def test_a_crash_still_writes_the_preview_with_the_failure(stubbed_build, monkeypatch, tmp_path):
     def broken():
         raise ValueError('Missing Essence Crafting item type tables')
     monkeypatch.setattr(build, 'parse_essence_crafting', broken)

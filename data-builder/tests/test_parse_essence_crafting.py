@@ -348,6 +348,12 @@ def test_a_cell_spanning_prefix_and_suffix_columns_is_listed_under_both():
     assert trinket['Extra'][:1] == ['Insightful Wisdom']
 
 
+def test_rings_offer_insightful_spell_power_as_an_extra():
+    # A legacy override used to drop it, though the wiki lists it (issue 381).
+    ring = module.load_essence_crafting_item_types_from_wiki()['Ring']
+    assert set(module.INSIGHTFUL_SPELL_POWER_AFFIXES) <= set(ring['Extra'])
+
+
 def test_a_suffixes_heading_split_over_two_cells_is_one_column_group():
     split = '<tr><th>Dual Prefixes</th><th>Single Prefixes</th><th>Suff</th><th>ixes</th><th>Extra</th></tr>'
     table = ('<h2>Trinkets [ edit ]</h2><table class="wikitable">' + split

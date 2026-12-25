@@ -248,9 +248,6 @@ ESSENCE_CRAFTING_LEGACY_COMPATIBILITY_OVERRIDES = {
     ('Ranged', 'Suffix'): {
         'remove': ['Doubleshot'],
     },
-    ('Ring', 'Extra'): {
-        'remove': INSIGHTFUL_SPELL_POWER_AFFIXES,
-    },
     ('Trinket', 'Extra'): {
         'remove': ['Insightful Incite', 'Perform'],
     },

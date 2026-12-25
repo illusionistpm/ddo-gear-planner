@@ -2030,7 +2030,7 @@
             "*": "-1 Penalty to Strength. (The minimum level required to equip this item is lower than normal due to this curse.)"
         },
         "Cursed Defiance": {
-            "*": "5% on-being-hit chance to be unable to move and gain DR 20/- for 20 seconds"
+            "*": "5% chance when hit by an incoming attack to be unable to move and gain DR 20/- for 20 seconds."
         },
         "Cursed Level Drain": {
             "*": "Each time the player equipping this item is hit there is a small chance it will drain 1 level (no save, almost nothing wards)."

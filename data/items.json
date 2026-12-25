@@ -1311,7 +1311,7 @@
         "ml": 29,
         "name": "Adamantine Bracers",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -17444,7 +17444,7 @@
         "ml": 29,
         "name": "Bloodbark Bracers",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Spring"
@@ -29432,7 +29432,7 @@
         "ml": 29,
         "name": "Celestial Insignia",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -30297,7 +30297,7 @@
         "ml": 29,
         "name": "Chainmail of the First Snow",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -32658,7 +32658,7 @@
         "ml": 29,
         "name": "Cladding of Dead Leaves",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -52802,7 +52802,7 @@
         "ml": 29,
         "name": "Direwolf Belt",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -95040,7 +95040,7 @@
         "ml": 29,
         "name": "Faedark Faerielights",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -98986,7 +98986,7 @@
         "ml": 29,
         "name": "Firefly Garb",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Summer"
@@ -103579,7 +103579,7 @@
         "ml": 25,
         "name": "Flawless White Dragonscale Docent",
         "quests": [
-            "Black Dragonscale Armor"
+            "White Dragonscale Armor"
         ],
         "sets": [
             "Draconic Resilience"
@@ -104225,7 +104225,7 @@
         "ml": 29,
         "name": "Flower Boots",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Spring"
@@ -110660,7 +110660,7 @@
         "ml": 29,
         "name": "Gloryborne Gloves",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -171198,6 +171198,26 @@
             },
             {
                 "name": "Legendary Green Steel",
+                "type": "Bool",
+                "value": 1
+            },
+            {
+                "name": "Green steel epic tier 1 Augment Slot",
+                "type": "Bool",
+                "value": 1
+            },
+            {
+                "name": "Green steel epic tier 2 Augment Slot",
+                "type": "Bool",
+                "value": 1
+            },
+            {
+                "name": "Green steel epic tier 3 Augment Slot",
+                "type": "Bool",
+                "value": 1
+            },
+            {
+                "name": "Green steel epic active Augment Slot",
                 "type": "Bool",
                 "value": 1
             }
@@ -241304,7 +241324,7 @@
         "ml": 29,
         "name": "Pendant of Bottled Moonlight",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Summer"
@@ -280239,7 +280259,7 @@
         "ml": 29,
         "name": "Sphere of Souls",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "slot": "Armor",
         "type": "Docents",
@@ -284303,7 +284323,7 @@
         "ml": 29,
         "name": "Stormscale",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Spring"
@@ -295459,7 +295479,7 @@
         "ml": 29,
         "name": "The Heart of the Prince",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -304833,7 +304853,7 @@
         "ml": 29,
         "name": "Titania's Glory",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Summer"

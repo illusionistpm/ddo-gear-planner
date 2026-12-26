@@ -230000,43 +230000,6 @@
             {
                 "name": "Armor Class",
                 "type": "Armor",
-                "value": "7"
-            },
-            {
-                "name": "Enhancement Bonus (Armor)",
-                "type": "Enhancement",
-                "value": "+1"
-            },
-            {
-                "name": "Armor Class",
-                "type": "Deflection",
-                "value": "3"
-            },
-            {
-                "name": "Resistance",
-                "type": "Resistance",
-                "value": "3"
-            },
-            {
-                "name": "Undead Guard",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
-        "ml": 4,
-        "name": "Mournlode Breastplate (Level 4)",
-        "quests": [
-            "Vaults of the Artificers"
-        ],
-        "slot": "Armor",
-        "type": "Medium armor",
-        "url": "/page/Item:Mournlode_Breastplate_(Level_4)"
-    },
-    {
-        "affixes": [
-            {
-                "name": "Armor Class",
-                "type": "Armor",
                 "value": "11"
             },
             {
@@ -230128,6 +230091,43 @@
         "slot": "Armor",
         "type": "Medium armor",
         "url": "/page/Item:Mournlode_Breastplate_(level_16)"
+    },
+    {
+        "affixes": [
+            {
+                "name": "Armor Class",
+                "type": "Armor",
+                "value": "7"
+            },
+            {
+                "name": "Enhancement Bonus (Armor)",
+                "type": "Enhancement",
+                "value": "+1"
+            },
+            {
+                "name": "Armor Class",
+                "type": "Deflection",
+                "value": "3"
+            },
+            {
+                "name": "Resistance",
+                "type": "Resistance",
+                "value": "3"
+            },
+            {
+                "name": "Undead Guard",
+                "type": "Bool",
+                "value": 1
+            }
+        ],
+        "ml": 4,
+        "name": "Mournlode Breastplate (level 4)",
+        "quests": [
+            "Vaults of the Artificers"
+        ],
+        "slot": "Armor",
+        "type": "Medium armor",
+        "url": "/page/Item:Mournlode_Breastplate_(level_4)"
     },
     {
         "affixes": [

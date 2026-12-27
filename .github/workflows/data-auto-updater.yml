@@ -234,7 +234,8 @@ jobs:
           ref: ${{ needs.build-data.outputs.commit || github.sha }}
           persist-credentials: false
 
-      # Outside the checkout, so none of it can be committed by mistake.
+      # Outside the checkout, so none of it can be committed by mistake. Claude
+      # can use it from there only because of --add-dir below.
       - name: Download the failed run's data preview
         uses: actions/download-artifact@v7
         continue-on-error: true
@@ -291,6 +292,9 @@ jobs:
           git checkout -b "claude/data-fix-${{ github.run_id }}"
           echo /fix-notes/ >> .git/info/exclude
 
+      # --add-dir: an allowed command is still refused on a path outside the
+      # checkout. Without it `cp`, `diff` and `grep` on the preview all were, so
+      # the 27 December fix was never built against the page that broke it.
       - name: Fix the data build
         id: claude
         continue-on-error: true
@@ -309,6 +313,7 @@ jobs:
               (with the failure, when build.py raised), the data files as far as the build
               got, and every wiki-snapshot page the run downloaded that is new or differs
               from the committed snapshot. If it is missing, the run failed before writing it.
+            You can read both, and `cp` from them into the checkout.
 
             First run `gh pr list --state open --json url,title,headRefName`. If an earlier night's
             claude/data-fix-* PR already fixes this same failure, open no second one: return its URL as pr_url.
@@ -354,6 +359,7 @@ jobs:
           claude_args: |
             --max-turns 200
             --permission-mode acceptEdits
+            --add-dir "${{ runner.temp }}/failed-run"
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python:*),Bash(python3:*),Bash(pytest:*),Bash(cp:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(diff:*),Bash(cd:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git branch:*),Bash(git rev-parse:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(npm run build),Bash(npm run lint),Bash(npm run admin:build),Bash(npx ng test:*)"
             --json-schema '{"type":"object","properties":{"pr_url":{"type":"string","description":"The PR opened, or the open one that already fixes this, or empty if none"},"summary":{"type":"string","description":"One or two sentences: what broke and what the PR does, or why there is no PR"}},"required":["pr_url","summary"]}'
 

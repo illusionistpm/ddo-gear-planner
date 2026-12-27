@@ -792,6 +792,18 @@ describe('GearDbService', () => {
     });
   });
 
+  it('holds quivers to the maximum of the level range, not its minimum', () => {
+    const service = TestBed.inject(GearDbService);
+    TestBed.inject(FiltersService).setLevelRange(10, 18);
+    const names = (slot: string) => (service.getFilteredGearBySlot(slot) ?? []).map(item => item.name);
+
+    expect(names('Quiver')).toContain('Quiver of Alacrity');
+    expect(names('Quiver')).not.toContain('Epic Quiver of Alacrity');
+    for (const slot of service.getSlots().filter(name => name !== 'Quiver')) {
+      expect((service.getFilteredGearBySlot(slot) ?? []).filter(item => item.ml < 10), slot).toEqual([]);
+    }
+  });
+
   describe('with Curses switched on', () => {
     afterEach(() => TestBed.inject(ItemBonusSettingsService).setEnabled('curse', false));
 

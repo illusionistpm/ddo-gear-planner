@@ -89,6 +89,12 @@ const ESSENCE_CRAFTING_ACCESSORY_TYPES = new Set([
   'Trinket',
 ]);
 
+/**
+ * Slots the level filter's minimum doesn't apply to, only its maximum, as for augments: there are
+ * about a dozen quivers in the game, and ones as low as ML 1 (Quiver of Alacrity) stay in use at any level.
+ */
+const SLOTS_WITHOUT_MIN_LEVEL: ReadonlySet<string> = new Set(['Quiver']);
+
 @Injectable({
   providedIn: 'root'
 })
@@ -498,7 +504,7 @@ export class GearDbService {
       perfMeasure('GearDbService.applyItemFilters.filterItems', () => {
         for (const [slot, items] of this.allGear.entries()) {
           const myItems = items.filter(i =>
-            i.ml >= minLevel &&
+            (i.ml >= minLevel || SLOTS_WITHOUT_MIN_LEVEL.has(slot)) &&
             i.ml <= maxLevel &&
             (showRaidItems || !this.quests.isRaidLoot(i)) &&
             (showRareItems || !i.rare) &&

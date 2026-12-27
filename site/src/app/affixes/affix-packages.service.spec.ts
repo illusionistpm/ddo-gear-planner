@@ -37,6 +37,11 @@ describe('AffixPackagesService', () => {
       });
     });
 
+    it('counts an affix and its percentage companion as one goal', () => {
+      equipped.addImportantAffixes(['Strength', 'Armor Class', 'False Life']);
+      expect(service.summarize(equipped.getImportantAffixes()).otherCount).toBe(3);
+    });
+
     it('does not name a package with a goal removed; what is left of it counts as goals', () => {
       service.addPackage('Trapping');
       equipped.removeImportantAffix('Spot');

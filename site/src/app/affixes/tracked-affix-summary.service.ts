@@ -8,6 +8,7 @@ import {
   buildTrackedAffixGroups,
   classForBonusValue,
   CoveredBonusType,
+  rowTotals,
   splitCoveredAffixes,
   TrackedBonusTypeDisplay,
 } from './tracked-affix-derivation';
@@ -140,8 +141,8 @@ export class TrackedAffixSummaryService {
             isChecklist: false,
             checked: false,
             badges,
-            currentTotal: badges.reduce((total, badge) => total + badge.value, 0),
-            maxTotal: badges.reduce((total, badge) => total + Math.max(0, badge.maxValue), 0)
+            currentTotal: rowTotals(badges, badge => badge.value).points,
+            maxTotal: rowTotals(badges, badge => badge.maxValue).points
           });
         }
 
@@ -169,7 +170,7 @@ export class TrackedAffixSummaryService {
   /**
    * A short, human-recognisable code for a bonus type, e.g. "Equipment" -> "Eq",
    * "Insight" -> "Ins", "Universal Enhancement" -> "uEn", "Artifact Natural" ->
-   * "ArtN". Common DDO bonus types get a curated code; anything unrecognised
+   * "ArtN", "Legendary (%)" -> "Leg%". Common DDO bonus types get a curated code; anything unrecognised
    * falls back to the leading letters of each word.
    */
   abbreviateBonusType(label: string): string {
@@ -182,6 +183,10 @@ export class TrackedAffixSummaryService {
     if (rest.startsWith('Universal ')) {
       prefix = 'u';
       rest = rest.slice('Universal '.length);
+    }
+
+    if (rest.endsWith(' (%)')) {
+      return prefix + this.abbreviateBonusType(rest.slice(0, -' (%)'.length)) + '%';
     }
 
     if (rest === '-' || rest === 'Untyped' || rest === '') {

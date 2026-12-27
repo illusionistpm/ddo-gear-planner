@@ -175,6 +175,7 @@ describe('filigree set ranking', () => {
       getBestValueForAffix: (name: string) => name === 'Spell Power' ? 200 : 0,
       getBestValueForAffixType: (name: string, type: string) =>
         name !== 'Spell Power' ? 0 : type === 'Filigree Set' ? 80 : type === 'Enhancement' ? 30 : 0,
+      getMaxLevelFilter: () => 34,
       getAffixWeight: () => 4 as const,
       affixToBonusTypes: new Map([['Spell Power', new Map([['Enhancement', 30], ['Filigree', 60], ['Filigree Set', 80]])]]),
     };
@@ -213,6 +214,7 @@ describe('filigree set ranking', () => {
       const physical = {
         getBestValueForAffix: (name: string) => name === 'Strength' ? 30 : name === 'Melee Power' ? 89 : 0,
         getBestValueForAffixType: (name: string, type: string) => types.get(name)?.get(type) ?? 0,
+        getMaxLevelFilter: () => 34,
         getAffixWeight: (name: string) => name === 'Strength' ? 4 : 1,
         affixToBonusTypes: types,
       };

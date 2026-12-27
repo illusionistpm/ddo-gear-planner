@@ -66,6 +66,25 @@ describe('EquippedService.getSuggestionScorer', () => {
     expect(score(makeItem('Seeking Boots', 'Boots', [{ name: 'Seeker', type: 'Enhancement', value: 15 }]))).toBe(0);
   });
 
+  it('values a percentage bonus by the points it adds, as one goal with the points (#382)', () => {
+    equipped.set(plainArtifact());
+    const ring = (affix: string, type: string, value: number) => makeItem(`${affix} ${value}`, 'Ring1', [{ name: affix, type, value }]);
+    const options = { rareNeedFactor: 1 };
+
+    equipped.setImportantAffixes(['False Life']);
+    let score = equipped.getSuggestionScorer('Ring1', options);
+    // 15% of 2,500 hit points is 375, against 14.
+    expect(score(ring('False Life (%)', 'Legendary', 15)) / score(ring('False Life', 'Quality', 14))).toBeCloseTo(375 / 14);
+
+    equipped.setImportantAffixes(['Armor Class']);
+    score = equipped.getSuggestionScorer('Ring1', options);
+    // 10% of 150 Armor Class is 15; of a tank's 400, 40.
+    expect(score(ring('Armor Class (%)', 'Artifact', 10)) / score(ring('Armor Class', 'Quality', 3))).toBeCloseTo(15 / 3);
+    equipped.setImportantAffixes(['Armor Class', 'Incite']);
+    score = equipped.getSuggestionScorer('Ring1', options);
+    expect(score(ring('Armor Class (%)', 'Artifact', 10)) / score(ring('Armor Class', 'Quality', 3))).toBeCloseTo(40 / 3);
+  });
+
   it('gives nothing for a bonus type the player ignores', () => {
     equipped.setImportantAffixes(['Doublestrike']);
     equipped.set(plainArtifact());

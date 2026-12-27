@@ -200,12 +200,12 @@
         @if (row.a.hasPenalty || row.b.hasPenalty) { <span class="compare-tag down">penalty</span> }
       </span>
       <span class="num" data-label="Before">
-        <ng-container *ngTemplateOutlet="totalValue; context: { $implicit: row.a.total, checklist: row.checklist }"></ng-container>
+        <ng-container *ngTemplateOutlet="totalValue; context: { $implicit: row.a.total, percent: row.a.percent, checklist: row.checklist }"></ng-container>
       </span>
       <span class="num" data-label="After">
-        <ng-container *ngTemplateOutlet="totalValue; context: { $implicit: row.b.total, checklist: row.checklist }"></ng-container>
+        <ng-container *ngTemplateOutlet="totalValue; context: { $implicit: row.b.total, percent: row.b.percent, checklist: row.checklist }"></ng-container>
       </span>
-      <span class="num"><span class="compare-delta" [class]="deltaClass(row.delta)">{{deltaText(row.delta, row.checklist)}}</span></span>
+      <span class="num"><span class="compare-delta" [class]="deltaClass(row.direction)">{{rowDeltaText(row)}}</span></span>
     </summary>
     <div class="compare-breakdown">
       @if (breakdown(row); as types) {
@@ -238,12 +238,12 @@
 </ng-template>
 
 <!-- A total: a number, or for an on/off affix the checkbox the planner shows. -->
-<ng-template #totalValue let-total let-checklist="checklist">
+<ng-template #totalValue let-total let-percent="percent" let-checklist="checklist">
   @if (checklist) {
     <span class="far" [class]="total ? 'fa-square-check max-value' : 'fa-square no-value'" aria-hidden="true"></span>
     <span class="visually-hidden">{{total ? 'Yes' : 'No'}}</span>
   } @else {
-    {{total}}
+    {{total}}@if (percent) { + {{percent}}%}
   }
 </ng-template>
 

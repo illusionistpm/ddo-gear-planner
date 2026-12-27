@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 import { Affix } from '../affixes/affix';
 import { AffixService } from '../affixes/affix.service';
+import { expandTrackedAffixNames } from '../affixes/tracked-affix-family';
 import { FiligreeDbService } from '../gear/filigree-db.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { makeFiligreeSetNeedLookup, rankFiligreeSets } from '../planner/filigree-set-ranking';
@@ -90,7 +91,8 @@ describe.skipIf(!REPORT_FILE)('filigree set ranking against forum builds', () =>
           unknownGoals.add(goal);
         }
       }
-      const needFor = makeFiligreeSetNeedLookup(gearDb, name => goals.has(name), () => false, () => 0);
+      const tracked = expandTrackedAffixNames(goals, affixSvc);
+      const needFor = makeFiligreeSetNeedLookup(gearDb, name => tracked.has(name), () => false, () => 0);
       const order = rankFiligreeSets(filigreeDb, flatten, needFor);
       const chosen = Object.entries(build.sets)
         .filter(([set, pieces]) => pieces >= Math.min(...filigreeDb.getAllSetTiers(set).map(tier => tier.threshold)))

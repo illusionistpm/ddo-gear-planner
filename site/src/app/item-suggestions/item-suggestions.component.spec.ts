@@ -169,7 +169,8 @@ describe('ItemSuggestionsComponent', () => {
       }
 
       beforeEach(() => {
-        // The forum's case: a Basic and Melee build at 28-34, where this Incite cloak ranked third.
+        // The forum's case: a Basic and Melee build at 28-34, where this Incite cloak ranked third
+        // (seventh since its +15% hit points stopped counting as a goal of their own).
         const packages = TestBed.inject(AffixPackagesService);
         TestBed.inject(EquippedService).setImportantAffixes([]);
         packages.addPackage('Basic');
@@ -177,9 +178,9 @@ describe('ItemSuggestionsComponent', () => {
         TestBed.inject(FiltersService).setLevelRange(28, 34);
       });
 
-      it('leaves an item with it out of the suggestions, which it otherwise tops', () => {
+      it('leaves an item with it out of the suggestions, which it otherwise ranks high in', () => {
         openCloaks();
-        expect(suggestedNames().slice(0, 5)).toContain(CROWNBLADE);
+        expect(suggestedNames().slice(0, 10)).toContain(CROWNBLADE);
 
         TestBed.inject(EquippedService).banAffix('Incite');
         openCloaks();

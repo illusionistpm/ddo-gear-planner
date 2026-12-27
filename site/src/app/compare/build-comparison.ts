@@ -3,10 +3,12 @@ import { affixTotal, AffixTotal, AffixTotalRules } from '../affixes/build-totals
 import { MAX_FILIGREE_SLOTS_AFFIX } from '../affixes/filigree-affix';
 import { buildTrackedAffixGroups } from '../affixes/tracked-affix-derivation';
 import { FILIGREE_HOSTS, FiligreeHost } from '../gear/filigree';
+import { percentBaseOf } from '../affixes/tracked-affix-family';
 import type { Item } from '../gear/item';
 import { ITEM_BONUS_KINDS } from '../gear/item-bonus';
 import { ITEM_BONUS_KIND_LABELS } from '../planner/item-bonus-settings.service';
 import { sortSlotsForDisplay } from '../gear/slot-display';
+import { pointsPerPercent, STAT_TOTALS_LEVEL, TANK_AFFIX } from '../planner/goal-scale';
 import { BuildModel, contributedAffixNames } from '../planner/build-snapshot';
 
 /**
@@ -25,6 +27,10 @@ export interface AffixDiffRow {
   b: AffixTotal;
   /** b's total minus a's. */
   delta: number;
+  /** The same for what each has of it in percent (AffixTotal.percent). */
+  deltaPercent: number;
+  /** Whether b has more (above 0) or less of it, points and percent taken together. */
+  direction: number;
   trackedIn: TrackedIn;
 }
 
@@ -98,20 +104,25 @@ export interface ComparisonDeps {
 export function compareBuilds(a: BuildModel, b: BuildModel, deps: ComparisonDeps): BuildComparison {
   const totalsA = new Map<string, AffixTotal>();
   const totalsB = new Map<string, AffixTotal>();
+  const isTank = a.snapshot.tracked.has(TANK_AFFIX) || b.snapshot.tracked.has(TANK_AFFIX);
   const rowOf = (name: string): AffixDiffRow => {
     const totalA = cached(totalsA, name, () => affixTotal(a, deps.affixSvc, deps.rules, name));
     const totalB = cached(totalsB, name, () => affixTotal(b, deps.affixSvc, deps.rules, name));
+    const delta = totalB.total - totalA.total;
+    const deltaPercent = totalB.percent - totalA.percent;
     return {
       name,
       checklist: totalA.checklist,
       a: totalA,
       b: totalB,
-      delta: totalB.total - totalA.total,
+      delta,
+      deltaPercent,
+      direction: delta + deltaPercent * pointsPerPercent(name, isTank, STAT_TOTALS_LEVEL),
       trackedIn: trackedIn(name, a, b),
     };
   };
 
-  const trackedNames = new Set([...a.snapshot.tracked, ...b.snapshot.tracked]);
+  const trackedNames = new Set([...a.snapshot.tracked, ...b.snapshot.tracked].map(ownRow));
   if (hasArtifact(a) || hasArtifact(b)) {
     trackedNames.add(MAX_FILIGREE_SLOTS_AFFIX);
   }
@@ -126,10 +137,10 @@ export function compareBuilds(a: BuildModel, b: BuildModel, deps: ComparisonDeps
     .filter(group => group.rows.length);
 
   const contributed = new Set([...contributedAffixNames(a, deps.affixSvc), ...contributedAffixNames(b, deps.affixSvc)]);
-  const other = [...contributed]
+  const other = [...new Set([...contributed].map(ownRow))]
     .filter(name => !trackedNames.has(name))
     .map(rowOf)
-    .filter(row => row.delta !== 0)
+    .filter(isChanged)
     .sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta) || x.name.localeCompare(y.name));
 
   const rows = [...trackedRows.values()];
@@ -140,11 +151,21 @@ export function compareBuilds(a: BuildModel, b: BuildModel, deps: ComparisonDeps
     filigree: filigreeChanges(a, b),
     sets: setChanges(a, b),
     summary: {
-      higher: rows.filter(row => row.delta > 0).length,
-      lower: rows.filter(row => row.delta < 0).length,
-      unchanged: rows.filter(row => row.delta === 0).length,
+      higher: rows.filter(row => row.direction > 0).length,
+      lower: rows.filter(row => row.direction < 0).length,
+      unchanged: rows.filter(row => row.direction === 0).length,
     },
   };
+}
+
+/** The affix whose row shows this one: a percentage companion is part of its affix's. */
+function ownRow(name: string): string {
+  return percentBaseOf(name) ?? name;
+}
+
+/** Whether the two builds differ in the row's affix. */
+export function isChanged(row: AffixDiffRow): boolean {
+  return row.delta !== 0 || row.deltaPercent !== 0;
 }
 
 function cached<T>(map: Map<string, T>, key: string, make: () => T): T {

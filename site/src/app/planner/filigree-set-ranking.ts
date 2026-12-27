@@ -3,6 +3,7 @@ import { isSummedBonusType } from '../affixes/summed-bonus-types';
 import { FILIGREE_ONLY_BONUS_TYPES } from '../gear/filigree';
 import type { FiligreeDbService, FlattenAffixGroups } from '../gear/filigree-db.service';
 import type { GearDbService } from '../gear/gear-db.service';
+import { goalScale, TANK_AFFIX } from './goal-scale';
 import { ATTRIBUTE_POINTS_PER_DAMAGE_PERCENT, utilityWeightFactor } from './suggestion-scorer';
 
 /** What one tracked affix of one bonus type is worth to the build. */
@@ -13,7 +14,8 @@ export interface FiligreeSetNeed {
    * What divides a value into worth: the most gear can give of the affix (its best total over every
    * bonus type but filigree's own), over the affix's weight. Not the best total with filigree's:
    * filigree stacks its own types on gear's, and measured against that whole, a filigree bonus to an
-   * affix filigree gives a lot of would count for little. A DAMAGE_PERCENT_AFFIXES affix is at the
+   * affix filigree gives a lot of would count for little. With a percentage companion the two are one
+   * goal, as in the suggestion scorer (goalScale). A DAMAGE_PERCENT_AFFIXES affix is at the
    * damage rate instead.
    */
   scale: number;
@@ -48,15 +50,12 @@ export const GEAR_TYPE_FACTOR = 0.25;
  * any other affix, against its own best, +5 Melee Power counted for about a Strength point, where it
  * adds as much damage as 10: physical builds were offered sets of +1 Strength pieces over the Melee
  * Power sets they run.
+ *
+ * A tank (TANK_AFFIX) tracks Melee Power for its hits, but picks its sets for staying up. At the
+ * damage rate, the Melee Power sets pushed out the defensive sets tanks run, so its Melee Power is
+ * weighed as any other affix.
  */
 export const DAMAGE_PERCENT_AFFIXES: ReadonlySet<string> = new Set(['Melee Power', 'Ranged Power']);
-
-/**
- * A build that tracks threat increase tanks: it tracks Melee Power for its hits, but picks its sets for
- * staying up. At the damage rate, the Melee Power sets pushed out the defensive sets tanks run, so its
- * Melee Power is weighed as any other affix.
- */
-export const TANK_AFFIX = 'Incite';
 
 type RankingDb = Pick<FiligreeDbService, 'getSetNames' | 'getFiligreesInSet' | 'getAffixes' | 'getAllSetTiers'>;
 
@@ -96,7 +95,7 @@ export function filigreeSetBans(set: string, filigreeDb: RankingDb, bannedIn: Ba
  * only for a bonus type that doesn't stack; a filigree's +5 adds 5 however much the gear has.
  */
 export function makeFiligreeSetNeedLookup(
-  gearDb: Pick<GearDbService, 'getBestValueForAffix' | 'getBestValueForAffixType' | 'getAffixWeight' | 'affixToBonusTypes'>,
+  gearDb: Pick<GearDbService, 'getBestValueForAffix' | 'getBestValueForAffixType' | 'getAffixWeight' | 'getMaxLevelFilter' | 'affixToBonusTypes'>,
   isTracked: (affixName: string) => boolean,
   isIgnored: (affixName: string, bonusType: string) => boolean,
   currentValue: (affixName: string, bonusType: string) => number
@@ -105,18 +104,18 @@ export function makeFiligreeSetNeedLookup(
   const gearBest = (affixName: string) => [...gearDb.affixToBonusTypes.get(affixName)?.keys() ?? []]
     .filter(type => !FILIGREE_ONLY_BONUS_TYPES.has(type))
     .reduce((total, type) => total + Math.max(0, gearDb.getBestValueForAffixType(affixName, type)), 0);
-  const scaleOf = (affixName: string, affixBest: number, weight: number) =>
+  const scaleOf = (affixName: string) => goalScale(affixName,
     // An affix only filigree gives is measured against its whole best.
-    (gearBest(affixName) || affixBest) / weight;
+    name => gearDb.getBestValueForAffix(name) > 0 ? gearBest(name) || gearDb.getBestValueForAffix(name) : 0,
+    name => gearDb.getAffixWeight(name, gearDb.getBestValueForAffix(name)) * utilityWeightFactor(name),
+    isTracked, gearDb.getMaxLevelFilter());
   let strengthScale: number | undefined;
   const damagePercentScale = () => {
     if (isTracked(TANK_AFFIX)) {
       return 0;
     }
     if (strengthScale === undefined) {
-      const best = gearDb.getBestValueForAffix('Strength');
-      const weight = best > 0 ? gearDb.getAffixWeight('Strength', best) : 0;
-      strengthScale = weight > 0 ? scaleOf('Strength', best, weight) : 0;
+      strengthScale = scaleOf('Strength');
     }
     return strengthScale / ATTRIBUTE_POINTS_PER_DAMAGE_PERCENT;
   };
@@ -127,12 +126,11 @@ export function makeFiligreeSetNeedLookup(
     }
     let need: FiligreeSetNeed | null = null;
     if (isTracked(affixName) && !isIgnored(affixName, bonusType)) {
-      const affixBest = gearDb.getBestValueForAffix(affixName);
-      const weight = gearDb.getAffixWeight(affixName, affixBest) * utilityWeightFactor(affixName);
+      const ownScale = scaleOf(affixName);
       const best = gearDb.getBestValueForAffixType(affixName, bonusType);
-      if (affixBest > 0 && weight > 0 && best > 0) {
+      if (ownScale > 0 && best > 0) {
         const summed = isSummedBonusType(bonusType);
-        const scale = (DAMAGE_PERCENT_AFFIXES.has(affixName) && damagePercentScale()) || scaleOf(affixName, affixBest, weight);
+        const scale = (DAMAGE_PERCENT_AFFIXES.has(affixName) && damagePercentScale()) || ownScale;
         need = { best, scale, current: summed ? 0 : currentValue(affixName, bonusType), summed };
       }
     }

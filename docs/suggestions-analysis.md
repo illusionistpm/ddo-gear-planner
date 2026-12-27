@@ -547,8 +547,24 @@ So it's a small gain for most builds and a small loss for tanks, mostly in
 Cloak (MRR 0.29 to 0.25). Players who followed the old suggestions flatter the
 old scorer. Weight 2 keeps the pair worth what it was as two goals, and is no
 better. One goal does lower what a percentage bonus is worth against *other*
-goals: Legendary Cloak of the Crownblade (+15% hit points) goes from third to
-seventh among a melee build's cloaks.
+goals: at weight 1, +15% hit points scored 0.69 for a melee build, below +15
+Constitution (1.02), though that is about 250 hit points against 375. That
+already includes the 1.5x for a rare need.
+
+So hit points count 2 and Armor Class stays at 1 (`PERCENT_GOAL_WEIGHTS`): +15%
+hit points then scores 1.38, behind only +22 Improved Deception for a melee
+build, and first for a tank (1.62). This is a judgment about what the bonus is
+worth, not something the saved builds show; they lean slightly the other way.
+Same builds, by the weight of hit points alone:
+
+| Weight | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Not a tank: mean rank | 35.5 | 37.3 | 38.8 | 39.2 | 39.7 |
+| Not a tank: top 20 | 68.9% | 68.3% | 67.1% | 66.7% | 66.2% |
+| Tank: mean rank | 26.4 | 26.5 | 26.8 | 27.0 | 27.1 |
+| Tank: top 20 | 82.2% | 81.1% | 80.7% | 80.7% | 80.5% |
+
+Scored apart, before any of this, non-tanks were at 38 and 68%.
 
 Filigree sets use the same scale. The forum builds' chosen sets rank exactly as
 before; few of those builds track either stat.

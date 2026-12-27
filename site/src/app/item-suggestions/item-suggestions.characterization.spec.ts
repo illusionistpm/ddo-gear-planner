@@ -105,12 +105,10 @@ describe('ItemSuggestionsComponent (characterization)', () => {
 // Legendary Mark of the Dark Powers.
 // Rare needs at 1.5x moved Legendary Icon of the High Tide up to third, past Legendary Tiny Brain in
 // a Tiny Jar; Heartshard still leads.
-// Hit points and Armor Class in percent becoming one goal with the points (goal-scale.ts) put Echo of
-// the Icon in fifth, for Legendary Golden Souvenir Coin.
 const TODAYS_TOP_TRINKETS: string[] = [
   'Legendary Heartshard',
   'The Bloodstained Letter',
   'Legendary Icon of the High Tide',
   'Legendary Tiny Brain in a Tiny Jar',
-  'Echo of the Icon',
+  'Legendary Golden Souvenir Coin',
 ];

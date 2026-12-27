@@ -85,6 +85,17 @@ describe('EquippedService.getSuggestionScorer', () => {
     expect(score(ring('Armor Class (%)', 'Artifact', 10)) / score(ring('Armor Class', 'Quality', 3))).toBeCloseTo(40 / 3);
   });
 
+  it("values +15% hit points above the best Constitution or Strength (goal-scale.ts)", () => {
+    equipped.set(plainArtifact());
+    equipped.setImportantAffixes(['False Life', 'Constitution', 'Strength']);
+    const score = equipped.getSuggestionScorer('Ring1');
+    const ring = (affix: string, type: string, value: number) => makeItem(`${affix} ${value}`, 'Ring1', [{ name: affix, type, value }]);
+    const hitPoints = score(ring('False Life (%)', 'Legendary', 15));
+    for (const attribute of ['Constitution', 'Strength']) {
+      expect(hitPoints).toBeGreaterThan(score(ring(attribute, 'Enhancement', 15)));
+    }
+  });
+
   it('gives nothing for a bonus type the player ignores', () => {
     equipped.setImportantAffixes(['Doublestrike']);
     equipped.set(plainArtifact());

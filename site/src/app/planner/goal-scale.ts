@@ -17,10 +17,11 @@ const STAT_TOTALS: ReadonlyMap<string, { tank: number; other: number; levelPower
 export const STAT_TOTALS_LEVEL = 34;
 
 /**
- * What a goal given in points and in percent counts for, against 1 for any other affix. It was two
- * goals, each worth 1.
+ * What a goal given in points and in percent counts for, against 1 for most affixes. Hit points are
+ * priced off Constitution, which counts 4: its best +15 is about 250 hit points at cap, so 15% of
+ * 2,500 has to be worth more than that. At 1 it was worth a third less.
  */
-export const PERCENT_GOAL_WEIGHT = 1;
+export const PERCENT_GOAL_WEIGHTS: ReadonlyMap<string, number> = new Map([['False Life', 2], ['Armor Class', 1]]);
 
 /** Points of `base` ("False Life") that 1% of it adds, for a build at `maxLevel`. */
 export function pointsPerPercent(base: string, isTank: boolean, maxLevel: number): number {
@@ -45,16 +46,16 @@ export function goalScale(
   weightOf: (affix: string, best: number) => number,
   isTracked: (affix: string) => boolean,
   maxLevel: number,
-  percentGoalWeight: number | null = PERCENT_GOAL_WEIGHT
+  percentGoalWeights: ReadonlyMap<string, number> | null = PERCENT_GOAL_WEIGHTS
 ): number {
   const own = bestOf(affix);
   const base = percentBaseOf(affix) ?? affix;
   const percent = PERCENT_COMPANIONS.get(base);
-  if (percentGoalWeight === null || !percent || !isTracked(base) || !isTracked(percent)) {
+  if (percentGoalWeights === null || !percent || !isTracked(base) || !isTracked(percent)) {
     const weight = weightOf(affix, own);
     return own > 0 && weight > 0 ? own / weight : 0;
   }
   const points = pointsPerPercent(base, isTracked(TANK_AFFIX), maxLevel);
-  const scale = (Math.max(0, bestOf(base)) + Math.max(0, bestOf(percent)) * points) / percentGoalWeight;
+  const scale = (Math.max(0, bestOf(base)) + Math.max(0, bestOf(percent)) * points) / (percentGoalWeights.get(base) ?? 1);
   return own > 0 ? (affix === percent ? scale / points : scale) : 0;
 }

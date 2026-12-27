@@ -205,14 +205,14 @@ export interface SuggestionScorerInputs {
   deferGenericCrafting?: boolean;
   /** What a rare need counts for (default RARE_NEED_FACTOR; 1 turns it off). */
   rareNeedFactor?: number;
-  /** What a goal with a percentage companion counts for (default PERCENT_GOAL_WEIGHT); null scores the two apart, as before. */
-  percentGoalWeight?: number | null;
+  /** What a goal with a percentage companion counts for (default PERCENT_GOAL_WEIGHTS); null scores the two apart, as before. */
+  percentGoalWeights?: ReadonlyMap<string, number> | null;
 }
 
 /** The scorer options EquippedService.getSuggestionScorer passes through. */
 export type SuggestionScorerOptions = Pick<SuggestionScorerInputs,
   'showRaidItems' | 'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor' | 'weaponEffectCategoryFactor'
-  | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor' | 'percentGoalWeight'>;
+  | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor' | 'percentGoalWeights'>;
 
 interface Need {
   affix: string;
@@ -686,7 +686,7 @@ function trackedNeeds(inputs: SuggestionScorerInputs): Need[] {
     }
     const factor = inputs.weightFactor?.(affix) ?? 1;
     const scale = goalScale(affix, name => gearDB.getBestValueForAffix(name), (name, best) => gearDB.getAffixWeight(name, best),
-      name => tracked.has(name), inputs.maxLevel, inputs.percentGoalWeight) / factor;
+      name => tracked.has(name), inputs.maxLevel, inputs.percentGoalWeights) / factor;
     if (!(scale > 0) || !Number.isFinite(scale)) {
       continue;
     }

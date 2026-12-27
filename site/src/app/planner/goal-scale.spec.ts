@@ -23,11 +23,11 @@ describe('goal scale', () => {
     const isTracked = tracks('False Life', 'False Life (%)', 'Armor Class', 'Armor Class (%)');
     const scale = (affix: string) => goalScale(affix, bestOf, weightOf, isTracked, 34);
 
-    // 200 points, and 20% at 25 points each.
-    expect(scale('False Life')).toBe(700);
-    expect(scale('False Life (%)')).toBe(28);
-    // The best of both together is worth one goal.
-    expect(200 / scale('False Life') + 20 / scale('False Life (%)')).toBeCloseTo(1);
+    // 200 points, and 20% at 25 points each, over hit points' weight of 2.
+    expect(scale('False Life')).toBeCloseTo(350);
+    expect(scale('False Life (%)')).toBeCloseTo(14);
+    // The best of both together is worth the goal's weight.
+    expect(200 / scale('False Life') + 20 / scale('False Life (%)')).toBeCloseTo(2);
     expect(scale('Armor Class')).toBe(172.5);
     // A percent is worth its points: 1.5 Armor Class.
     expect(scale('Armor Class') / scale('Armor Class (%)')).toBeCloseTo(1.5);

@@ -19,6 +19,7 @@ import {
   classForBonusValue,
   CoveredBonusType,
   moderateValueThreshold,
+  rowTotals,
   sortBonusTypes,
   splitCoveredAffixes,
   TrackedAffixGroupDisplay,
@@ -26,6 +27,7 @@ import {
   TrackedBonusTypeRef,
   TrackedBonusTypeSource,
 } from '../affixes/tracked-affix-derivation';
+import { pointsPerPercent, TANK_AFFIX } from '../planner/goal-scale';
 import { affixTypeKey } from '../affixes/affix-type-key';
 import { MAX_FILIGREE_SLOTS_AFFIX } from '../affixes/filigree-affix';
 import { FILIGREE_ONLY_BONUS_TYPES } from '../gear/filigree';
@@ -285,34 +287,44 @@ export class EffectsTableComponent implements OnInit, DoCheck, OnDestroy {
     if (boolAffix) {
       return boolAffix.value ? 1 : 0;
     }
-    let total = 0;
-    for (const type of this.getVisibleTypes(affixName)) {
-      total += type.value;
-    }
-    return total;
+    return this.currentTotals(affixName).points;
   }
 
   maxBonus(affixName: string) {
     if (this.boolAffixMap.has(affixName)) {
       return 1;
     }
-    let total = 0;
-    for (const type of this.getVisibleTypes(affixName)) {
-      const maxValue = this.derivation.getBestValueForAffixType(type.sourceAffixName, type.sourceBonusType);
-      if (maxValue > 0) {
-        total += maxValue;
-      }
-    }
-    return total;
+    return this.maxTotals(affixName).points;
+  }
+
+  /** What the affix's percentage companion adds on top ("False Life (%)"); 0 for an affix without one. */
+  currentPercent(affixName: string) {
+    return this.currentTotals(affixName).percent;
+  }
+
+  maxPercent(affixName: string) {
+    return this.maxTotals(affixName).percent;
+  }
+
+  private currentTotals(affixName: string) {
+    return rowTotals(this.getVisibleTypes(affixName), type => type.value);
+  }
+
+  private maxTotals(affixName: string) {
+    return rowTotals(this.getVisibleTypes(affixName),
+      type => this.derivation.getBestValueForAffixType(type.sourceAffixName, type.sourceBonusType));
   }
 
   getTotalProgressPercent(affixName: string) {
-    const maxValue = this.maxBonus(affixName);
+    // A percent fills the bar by the points it adds, as the suggestions count it.
+    const points = pointsPerPercent(affixName, this.equipped.isImportantAffix(TANK_AFFIX), this.gearDB.getMaxLevelFilter());
+    const maxValue = this.maxBonus(affixName) + this.maxPercent(affixName) * points;
     if (maxValue <= 0) {
       return 0;
     }
 
-    return Math.min(100, Math.max(0, this.currentBonus(affixName) / maxValue * 100));
+    const value = this.currentBonus(affixName) + this.currentPercent(affixName) * points;
+    return Math.min(100, Math.max(0, value / maxValue * 100));
   }
 
   showItemsWithBonusType(affixName: string, bonusType: string) {

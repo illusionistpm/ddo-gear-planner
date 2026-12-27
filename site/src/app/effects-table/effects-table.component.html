@@ -100,6 +100,10 @@
         <span class="tracked-affix-total">
             <span class="tracked-affix-total-value">{{currentBonus(affixName)}}<span
                     class="max-available">/{{maxBonus(affixName)}}</span></span>
+            @if (maxPercent(affixName); as maxPercentValue) {
+                <span class="tracked-affix-total-value">+{{currentPercent(affixName)}}%<span
+                        class="max-available">/{{maxPercentValue}}%</span></span>
+            }
             <span class="tracked-affix-progress" aria-hidden="true">
                 <span class="tracked-affix-progress-fill"
                     [style.width.%]="getTotalProgressPercent(affixName)"></span>

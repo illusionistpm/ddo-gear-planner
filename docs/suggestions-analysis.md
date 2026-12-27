@@ -520,6 +520,39 @@ when to leave a suggestion's Colorless and coloured slots empty. That's the
 - The usual caveat: players chose partly from the suggestions they were
   shown, which flatters the scorer that showed them.
 
+## Points and percent as one goal (built 2026-12-27)
+
+False Life and False Life (%), and Armor Class and Armor Class (%), were scored
+as separate goals, each against its own best. So 1% counted the same as about 16
+points of either, whatever the character has (issue #382). They're now one goal,
+a percent worth the points it adds (`planner/goal-scale.ts`):
+
+| | Hit points | Armor Class |
+|---|---|---|
+| Not a tank | 2,500 | 150 |
+| Tank (tracks Incite) | 4,000 | 400 |
+
+Those are at level 34. Below that, hit points scale with the square of the level
+and Armor Class with the level, which is a guess, not measured.
+
+Leave-one-out over the latest endgame build of 66 players who don't tank and of
+all 52 who do, a random sample of the former (export of 2026-12-27):
+
+| | Apart (before) | One goal | One goal, weight 2 |
+|---|---|---|---|
+| Not a tank: mean rank, top 20, MRR | 38, 68%, 0.31 | 36, 69%, 0.32 | 37, 68%, 0.31 |
+| Tank: mean rank, top 20, MRR | 26.2, 82.0%, 0.407 | 26.4, 82.2%, 0.396 | 26.5, 81.7%, 0.402 |
+
+So it's a small gain for most builds and a small loss for tanks, mostly in
+Cloak (MRR 0.29 to 0.25). Players who followed the old suggestions flatter the
+old scorer. Weight 2 keeps the pair worth what it was as two goals, and is no
+better. One goal does lower what a percentage bonus is worth against *other*
+goals: Legendary Cloak of the Crownblade (+15% hit points) goes from third to
+seventh among a melee build's cloaks.
+
+Filigree sets use the same scale. The forum builds' chosen sets rank exactly as
+before; few of those builds track either stat.
+
 ## Forum builds (2026-11-26)
 
 Builds posted on the official forums, as a check against players who write

@@ -8,6 +8,7 @@ import { CraftableOption } from '../gear/craftable-option';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { isOptionHiddenByPacks } from '../gear/pack-filter';
+import { goalScale } from './goal-scale';
 import { WEAPON_EFFECT_VALUES, WeaponEffectCategory, WeaponEffectKind } from './weapon-effect-values';
 
 /**
@@ -35,6 +36,8 @@ import { WEAPON_EFFECT_VALUES, WeaponEffectCategory, WeaponEffectKind } from './
  *    needs").
  *  - A need few items carry near its best, and no augment, counts RARE_NEED_FACTOR times
  *    (isRareNeed): it can't be had just anywhere, so the item that has it should come first.
+ *  - A stat given in points and in percent (False Life, Armor Class) is one goal, a percent worth what
+ *    it adds to the character's stat (goal-scale.ts).
  *  - Basic's seldom-filled utility effects count for a quarter (UTILITY_AFFIXES).
  *  - What a candidate's own crafting slots add counts for three quarters (OWN_CRAFTING_CREDIT).
  *  - For a build that fights with weapons, a weapon's [W] counts too (weaponDiceCredit): it is most of
@@ -202,18 +205,20 @@ export interface SuggestionScorerInputs {
   deferGenericCrafting?: boolean;
   /** What a rare need counts for (default RARE_NEED_FACTOR; 1 turns it off). */
   rareNeedFactor?: number;
+  /** What a goal with a percentage companion counts for (default PERCENT_GOAL_WEIGHT); null scores the two apart, as before. */
+  percentGoalWeight?: number | null;
 }
 
 /** The scorer options EquippedService.getSuggestionScorer passes through. */
 export type SuggestionScorerOptions = Pick<SuggestionScorerInputs,
   'showRaidItems' | 'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor' | 'weaponEffectCategoryFactor'
-  | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor'>;
+  | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor' | 'percentGoalWeight'>;
 
 interface Need {
   affix: string;
   type: string;
   best: number;
-  /** The affix's best total over its bonus types times its weight: what a need's value is divided by. */
+  /** The affix's best total over its bonus types, over its weight (goalScale): what a need's value is divided by. */
   scale: number;
   summed: boolean;
   /** For a weapon effect group's need (weaponEffectNeeds): its effects, by name, and their % of damage. */
@@ -672,20 +677,23 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
 
 function trackedNeeds(inputs: SuggestionScorerInputs): Need[] {
   const needs: Need[] = [];
-  for (const affix of inputs.tracked) {
+  const { gearDB } = inputs;
+  const tracked = new Set(inputs.tracked);
+  for (const affix of tracked) {
     const types = inputs.gearDB.affixToBonusTypes.get(affix);
     if (!types) {
       continue;
     }
-    const affixBest = inputs.gearDB.getBestValueForAffix(affix);
-    const weight = inputs.gearDB.getAffixWeight(affix, affixBest) * (inputs.weightFactor?.(affix) ?? 1);
-    if (!(affixBest > 0) || !(weight > 0)) {
+    const factor = inputs.weightFactor?.(affix) ?? 1;
+    const scale = goalScale(affix, name => gearDB.getBestValueForAffix(name), (name, best) => gearDB.getAffixWeight(name, best),
+      name => tracked.has(name), inputs.maxLevel, inputs.percentGoalWeight) / factor;
+    if (!(scale > 0) || !Number.isFinite(scale)) {
       continue;
     }
     for (const type of types.keys()) {
       const best = inputs.gearDB.getBestValueForAffixType(affix, type);
       if (best > 0 && !inputs.isIgnored(affix, type)) {
-        needs.push({ affix, type, best, scale: affixBest / weight, summed: isSummedBonusType(type) });
+        needs.push({ affix, type, best, scale, summed: isSummedBonusType(type) });
       }
     }
   }

@@ -20,7 +20,7 @@ import { TapTooltipComponent } from '../tap-tooltip/tap-tooltip.component';
 import { BuildModel } from '../planner/build-snapshot';
 import { AuthService } from '../shared/auth.service';
 import { BuildCompareService } from '../compare/build-compare.service';
-import { AffixDiffGroup, AffixDiffRow, BuildComparison, GearSide, SetChange } from '../compare/build-comparison';
+import { AffixDiffGroup, AffixDiffRow, BuildComparison, GearSide, isChanged, SetChange } from '../compare/build-comparison';
 
 const SITE_TITLE = 'DDO Gear Planner';
 /** A refetch on coming back to the tab waits at least this long after the last. */
@@ -228,7 +228,7 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
       : [];
     this.unknownItems = [...unknownOf('Before', this.sideA), ...unknownOf('After', this.sideB)];
     this.visibleTracked = (this.comparison?.tracked ?? [])
-      .map(group => this.changesOnly ? { ...group, rows: group.rows.filter(row => row.delta !== 0) } : group)
+      .map(group => this.changesOnly ? { ...group, rows: group.rows.filter(isChanged) } : group)
       .filter(group => group.rows.length);
   }
 
@@ -277,6 +277,15 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
       return delta > 0 ? 'Gained' : delta < 0 ? 'Lost' : '—';
     }
     return delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '—';
+  }
+
+  /** A row's change: "+14", or with a percentage part "+14, −5%". */
+  rowDeltaText(row: AffixDiffRow): string {
+    if (!row.deltaPercent) {
+      return this.deltaText(row.delta, row.checklist);
+    }
+    const percent = `${this.deltaText(row.deltaPercent, false)}%`;
+    return row.delta ? `${this.deltaText(row.delta, false)}, ${percent}` : percent;
   }
 
   deltaClass(delta: number): string {

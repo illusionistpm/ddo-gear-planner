@@ -105,6 +105,16 @@ describe('Comparing two saved builds', () => {
       ]);
     });
 
+    it('keeps what a percentage companion adds apart from the points, on the same affix', () => {
+      const total = totalOf(model({
+        Belt: item('Belt', 'Belt', [{ name: 'False Life', type: 'Enhancement', value: 50 }]),
+        Ring1: item('Ring', 'Ring1', [{ name: 'False Life (%)', type: 'Legendary', value: 15 }]),
+      }), 'False Life');
+
+      expect([total.total, total.percent]).toEqual([50, 15]);
+      expect(total.types.map(type => type.label)).toEqual(['Enhancement', 'Legendary (%)']);
+    });
+
     it('credits a value an augment gives to the augment, in the gear it\'s slotted in', () => {
       const helm = item('Plain Helm', 'Helm', [{ name: 'Strength', type: 'Insight', value: 2 }]);
       const ruby = new CraftableOption({ name: 'Ruby of Strength +6', affixes: [{ name: 'Strength', type: 'Enhancement', value: 6 }] });
@@ -193,6 +203,18 @@ describe('Comparing two saved builds', () => {
       expect(rowOf(comparison, 'Dexterity')).toEqual(expect.objectContaining({ delta: 4, trackedIn: 'b' }));
       expect(rowOf(comparison, 'Constitution')).toEqual(expect.objectContaining({ delta: 0, trackedIn: 'b' }));
       expect(comparison.summary).toEqual({ higher: 2, lower: 0, unchanged: 1 });
+    });
+
+    it('compares points and percent of a stat on one row, the change judged by both', () => {
+      const tracked = new Set(['False Life', 'False Life (%)']);
+      const a = model({ Ring1: item('Flat Ring', 'Ring1', [{ name: 'False Life', type: 'Quality', value: 14 }]) }, { tracked });
+      const b = model({ Ring1: item('Percent Ring', 'Ring1', [{ name: 'False Life (%)', type: 'Legendary', value: 15 }]) }, { tracked });
+
+      const comparison = compare.compare(a, b);
+
+      expect(rowOf(comparison, 'False Life (%)')).toBeUndefined();
+      expect(rowOf(comparison, 'False Life')).toEqual(expect.objectContaining({ delta: -14, deltaPercent: 15 }));
+      expect(comparison.summary).toEqual({ higher: 1, lower: 0, unchanged: 0 });
     });
 
     it('lists untracked affixes whose totals changed, biggest change first', () => {

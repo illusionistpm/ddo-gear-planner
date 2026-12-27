@@ -634,3 +634,30 @@ def test_a_cell_in_only_the_later_part_of_a_split_suffixes_heading_is_extra():
     assert trinket['Suffix'][:1] == ['Wisdom']
     assert 'Fortification' not in trinket['Suffix'][:3]
     assert trinket['Extra'][:2] == ['Dodge', 'Fortification']
+
+
+@pytest.mark.parametrize('label, expected', [
+    ('Bashing (Xd6)', 'Bashing'),
+    ('Bane (Xd10)', 'Bane'),
+    ('Shield Spikes (Xd6)', 'Shield Spikes'),
+    ('Vampirism (Xd2)', 'Vampirism'),
+    ('(Single School) resistance', 'Enchantment/Illusion Resistance'),
+    ('Ins. (Single School) resistance', 'Insightful Enchantment/Illusion Resistance'),
+    ('(Single Energy) Lore', 'Lore'),
+    ('Spell Lore (All NRG)', 'Spell Lore'),
+    ('(Energy) Resistance', 'Elemental Resistance'),
+    ('Ins. (Energy) Resistance', 'Insightful Elemental Resistance'),
+    ('Resistance(save)', 'Resistance'),
+    ('Resistance (save)', 'Resistance'),
+    ('Parrying (ins Saves)', 'Parrying'),
+    ('Skill (safe UMD)', 'Skill'),
+    ('Ins. Skill (safe UMD)', 'Insightful Skill'),
+    ('Spell Penetration', 'Penetration'),
+    ('Ins. Spell Penetration', 'Insightful Penetration'),
+    # The older labels still read the same.
+    ('Resistance', 'Elemental Resistance'),
+    ('Lore (all)', 'Spell Lore'),
+    ('Penetration', 'Penetration'),
+])
+def test_normalize_wiki_stat_name_reads_current_and_older_row_labels(label, expected):
+    assert module.normalize_wiki_stat_name(label) == expected

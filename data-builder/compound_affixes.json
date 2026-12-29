@@ -1971,28 +1971,25 @@
         "name": "Positive Healing Amplification",
         "type": "Competence",
         "value": {
-          "amount": 53,
-          "mode": "fixed"
+          "mode": "same_as_affix_number"
         }
       },
       {
         "name": "Repair Amplification",
-        "type": "Competence",
+        "type": "Enhancement",
         "value": {
-          "amount": 53,
-          "mode": "fixed"
+          "mode": "same_as_affix_number"
         }
       },
       {
         "name": "Negative Amplification",
         "type": "Profane",
         "value": {
-          "amount": 53,
-          "mode": "fixed"
+          "mode": "same_as_affix_number"
         }
       }
     ],
-    "notes": "Compound affix granting multiple permanent bonuses to healing amplification with distinct bonus types; each scales with the affix magnitude."
+    "notes": "Worth +53, +58 or +65 depending on the item, which its tooltip states. The wiki notes that the in-game tooltip calls the Repair Amplification a Competence bonus, but it is an Enhancement one."
   },
   "Litany of the Dead - Ability Bonus": {
     "components": [

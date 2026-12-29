@@ -1670,7 +1670,7 @@
             "*": "Phantasmal Killer Caster level: 10"
         },
         "Arcane Augmentation": {
-            "*": "This item increases your caster level when casting first through ninth level sorcerer or wizard spells by two."
+            "*": "This item increases your caster level when casting first level sorcerer or wizard spells by two."
         },
         "Arcane Casting Dexterity": {
             "*": "This ability reduces the arcane spell failure chance by -{v}%."

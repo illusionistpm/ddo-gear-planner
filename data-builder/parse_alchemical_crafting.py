@@ -25,7 +25,6 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from get_most_common_bonus_type import get_most_common_bonus_type
 from get_snapshot_path import get_snapshot_path
 from parse_affixes_from_cell import get_item_property_map_from_tag
-from roman_numerals import int_from_roman_numeral
 from typedefs import AffixesDict, SetDict
 
 SystemDict = TypedDict('SystemDict', {'*': list[AffixesDict | SetDict]})
@@ -229,7 +228,6 @@ def get_heroic_systems(soup: BeautifulSoup) -> dict[str, SystemDict]:
 # "(Warning: Does not function on melee weapons.)", "(constantly on)".
 LEGENDARY_COMMENTARY = re.compile(r'\s*\((?:[^()]*\b(?:does not|Does not|Warning|constantly)\b[^()]*)\)')
 AUGMENT_SLOT = re.compile(r'^([A-Za-z]+) slot$')
-EFFICIENT_METAMAGIC_TIER = re.compile(r'^Efficient Metamagic - .* ([IVX]+)$')
 
 
 def _legendary_effects(line: str) -> list[str]:
@@ -247,28 +245,15 @@ def _legendary_slots(line: str) -> list[str]:
 # Types the page states in a line's commentary, which _legendary_effects drops:
 # "Heightened Awareness +6 (+6 Insightful AC, does not include saves)".
 LEGENDARY_STATED_TYPES = {'Heightened Awareness': 'Insight'}
-IMPROVED_AUGMENTATION = re.compile(r'^Improved [A-Za-z]+ Augmentation$')
 
 
-def _type_legendary_affixes(effects: list[str], affixes: list[dict[str, Any]], bonus_types: dict[str, str]) -> None:
-    """Give tooltip-less legendary effects the bonus type and value they have elsewhere."""
+def _type_legendary_affixes(affixes: list[dict[str, Any]], bonus_types: dict[str, str]) -> None:
+    """Give tooltip-less legendary effects the bonus type they have elsewhere."""
     for affix in affixes:
         if affix['name'] in LEGENDARY_STATED_TYPES:
             affix['type'] = LEGENDARY_STATED_TYPES[affix['name']]
-        elif IMPROVED_AUGMENTATION.match(affix['name']):
-            # "Improved Cold Augmentation IX" raises caster level "by three", as
-            # Legendary The Cold of Night's tooltip for the same effect says.
-            affix['type'] = 'Untyped'
-            affix['value'] = '3'
         elif affix.get('type') == 'Untyped' and bonus_types.get(affix['name'], 'Untyped') not in ('Untyped', 'Bool'):
             affix['type'] = bonus_types[affix['name']]
-    for effect in effects:
-        # Efficient Metamagic II reduces the cost by 2, as the heroic tier's tooltip says.
-        match = EFFICIENT_METAMAGIC_TIER.match(effect)
-        if match:
-            for affix in affixes:
-                if effect.startswith(affix['name']):
-                    affix['value'] = int_from_roman_numeral(match.group(1))
 
 
 def get_legendary_systems(soup: BeautifulSoup) -> dict[str, SystemDict]:
@@ -291,7 +276,7 @@ def get_legendary_systems(soup: BeautifulSoup) -> dict[str, SystemDict]:
             for li in ul.find_all('li', recursive=False):
                 effects = _legendary_effects(li.get_text())
                 affixes = _parse_effects(list(effects))
-                _type_legendary_affixes(effects, affixes, bonus_types)
+                _type_legendary_affixes(affixes, bonus_types)
                 option = _option(f'{element}: {", ".join(effects)}', affixes, LEGENDARY_ML, _legendary_slots(li.get_text()))
                 option['element'] = element  # type: ignore[typeddict-unknown-key]
                 if tier == 3:

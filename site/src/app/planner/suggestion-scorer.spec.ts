@@ -9,7 +9,7 @@ import { CraftableInit } from '../gear/game-data-types';
 import { Item } from '../gear/item';
 import { EquippedService } from './equipped.service';
 import { FiltersService } from './filters.service';
-import { RARE_NEED_FACTOR, withSuggestedCrafting } from './suggestion-scorer';
+import { DAMAGE_PERCENT_PER_POINT, itemReachableBest, RARE_NEED_FACTOR, withSuggestedCrafting } from './suggestion-scorer';
 
 function makeItem(name: string, slot: string, affixes: Array<{ name: string; type: string; value: number }>,
                   options: { sets?: string[]; artifact?: boolean } = {}) {
@@ -85,14 +85,16 @@ describe('EquippedService.getSuggestionScorer', () => {
     expect(score(ring('Armor Class (%)', 'Artifact', 10)) / score(ring('Armor Class', 'Quality', 3))).toBeCloseTo(40 / 3);
   });
 
-  it("values +15% hit points above the best Constitution or Strength (goal-scale.ts)", () => {
+  it("values +15% hit points about as much as the best Constitution or Strength (goal-scale.ts)", () => {
     equipped.set(plainArtifact());
     equipped.setImportantAffixes(['False Life', 'Constitution', 'Strength']);
     const score = equipped.getSuggestionScorer('Ring1');
     const ring = (affix: string, type: string, value: number) => makeItem(`${affix} ${value}`, 'Ring1', [{ name: affix, type, value }]);
     const hitPoints = score(ring('False Life (%)', 'Legendary', 15));
+    // About 375 hit points against 250 for +15 Constitution, but Constitution is measured against the
+    // best gear can reach (39, not 61 with filigree), so it scores a little higher. See PERCENT_GOAL_WEIGHTS.
     for (const attribute of ['Constitution', 'Strength']) {
-      expect(hitPoints).toBeGreaterThan(score(ring(attribute, 'Enhancement', 15)));
+      expect(hitPoints).toBeGreaterThan(0.9 * score(ring(attribute, 'Enhancement', 15)));
     }
   });
 
@@ -325,6 +327,45 @@ describe('EquippedService.getSuggestionScorer', () => {
     const score = equipped.getSuggestionScorer('Offhand');
 
     expect(score(weapon)).toBeLessThanOrEqual(score(shield));
+  });
+
+  describe('the value of a point', () => {
+    /** Boots carrying one bonus, on a build with nothing left to augment, so the score is the bonus alone. */
+    function bootsScore(name: string, type: string, value: number, options = {}) {
+      settleAllBut('Boots');
+      equipped.set(plainArtifact());
+      const score = equipped.getSuggestionScorer('Boots', { rareNeedFactor: 1, ...options });
+      return score(makeItem(`${name} Boots`, 'Boots', [{ name, type, value }]));
+    }
+
+    it('measures an affix against the best gear can reach, not the best with filigree', () => {
+      equipped.setImportantAffixes(['Constitution']);
+      const reachable = itemReachableBest(gearDB, 'Constitution');
+      expect(reachable).toBeLessThan(gearDB.getBestValueForAffix('Constitution'));
+
+      // No item carries a Filigree or Filigree Set bonus, so they no longer dilute what an item's is worth.
+      expect(bootsScore('Constitution', 'Insight', 5) / bootsScore('Constitution', 'Insight', 5, { filigreeInBest: true }))
+        .toBeCloseTo(gearDB.getBestValueForAffix('Constitution') / reachable, 5);
+    });
+
+    it('values affixes that scale weapon damage at the damage they add: 1% of damage is a point of Strength', () => {
+      equipped.setImportantAffixes(['Strength', 'Deadly', 'Seeker', 'Melee Power', 'Doublestrike']);
+      const strength = bootsScore('Strength', 'Insight', 4);
+
+      // Deadly is 1 damage a hit, 1%.
+      expect(bootsScore('Deadly', 'Insight', 4)).toBeCloseTo(strength, 5);
+      // Melee Power multiplies a hit by (1 + power / 100), so a point adds less the more the build has: ~0.29%.
+      expect(bootsScore('Melee Power', 'Profane', 14)).toBeCloseTo(strength * 14 * DAMAGE_PERCENT_PER_POINT.get('Melee Power')! / 4, 5);
+      expect(bootsScore('Seeker', 'Insight', 4) / strength).toBeCloseTo(DAMAGE_PERCENT_PER_POINT.get('Seeker')!, 5);
+      // A full Profane Melee Power gem, once a share of the 157 Melee Power filigree included, is worth 4 Strength now.
+      expect(bootsScore('Melee Power', 'Profane', 14)).toBeGreaterThan(3 * bootsScore('Melee Power', 'Profane', 14, { damageAffixCredit: null, filigreeInBest: true }));
+    });
+
+    it('scores them as a share of their best, like any other affix, with no damage credit', () => {
+      equipped.setImportantAffixes(['Deadly']);
+      expect(bootsScore('Deadly', 'Insight', 4, { damageAffixCredit: null }))
+        .toBeCloseTo(4 / itemReachableBest(gearDB, 'Deadly'), 5);
+    });
   });
 
   describe('weapon effects', () => {

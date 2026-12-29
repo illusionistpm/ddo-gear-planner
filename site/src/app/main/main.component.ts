@@ -39,6 +39,7 @@ import { FilterSheetService } from '../planner/filter-sheet.service';
 import { EditHistoryService } from '../build/edit-history.service';
 import { UndoService } from '../undo/undo.service';
 import { isTypingTarget } from '../shared/keyboard-shortcuts';
+import { DdoBuilderImportDialogService } from '../build/ddobuilder/ddobuilder-import-dialog.service';
 import { DataReportService } from '../data-report/data-report.service';
 import { formatBuiltAt } from '../shared/format-built-at';
 import buildInfo from '@data/build-info.json';
@@ -67,6 +68,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly undo = inject(UndoService);
   /** "Report a data problem": the account menu's row opens it, and it renders here, wherever it was opened from. */
   readonly dataReport = inject(DataReportService);
+  readonly ddobImport = inject(DdoBuilderImportDialogService);
   /** When the game data was built, under the account menu's rows. */
   readonly dataBuiltAt = formatBuiltAt(buildInfo.builtAt);
   private filterSheetSubscription?: Subscription;

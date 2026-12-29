@@ -84,6 +84,12 @@ export class FiltersService implements QueryParamsListener {
     this._updateRouterState();
   }
 
+  /** The level range the gear is filtered to, as [min, max]. */
+  getLevelRange(): [number, number] {
+    const [min, max] = this.itemFilters.getValue().levelRange;
+    return [min, max];
+  }
+
   getMaxLevel() {
     return this.maxLevel;
   }

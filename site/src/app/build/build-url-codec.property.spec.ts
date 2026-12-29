@@ -137,6 +137,13 @@ function generate(random: () => number, bonusRandom?: () => number): Params {
   if (chance(0.3))
     params['banned'] = AFFIX_NAMES.filter(() => chance(0.2));
 
+  // Drawn after bans, for the same reason.
+  if (chance(0.3)) {
+    const stat = (key: string) => `${key}:${Math.floor(random() * 400) - 50}:${Math.floor(random() * 1500)}`;
+    params['chartotals'] = ['1', `l${Math.floor(random() * 36) + 1}`, 'd2026-12-19', `s${chance(0.8) ? 1 : 0}`,
+      stat('Str'), stat('HP'), `MRR:80:120:100`, stat('sp.Fire')].join('~');
+  }
+
   if (bonusRandom) {
     addItemBonuses(params, bonusRandom);
   }

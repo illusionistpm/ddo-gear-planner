@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 import { AffixService } from '../affixes/affix.service';
@@ -10,6 +10,9 @@ import { GearDbService } from '../gear/gear-db.service';
 import { EquippedService } from '../planner/equipped.service';
 import { externalAffixAsAffix, ExternalAffixEntry, NON_GEAR_DESCRIPTION, NON_GEAR_SLOT } from '../affixes/external-affix';
 import { TypeaheadEntry, TypeaheadResult } from '../typeahead/typeahead.component';
+import { DdoBuilderImportDialogService } from '../build/ddobuilder/ddobuilder-import-dialog.service';
+import { CharacterBaseline } from '../planner/character-totals';
+import { CharacterTotalsService } from '../planner/character-totals.service';
 
 /** Ignored bonus types sink to the bottom; within each group, by affix name and then bonus type. */
 function compareForDisplay(a: ExternalAffixEntry, b: ExternalAffixEntry): number {
@@ -39,6 +42,11 @@ export class ExternalAffixSlotCardComponent implements OnInit, OnDestroy {
   /** Every affix that can take a non-gear source - the same ones the suggestion drawer offers the panel for. */
   readonly affixSource: TypeaheadEntry[];
 
+  /** The character a DDOBuilder import left in the build; null without one. */
+  baseline: CharacterBaseline | null = null;
+
+  private readonly characterTotals = inject(CharacterTotalsService);
+  private readonly ddobImport = inject(DdoBuilderImportDialogService);
   private subscription?: Subscription;
 
   constructor(
@@ -57,6 +65,25 @@ export class ExternalAffixSlotCardComponent implements OnInit, OnDestroy {
       this.entries = [...entries].sort(compareForDisplay);
       this.changeDetector.markForCheck();
     });
+    this.baseline = this.characterTotals.getBaseline();
+    this.subscription.add(this.characterTotals.getChanges().subscribe(() => {
+      this.baseline = this.characterTotals.getBaseline();
+      this.changeDetector.markForCheck();
+    }));
+  }
+
+  /** Inside the header, whose own click opens the add panel: this one opens the import instead. */
+  openImport(event: Event) {
+    event.stopPropagation();
+    void this.ddobImport.open('non_gear_card');
+  }
+
+  showTotals() {
+    this.equipped.setActiveMainTab('affixes');
+  }
+
+  removeBaseline() {
+    this.characterTotals.setBaseline(null);
   }
 
   ngOnDestroy() {

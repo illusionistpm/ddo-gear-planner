@@ -1227,6 +1227,11 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
     }
   }
 
+  /** The live build as the stacking rules (build-totals.ts) read it. */
+  getBuildView(): BuildView {
+    return this.view;
+  }
+
   getExternalAffixesObservable(): Observable<ExternalAffixEntry[]> {
     return this.externalAffixesSubject.asObservable();
   }
@@ -1270,6 +1275,12 @@ export class EquippedService implements QueryParamsListener, OnDestroy {
     ];
     this._emitExternalAffixesChanged();
     return entry.id;
+  }
+
+  /** Replaces every non-gear entry at once, as one edit: the DDOBuilder import's. */
+  replaceExternalAffixes(entries: ReadonlyArray<Omit<ExternalAffixEntry, 'id'>>) {
+    this.externalAffixes = entries.map(entry => ({ ...entry, id: String(this.nextExternalAffixId++) }));
+    this._emitExternalAffixesChanged();
   }
 
   removeExternalAffix(id: string) {

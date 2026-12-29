@@ -6,6 +6,7 @@ import { Subscription, filter } from 'rxjs';
 import { environment } from '../environments/environment';
 import { AuthService } from './shared/auth.service';
 import { EquippedService } from './planner/equipped.service';
+import { CharacterTotalsService } from './planner/character-totals.service';
 import { FiltersService } from './planner/filters.service';
 import { QueryParamsService } from './build/query-params.service';
 import { CurrentBuildService } from './build/current-build.service';
@@ -48,6 +49,9 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly queryParams: QueryParamsService,
     private readonly equipped: EquippedService,
     private readonly filters: FiltersService,
+    // Created here, with the other producers of build params, so it is listening before the
+    // first URL is applied: a `chartotals` param nothing owned yet would be dropped.
+    private readonly characterTotals: CharacterTotalsService,
     private readonly currentBuild: CurrentBuildService,
     private readonly auth: AuthService,
     private readonly onboarding: PlannerOnboardingService,

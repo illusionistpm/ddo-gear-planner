@@ -329,6 +329,10 @@
         <app-shortcuts-dialog (closed)="shortcutsOpen = false"></app-shortcuts-dialog>
     }
     <!-- Loaded on first use: see DataReportService. -->
+    <!-- Loaded on first use: see DdoBuilderImportDialogService. -->
+    @if (ddobImport.open$ | async; as ddob) {
+        <ng-container *ngComponentOutlet="ddob.component; inputs: { source: ddob.source }"></ng-container>
+    }
     @if (dataReport.open$ | async; as report) {
         <ng-container *ngComponentOutlet="report.component; inputs: { prefill: report.prefill }"></ng-container>
     }

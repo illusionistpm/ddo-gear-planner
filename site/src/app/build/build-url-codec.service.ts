@@ -7,7 +7,7 @@ import { isExternalAffixEntry } from '../affixes/external-affix';
 import { filigreeParamOf, FiligreeSlotParam, FiligreeUnlockedParam, readFiligreeParam, withUnlocked } from '../planner/filigree-params';
 import {
   BANNED_KEY, craftKey, FILIGREE_KEY, FILTER_PARAM_KEYS, getMlSlotFromKey, HIDDEN_PACKS_KEY, HIDDEN_TYPES_KEY, isCraftKey, isMlKey,
-  itemBonusKey, LEVEL_RANGE_KEY, mlKey, NONGEAR_KEY, parseCraftKey, parseItemBonusKey, RAIDS_KEY, RARE_KEY, TRACKED_KEY
+  CHAR_TOTALS_KEY, itemBonusKey, LEVEL_RANGE_KEY, mlKey, NONGEAR_KEY, parseCraftKey, parseItemBonusKey, RAIDS_KEY, RARE_KEY, TRACKED_KEY
 } from './build-param-keys';
 import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
 import urlCodecDictionary from '@data/url-codec-dictionary.json';
@@ -52,6 +52,8 @@ export interface CompactPayloadV1 {
    * rare copy.
    */
   fg?: CompactFiligree;
+  /** The `chartotals` param (planner/character-totals.ts) as it is: already compact. Absent from links made before it. */
+  ch?: string;
   x?: DecodedParamRecord;
 }
 
@@ -285,6 +287,8 @@ export class BuildUrlCodecService {
         if (encoded.length) {
           payload.e = encoded;
         }
+      } else if (key === CHAR_TOTALS_KEY) {
+        payload.ch = values[0];
       } else if (key === FILIGREE_KEY) {
         const encoded = this.encodeFiligree(values[0]);
         if (encoded) {
@@ -382,6 +386,9 @@ export class BuildUrlCodecService {
       params[BANNED_KEY] = payload.bn;
     }
 
+    if (typeof payload.ch === 'string' && payload.ch) {
+      params[CHAR_TOTALS_KEY] = payload.ch;
+    }
     if (payload.e?.length) {
       params.nongear = this.decodeExternalAffixes(payload.e);
     }

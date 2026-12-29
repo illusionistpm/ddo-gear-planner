@@ -14,6 +14,10 @@
         <p class="start-hint">A few quick questions - role, weapons, armor, stats - to filter the gear and focus the suggestions. Finish whenever you like.</p>
         <button type="button" class="start-secondary start-blank" (click)="openBlankBuild()">Blank build</button>
         <p class="start-hint">Straight to the planner, and choose your goals there.</p>
+        <button type="button" class="start-secondary start-ddobuilder" (click)="importFromDdoBuilder()">
+          <span class="fas fa-file-import" aria-hidden="true"></span> Import from DDOBuilder
+        </button>
+        <p class="start-hint">Paste DDOBuilder's Forum Export to bring in your gear and see your character's totals with the planner's gear.</p>
       </section>
 
       <section class="start-card start-builds" aria-labelledby="start-builds-heading" aria-live="polite">

@@ -3,7 +3,9 @@
 Generates `site/src/app/build/ddobuilder/ddobuilder-names.json`, which the
 Share menu's **Copy for DDOBuilder** uses to write each augment and filigree by
 DDOBuilder V2's own name. DDOBuilder's Import from clipboard finds them only by
-that name (see `ddobuilder-export.ts`).
+that name (see `ddobuilder-export.ts`). Import from DDOBuilder reads it the other
+way round, to match the augments and filigrees in a pasted Forum Export to the
+planner's (`ddobuilder-gear-match.ts`), so regenerating it helps both.
 
 The two sides' names differ:
 

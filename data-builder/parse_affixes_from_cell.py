@@ -373,6 +373,14 @@ def convert_wizardry_tier_to_spell_points(affix, label):
     return affix
 
 
+def convert_flat_riposte_to_tier(affix, label):
+    # Riposte values are tiers: Riposte VIII is tier 8, worth +4 AC and +4 saves (see compound_affixes.json).
+    # The older Riposte +N gives the full N to both, which is tier 2N.
+    if affix.get('name') == 'Riposte' and 'value' in affix and re.search(r'Riposte \+[0-9]+$', label):
+        affix['value'] = str(int(affix['value']) * 2)
+    return affix
+
+
 def get_fake_bonuses():
     return set(['dodge', 'attack', 'combat', 'strength', 'dex', 'skills', 'ability'])
 
@@ -1186,11 +1194,7 @@ def translate_list_tag_to_affix_map(itemName, tag, synonymMap, fakeBonuses, ml, 
         aff['type'] = 'Enhancement'
         aff['value'] = str(int(aff['value']) * 2)
 
-    # Riposte values are tiers: Riposte VIII is tier 8, worth +4 AC and +4 saves (see compound_affixes.json).
-    # The older Riposte +N gives the full N to both, which is tier 2N.
-    if aff['name'] == 'Riposte' and 'value' in aff and re.search(r'Riposte \+[0-9]+$', affixLabel):
-        aff['value'] = str(int(aff['value']) * 2)
-
+    aff = convert_flat_riposte_to_tier(aff, affixLabel)
     aff = convert_weapon_damage_proc_to_bool(aff)
     aff = apply_variant_type_and_value(aff, source_tooltip)
     aff = apply_known_affix_type_defaults(aff)
@@ -1576,6 +1580,7 @@ def convert_affix_text_map_to_affix_map(textMap):
     if ('name' not in affixMap):
         affixMap['name'] = textMap['text']
 
+    affixMap = convert_flat_riposte_to_tier(affixMap, textMap['text'])
     affixMap = convert_weapon_damage_proc_to_bool(affixMap)
     affixMap = apply_variant_type_and_value(affixMap, textMap.get('tooltip', ''))
     affixMap = apply_known_affix_type_defaults(affixMap)

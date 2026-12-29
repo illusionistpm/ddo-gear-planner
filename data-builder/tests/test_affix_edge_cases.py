@@ -540,3 +540,14 @@ def test_a_cell_with_no_enchantments_has_no_affixes(html):
     # became an affix with no name.
     cell = BeautifulSoup(html, 'html.parser').td
     assert parse_affixes_from_cell.parse_affixes_from_cell("Iskaryte's Gem", cell, {}, [], 13, {}, {}) == []
+
+
+@pytest.mark.parametrize('rank, tier', [('+2', '4'), ('+6', '12')])
+def test_flat_riposte_is_doubled_to_its_tier_on_augments_too(rank, tier):
+    affix = convert_affix_text_map_to_affix_map({
+        'text': f'Riposte {rank}',
+        'tooltip': f'Riposte {rank}: This item enchants its user with incredible awareness and speed, '
+                   f'granting a {rank} Insight bonus to AC and to Saves.',
+    })
+
+    assert (affix['name'], affix['type'], affix['value']) == ('Riposte', 'Insight', tier)

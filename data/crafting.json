@@ -1948,7 +1948,7 @@
                     {
                         "name": "Riposte",
                         "type": "Insight",
-                        "value": "6"
+                        "value": "12"
                     }
                 ],
                 "ml": 30,
@@ -3661,7 +3661,7 @@
                     {
                         "name": "Riposte",
                         "type": "Insight",
-                        "value": "2"
+                        "value": "4"
                     }
                 ],
                 "ml": 8,

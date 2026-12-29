@@ -105,10 +105,13 @@ describe('ItemSuggestionsComponent (characterization)', () => {
 // Legendary Mark of the Dark Powers.
 // Rare needs at 1.5x moved Legendary Icon of the High Tide up to third, past Legendary Tiny Brain in
 // a Tiny Jar; Heartshard still leads.
+// Damage affixes counting for their damage, and affixes against their item-reachable best, brought in
+// Legendary Breaker's Bauble third and Legendary Bloodstone fifth, for Legendary Icon of the High Tide
+// and Legendary Tiny Brain in a Tiny Jar.
 const TODAYS_TOP_TRINKETS: string[] = [
   'Legendary Heartshard',
   'The Bloodstained Letter',
-  'Legendary Icon of the High Tide',
-  'Legendary Tiny Brain in a Tiny Jar',
+  "Legendary Breaker's Bauble",
   'Legendary Golden Souvenir Coin',
+  'Legendary Bloodstone',
 ];

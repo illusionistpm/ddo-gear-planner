@@ -18,8 +18,11 @@ export const STAT_TOTALS_LEVEL = 34;
 
 /**
  * What a goal given in points and in percent counts for, against 1 for most affixes. Hit points are
- * priced off Constitution, which counts 4: its best +15 is about 250 hit points at cap, so 15% of
- * 2,500 has to be worth more than that. At 1 it was worth a third less.
+ * priced off Constitution, which counts 4: its best +15 is about 250 hit points at cap, against 375
+ * for 15% of 2,500. At 1 it was worth a third less. Since suggestions measure goals against the best
+ * gear can reach, without filigree, +15 Constitution counts half again as much, and +15% hit points
+ * scores a little below it (0.95x); at 3 it would lead again, but saved builds' choices agreed with
+ * the suggestions less (docs/suggestions-analysis.md, "Damage affixes").
  */
 export const PERCENT_GOAL_WEIGHTS: ReadonlyMap<string, number> = new Map([['False Life', 2], ['Armor Class', 1]]);
 

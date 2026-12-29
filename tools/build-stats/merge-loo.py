@@ -1,7 +1,8 @@
 """Merge the leave-one-out results of several real-builds.spec.ts shards (SUGGESTION_EVAL_SHARD=k/n).
 
 Every shard writes the same statistics; only leaveOneOut differs. This weights each shard's averages
-by its count and prints the combined table, overall and per slot.
+by its count and prints the combined table, overall, per slot and per role (melee, ranged, caster,
+healer, other: from what each build tracks; a build can count under several).
 
 Usage: python3 tools/build-stats/merge-loo.py shard-0.json shard-1.json ... [--json merged.json]
 """
@@ -32,6 +33,8 @@ result = {
     'all': merge([r['leaveOneOut']['all'] for r in reports]),
     'bySlot': {slot: merge([r['leaveOneOut']['bySlot'][slot] for r in reports if slot in r['leaveOneOut']['bySlot']])
                for slot in sorted({s for r in reports for s in r['leaveOneOut']['bySlot']})},
+    'byRole': {role: merge([r['leaveOneOut']['byRole'][role] for r in reports if role in r['leaveOneOut'].get('byRole', {})])
+               for role in sorted({s for r in reports for s in r['leaveOneOut'].get('byRole', {})})},
 }
 
 scorers = [k for k in result['all'] if isinstance(result['all'][k], dict)]
@@ -39,7 +42,7 @@ print(f"{result['builds']} builds, {result['all']['n']} slots ranked ({result['a
 print()
 print('| Slot | n | ' + ' | '.join(scorers) + ' |')
 print('|---|---|' + '---|' * len(scorers))
-for name, row in [('all', result['all'])] + list(result['bySlot'].items()):
+for name, row in [('all', result['all'])] + list(result['bySlot'].items()) + [(f'role: {r}', row) for r, row in result['byRole'].items()]:
     cells = [f"MRR {row[s]['mrr']:.2f}, hit@20 {row[s]['hit20']:.0%}, rank {row[s]['meanRank']:.0f}, {row[s]['msPerSlot']:.0f} ms (max {row[s]['msMax']:.0f})" if row.get(s) and row[s]['mrr'] is not None else '' for s in scorers]
     print(f"| {name} | {row['n']} | " + ' | '.join(cells) + ' |')
 if out:

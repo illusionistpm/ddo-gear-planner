@@ -2498,8 +2498,8 @@
             },
             {
                 "name": "Elemental Manipulation",
-                "type": "Bool",
-                "value": 1
+                "type": "Equipment",
+                "value": "90"
             },
             {
                 "name": "Spell Lore",
@@ -9828,7 +9828,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "8"
+                "value": "4"
             },
             {
                 "name": "Dodge",
@@ -16392,7 +16392,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "4"
+                "value": "2"
             },
             {
                 "name": "Intimidate",
@@ -21241,7 +21241,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "8"
+                "value": "4"
             },
             {
                 "name": "Way of the Sun Soul",
@@ -88493,7 +88493,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "4"
+                "value": "2"
             },
             {
                 "name": "Doublestrike",
@@ -237984,7 +237984,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "8"
+                "value": "4"
             },
             {
                 "name": "Absolute Law",
@@ -286095,7 +286095,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "4"
+                "value": "2"
             },
             {
                 "name": "Doublestrike",
@@ -293687,8 +293687,8 @@
         "affixes": [
             {
                 "name": "Lifeblood of the Undead Prince",
-                "type": "Bool",
-                "value": 1
+                "type": "Competence",
+                "value": "65"
             },
             {
                 "name": "False Life",
@@ -295439,8 +295439,8 @@
             },
             {
                 "name": "Lifeblood of the Undead Prince",
-                "type": "Bool",
-                "value": 1
+                "type": "Competence",
+                "value": "53"
             },
             {
                 "name": "Healing Amplification",
@@ -298906,8 +298906,8 @@
             },
             {
                 "name": "Lifeblood of the Undead Prince",
-                "type": "Bool",
-                "value": 1
+                "type": "Competence",
+                "value": "58"
             },
             {
                 "name": "Constitution",

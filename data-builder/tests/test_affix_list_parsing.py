@@ -84,7 +84,7 @@ def test_get_affix_map_list_from_tag_parses_negative_enhancement_bonus():
     '''
     ul = BeautifulSoup(html, 'html.parser').ul
     assert get_affix_map_list_from_tag(ul) == [
-        {'name': 'Enhancement Bonus', 'type': 'Enhancement', 'value': '-1'},
+        {'name': 'Enhancement Bonus', 'type': 'Penalty', 'value': '-1'},
     ]
 
 

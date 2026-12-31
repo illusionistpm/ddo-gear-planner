@@ -15925,7 +15925,7 @@
         "ml": 29,
         "name": "Black Pearl Ring",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -94450,7 +94450,7 @@
         "ml": 29,
         "name": "Explorer of the Depths",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -171198,26 +171198,6 @@
             },
             {
                 "name": "Legendary Green Steel",
-                "type": "Bool",
-                "value": 1
-            },
-            {
-                "name": "Green steel epic tier 1 Augment Slot",
-                "type": "Bool",
-                "value": 1
-            },
-            {
-                "name": "Green steel epic tier 2 Augment Slot",
-                "type": "Bool",
-                "value": 1
-            },
-            {
-                "name": "Green steel epic tier 3 Augment Slot",
-                "type": "Bool",
-                "value": 1
-            },
-            {
-                "name": "Green steel epic active Augment Slot",
                 "type": "Bool",
                 "value": 1
             }
@@ -255019,7 +254999,7 @@
         "ml": 29,
         "name": "Ring of the Kraken",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -260662,7 +260642,7 @@
         "ml": 29,
         "name": "Sapphire Spyglass",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -292600,7 +292580,7 @@
         "ml": 29,
         "name": "The Brass Admiral",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -300418,7 +300398,7 @@
         "ml": 29,
         "name": "The Two-Headed Platinum Piece",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"

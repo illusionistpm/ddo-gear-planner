@@ -112,7 +112,7 @@
       <h3>{{ card.title }}</h3>
       <div class="chart-card-summary">{{ card.summary }}</div>
     </div>
-    <app-daily-chart [points]="card.points" [kind]="card.kind" [unit]="card.unit" [format]="card.format" [maxValue]="card.maxValue" [events]="events"></app-daily-chart>
+    <app-daily-chart [points]="card.points" [lead]="card.lead" [partialDay]="today" [kind]="card.kind" [unit]="card.unit" [format]="card.format" [maxValue]="card.maxValue" [events]="events"></app-daily-chart>
     @if (card.note) {
       <p class="chart-card-note">{{ card.note }}</p>
     }

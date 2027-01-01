@@ -42,9 +42,9 @@
         <text class="event-label" [attr.x]="mark.labelX" [attr.y]="margin.top" [attr.text-anchor]="mark.anchor"
               dominant-baseline="hanging">{{ mark.label }}</text>
       }
-      @if (showTrend) {
-        <path class="trend-halo" [attr.d]="trendPath" />
-        <path class="trend" [attr.d]="trendPath" />
+      @for (trend of trends; track trend.window) {
+        <path class="trend-halo" [attr.d]="trend.path" />
+        <path class="trend" [class.trend-long]="trend.window > 7" [attr.d]="trend.path" />
       }
     </svg>
 
@@ -52,8 +52,11 @@
       <div class="chart-tooltip" [class.on-left]="tooltipOnLeft" [style.left.px]="activeX" [style.top.px]="plotTop">
         <div class="tooltip-day">{{ tooltipDay(point) }}</div>
         <div class="tooltip-value"><strong>{{ format(point.value) }}</strong> {{ unit }}</div>
-        @if (activeTrend !== null) {
-          <div class="tooltip-trend">{{ formatTrend(activeTrend) }} {{ trendWindow }}-day average</div>
+        @for (trend of trends; track trend.window) {
+          @let average = activeTrend(trend);
+          @if (average !== null) {
+            <div class="tooltip-trend">{{ formatTrend(average) }} {{ trend.window }}-day average</div>
+          }
         }
         @if (activeEvent; as event) {
           <div class="tooltip-event">{{ event.detail }}</div>
@@ -62,6 +65,10 @@
     }
   }
 </div>
-@if (showTrend) {
-  <div class="chart-key" aria-hidden="true"><span class="chart-key-swatch"></span>{{ trendWindow }}-day average</div>
+@if (trends.length > 0) {
+  <div class="chart-key" aria-hidden="true">
+    @for (trend of trends; track trend.window) {
+      <span class="chart-key-item"><span class="chart-key-swatch" [class.trend-long]="trend.window > 7"></span>{{ trend.window }}-day average</span>
+    }
+  </div>
 }

@@ -70,6 +70,42 @@ describe('DailyChartComponent', () => {
     expect(fixture.nativeElement.querySelector('.tooltip-trend')).toBeNull();
   });
 
+  it('adds a 30-day average once there are enough days', () => {
+    const days = (count: number) => Array.from({ length: count }, (_, i) =>
+      ({ day: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), value: i < 10 ? 4 : 1 }));
+    const fixture = render(days(36));
+    expect(fixture.nativeElement.querySelectorAll('path.trend')).toHaveLength(1);
+
+    fixture.componentRef.setInput('points', days(37));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('path.trend-long').getAttribute('d').match(/[ML]/g)).toHaveLength(8);
+    expect(fixture.nativeElement.querySelector('.chart-key').textContent).toContain('30-day average');
+    key(fixture, 'End');
+    expect([...fixture.nativeElement.querySelectorAll('.tooltip-trend')].map((line: Element) => line.textContent?.trim()))
+      .toEqual(['1 7-day average', '1.3 30-day average']);
+  });
+
+  it('leaves the day still being counted out of the average', () => {
+    const days = Array.from({ length: 15 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, '0')}`, value: i < 14 ? 3 : 0 }));
+    const fixture = render(days);
+    fixture.componentRef.setInput('partialDay', '2026-12-15');
+    fixture.detectChanges();
+
+    key(fixture, 'End');
+    expect(fixture.nativeElement.querySelector('.tooltip-trend')).toBeNull();
+    key(fixture, 'ArrowLeft');
+    expect(fixture.nativeElement.querySelector('.tooltip-trend').textContent.trim()).toBe('3 7-day average');
+  });
+
+  it('fits an average that starts above every day drawn', () => {
+    const lead = Array.from({ length: 29 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, '0')}`, value: 50 }));
+    const fixture = render(Array.from({ length: 10 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, '0')}`, value: 1 })));
+    fixture.componentRef.setInput('lead', lead);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.axis-label')[2].textContent).toBe('50');
+  });
+
   it('leaves the average off a range shorter than two weeks', () => {
     const fixture = render(POINTS);
 

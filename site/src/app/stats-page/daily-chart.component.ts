@@ -19,8 +19,20 @@ const CORNER = 4;
 const FALLBACK_WIDTH = 560;
 /** The strip above the plot that holds event labels, when a marked day is in range. */
 const EVENT_ROW = 16;
-/** The trend line's window, in days: a week, so weekday and weekend swings cancel out. */
-export const TREND_WINDOW = 7;
+/**
+ * The trend lines' windows, in days: a week, so weekday and weekend swings
+ * cancel out, and a month, for the direction under the week-to-week noise.
+ */
+export const TREND_WINDOWS = [7, 30] as const;
+/** A trend line waits for a full window and this many days more, or it is too short to say anything. */
+const MIN_TREND_RUN = 7;
+
+interface Trend {
+  window: number;
+  /** The average on each drawn day, or null where there isn't one. */
+  values: (number | null)[];
+  path: string;
+}
 
 interface Bar {
   path: string;
@@ -91,9 +103,9 @@ export function niceMax(max: number, integers = false): number {
 /**
  * One daily series, as columns (counts) or a line (rates and averages), on
  * the owner's stats page. A single hue, so no legend for the series: the
- * card's title names it. Once the range holds two full windows, a 7-day
- * moving average is drawn over it as a trend line, with a key. Hovering, or
- * the arrow keys once focused, reads out a day and its average.
+ * card's title names it. Once there are enough days, 7-day and 30-day moving
+ * averages are drawn over it as trend lines, with a key. Hovering, or the
+ * arrow keys once focused, reads out a day and its averages.
  */
 @Component({
   selector: 'app-daily-chart',
@@ -110,8 +122,10 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
   @Input() format: (value: number) => string = value => value.toLocaleString('en-US');
   /** For a line whose axis reads best from a fixed top (a CTR's 100% is no use; a position's is). */
   @Input() maxValue?: number;
-  /** Draws the 7-day moving average over the series, when the range is long enough. */
-  @Input() trend = true;
+  /** The days just before `points`: averaged into the trend lines, so they reach the left edge, but not drawn. */
+  @Input() lead: DailyPoint[] = [];
+  /** The day still being counted, left out of the averages: a part of a day would always read as a dip. */
+  @Input() partialDay: string | null = null;
   /** Days to mark with a line and a label; those outside the range are left out. */
   @Input() events: ChartEvent[] = [];
 
@@ -125,15 +139,14 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
   width = FALLBACK_WIDTH;
   bars: Bar[] = [];
   linePath = '';
-  trendPath = '';
-  /** Each day's moving average, or null where it isn't drawn. */
-  trendValues: (number | null)[] = [];
-  readonly trendWindow = TREND_WINDOW;
+  /** The moving averages there are enough days for, shortest window first. */
+  trends: Trend[] = [];
   ticks: Tick[] = [];
   xLabels: XLabel[] = [];
   band = 0;
   active: number | null = null;
 
+  private yMax = 1;
   private resizeObserver?: ResizeObserver;
 
   constructor(private readonly cdr: ChangeDetectorRef) {}
@@ -186,12 +199,8 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
     return this.active === null ? 0 : MARGIN.left + (this.active + 0.5) * this.band;
   }
 
-  get showTrend(): boolean {
-    return this.trendPath !== '';
-  }
-
-  get activeTrend(): number | null {
-    return this.active === null ? null : this.trendValues[this.active] ?? null;
+  activeTrend(trend: Trend): number | null {
+    return this.active === null ? null : trend.values[this.active] ?? null;
   }
 
   /**
@@ -301,16 +310,28 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
     }
   }
 
-  private yMax(): number {
+  private axisTop(): number {
     if (this.maxValue !== undefined) {
       return this.maxValue;
     }
     const values = this.points.map(point => point.value);
-    return niceMax(Math.max(0, ...values), values.every(value => Number.isInteger(value)));
+    // The averages too: after a busy spell before the range, they start above every day in it.
+    const averages = this.trends.flatMap(trend => trend.values.map(value => value ?? 0));
+    return niceMax(Math.max(0, ...values, ...averages), values.every(value => Number.isInteger(value)));
+  }
+
+  private averages(window: number): (number | null)[] {
+    const complete = [...this.lead, ...this.points].filter(point => point.day !== this.partialDay);
+    if (complete.length < window + MIN_TREND_RUN) {
+      return [];
+    }
+    const averages = movingAverage(complete.map(point => point.value), window);
+    const byDay = new Map(complete.map((point, i) => [point.day, averages[i]]));
+    return this.points.map(point => byDay.get(point.day) ?? null);
   }
 
   private yFor(value: number): number {
-    return this.plotTop + this.plotHeight * (1 - value / this.yMax());
+    return this.plotTop + this.plotHeight * (1 - value / this.yMax);
   }
 
   private layout(): void {
@@ -325,8 +346,11 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
       const anchor = x > MARGIN.left + this.plotWidth / 2 ? 'end' as const : 'start' as const;
       return { x, label: event.label, anchor, labelX: anchor === 'start' ? x + 4 : x - 4 };
     });
-    const yMax = this.yMax();
-    this.ticks = [0, yMax / 2, yMax].map(value => ({ y: this.yFor(value), label: this.format(value) }));
+    this.trends = TREND_WINDOWS
+      .map(window => ({ window, values: this.averages(window), path: '' }))
+      .filter(trend => trend.values.some(value => value !== null));
+    this.yMax = this.axisTop();
+    this.ticks = [0, this.yMax / 2, this.yMax].map(value => ({ y: this.yFor(value), label: this.format(value) }));
 
     if (this.kind === 'bar') {
       const barWidth = Math.max(1, Math.min(MAX_BAR_WIDTH, this.band - BAR_GAP));
@@ -351,15 +375,13 @@ export class DailyChartComponent implements OnChanges, AfterViewInit, OnDestroy 
         .join('');
     }
 
-    // Two full windows, or the line is too short to say anything.
-    this.trendValues = this.trend && n >= 2 * TREND_WINDOW
-      ? movingAverage(this.points.map(point => point.value), TREND_WINDOW)
-      : this.points.map(() => null);
-    this.trendPath = this.trendValues
-      .map((value, i) => value === null ? '' : `${MARGIN.left + (i + 0.5) * this.band},${this.yFor(value)}`)
-      .filter(point => point !== '')
-      .map((point, i) => `${i === 0 ? 'M' : 'L'}${point}`)
-      .join('');
+    for (const trend of this.trends) {
+      trend.path = trend.values
+        .map((value, i) => value === null ? '' : `${MARGIN.left + (i + 0.5) * this.band},${this.yFor(value)}`)
+        .filter(point => point !== '')
+        .map((point, i) => `${i === 0 ? 'M' : 'L'}${point}`)
+        .join('');
+    }
 
     this.xLabels = n === 0 ? [] : [
       { x: MARGIN.left, label: shortDay(this.points[0].day), anchor: 'start' as const },

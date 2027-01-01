@@ -5,12 +5,16 @@ import { Subscription } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../shared/auth.service';
-import { DailyChartComponent, shortDay } from './daily-chart.component';
+import { DailyChartComponent, shortDay, TREND_WINDOWS } from './daily-chart.component';
 import { STATS_EVENTS } from './stats-events';
 import { DailyPoint, SiteDailyRow, StatsResponse } from './stats.model';
 
 export const RANGE_OPTIONS = [30, 90, 180, 365] as const;
 const DEFAULT_RANGE = 90;
+/** The most days the API answers with (MAX_DAYS in worker/src/routes/admin.ts). */
+const MAX_DAYS = 365;
+/** Days fetched from before the range, so the longest average is there from its first day on. */
+const LEAD_DAYS = Math.max(...TREND_WINDOWS) - 1;
 
 type PageState = 'loading' | 'signed-out' | 'denied' | 'error' | 'ready';
 
@@ -20,6 +24,8 @@ export interface ChartCard {
   summary: string;
   unit: string;
   points: DailyPoint[];
+  /** The days before the range, for the averages only. */
+  lead: DailyPoint[];
   kind: 'bar' | 'line';
   format: (value: number) => string;
   maxValue?: number;
@@ -82,6 +88,8 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
   siteCharts: ChartCard[] = [];
   shoppingCharts: ChartCard[] = [];
   siteDaily: SiteDailyRow[] = [];
+  /** The UTC day the answer was made in, still being counted. */
+  today: string | null = null;
 
   private readonly subscriptions = new Subscription();
   private request?: Subscription;
@@ -132,9 +140,11 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
       this.state = 'loading';
     }
     this.cdr.markForCheck();
-    this.request = this.http.get<StatsResponse>(`${environment.apiBaseUrl}/api/admin/stats?days=${this.days}`).subscribe({
+    const days = this.days;
+    const fetched = Math.min(MAX_DAYS, days + LEAD_DAYS);
+    this.request = this.http.get<StatsResponse>(`${environment.apiBaseUrl}/api/admin/stats?days=${fetched}`).subscribe({
       next: response => {
-        this.show(response);
+        this.show(response, days);
         this.state = 'ready';
         this.refreshing = false;
         this.cdr.markForCheck();
@@ -160,10 +170,13 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
       : '';
   }
 
-  private show(response: StatsResponse): void {
+  private show(response: StatsResponse, days: number): void {
     this.response = response;
+    this.today = response.generatedAt.slice(0, 10);
     const { site } = response;
-    const inRange = `in ${response.days} days`;
+    const inRange = `in ${days} days`;
+    this.siteDaily = site.daily.slice(-days);
+    const rangeStart = this.siteDaily[0]?.day ?? '';
 
     this.kpis = [
       { label: 'Accounts', value: formatCount(site.totals.users), detail: `${formatCount(site.totals.usersWithBuilds)} with a saved build` },
@@ -174,13 +187,17 @@ export class StatsDashboardComponent implements OnInit, OnDestroy {
       { label: 'Share links', value: formatCount(site.totals.shortLinks), detail: `${formatCount(site.totals.reports)} data reports` }
     ];
 
-    const countCard = (title: string, unit: string, points: DailyPoint[], note?: string): ChartCard =>
-      ({ title, unit, points, kind: 'bar', format: formatCount, summary: `${formatCount(sum(points))} ${inRange}`, note });
+    const countCard = (title: string, unit: string, all: DailyPoint[], note?: string): ChartCard => {
+      const points = all.filter(point => point.day >= rangeStart);
+      const lead = all.filter(point => point.day < rangeStart);
+      return { title, unit, points, lead, kind: 'bar', format: formatCount, summary: `${formatCount(sum(points))} ${inRange}`, note };
+    };
     // For a count of who, which doesn't add up across days: the same player shops on many.
-    const peopleCard = (title: string, unit: string, points: DailyPoint[], note: string, notYet: string): ChartCard =>
-      ({ ...countCard(title, unit, points, note), summary: points.length > 0 ? `${formatCount(busiest(points))} on the busiest day` : notYet });
+    const peopleCard = (title: string, unit: string, all: DailyPoint[], note: string, notYet: string): ChartCard => {
+      const card = countCard(title, unit, all, note);
+      return { ...card, summary: card.points.length > 0 ? `${formatCount(busiest(card.points))} on the busiest day` : notYet };
+    };
 
-    this.siteDaily = site.daily;
     const loginsSince = site.loginsTrackedSince;
     this.siteCharts = [
       countCard('New sign-ups', 'sign-ups', series(site.daily, row => row.signups)),

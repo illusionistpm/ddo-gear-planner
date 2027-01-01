@@ -325,7 +325,23 @@ def standardize_immunity_name(affix: str) -> str:
 def normalize_wiki_stat_name(stat: str) -> str:
     stat = stat.replace('*', '').replace('Ins.', 'Insightful').strip()
     stat = stat.title()
+    # The wiki labels some rows with their damage dice ("Bashing (Xd6)",
+    # "Vampirism (Xd2)"); the affix is the name without them.
+    stat = re.sub(r'\s*\(Xd\d+\)$', '', stat)
     replacements = {
+        # Row labels the wiki has used since it reworded them.
+        '(Single School) Resistance': 'Enchantment/Illusion Resistance',
+        'Insightful (Single School) Resistance': 'Insightful Enchantment/Illusion Resistance',
+        '(Single Energy) Lore': 'Lore',
+        'Spell Lore (All Nrg)': 'Spell Lore',
+        '(Energy) Resistance': 'Elemental Resistance',
+        'Insightful (Energy) Resistance': 'Insightful Elemental Resistance',
+        'Resistance(Save)': 'Resistance',
+        'Parrying (Ins Saves)': 'Parrying',
+        'Skill (Safe Umd)': 'Skill',
+        'Insightful Skill (Safe Umd)': 'Insightful Skill',
+        'Spell Penetration': 'Penetration',
+        'Insightful Spell Penetration': 'Insightful Penetration',
         'Alacrity Ranged/Melee': 'Alacrity',
         'Armor-Piercing': 'Armor-piercing',
         'Insightful Ench/Ill Resistance': 'Insightful Enchantment/Illusion Resistance',

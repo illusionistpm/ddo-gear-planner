@@ -91,7 +91,7 @@ def test_convert_affix_text_map_roman_numeral_and_tooltip_value():
                 'text': '-1 Enhancement Bonus',
                 'tooltip': '-1 Enhancement Bonus: This weapon is less well-made than normal, giving a -1 penalty to attack and damage rolls.',
             },
-            {'name': 'Enhancement Bonus', 'type': 'Enhancement', 'value': '-1'},
+            {'name': 'Enhancement Bonus', 'type': 'Penalty', 'value': '-1'},
         ),
         (
             {'text': 'Undead Bane 4', 'tooltip': 'Undead Bane 4: This weapon deals extra bane damage vs. Undead.'},
@@ -138,7 +138,7 @@ def test_convert_affix_text_map_roman_numeral_and_tooltip_value():
                 'text': 'Sacred Ground Lore',
                 'tooltip': 'Sacred Ground Lore: Passive: Your Acid, Light, and Alignment spells gain a 15% Equipment bonus to their chance to critical hit.',
             },
-            {'name': 'Sacred Ground Lore', 'type': 'Bool', 'value': 1},
+            {'name': 'Sacred Ground Lore', 'type': 'Equipment', 'value': '15'},
         ),
         (
             {'text': 'Lightning Intensity +12', 'tooltip': 'Lightning Intensity +12: Passive: +12 Equipment bonus to Electric Spell Critical Damage.'},

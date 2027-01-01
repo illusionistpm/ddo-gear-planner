@@ -1900,17 +1900,17 @@
             {
                 "name": "Positive Healing Amplification",
                 "type": "Competence",
-                "value": 53
+                "value": "<ValueAlreadyParsed>"
             },
             {
                 "name": "Repair Amplification",
-                "type": "Competence",
-                "value": 53
+                "type": "Enhancement",
+                "value": "<ValueAlreadyParsed>"
             },
             {
                 "name": "Negative Amplification",
                 "type": "Profane",
-                "value": 53
+                "value": "<ValueAlreadyParsed>"
             }
         ],
         "name": "Lifeblood of the Undead Prince"

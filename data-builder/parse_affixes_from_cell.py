@@ -373,6 +373,201 @@ def convert_wizardry_tier_to_spell_points(affix, label):
     return affix
 
 
+def convert_flat_riposte_to_tier(affix, label):
+    # Riposte values are tiers: Riposte VIII is tier 8, worth +4 AC and +4 saves (see compound_affixes.json).
+    # The older Riposte +N gives the full N to both, which is tier 2N.
+    if affix.get('name') != 'Riposte' or 'value' not in affix:
+        return affix
+    rank = label_rank(label)
+    if rank:
+        affix['value'] = str(rank)
+    elif re.search(r'Riposte \+[0-9]+$', label):
+        affix['value'] = str(int(affix['value']) * 2)
+    return affix
+
+
+def label_rank(label):
+    """The Roman numeral a label ends in, as a number, or None. The parsers' own value for one of
+    these can be the rank or the first number in the tooltip, so a rule about ranks reads it here."""
+    rank = re.search(r' ([IVX]+)$', label)
+    return int_from_roman_numeral(rank.group(1)) if rank else None
+
+
+def convert_parrying_tier_to_bonus(affix, label):
+    # Parrying +N gives +N to AC and saves, but the older Parrying VIII is a tier: +4 to each, as IV is +2 and I is +1.
+    rank = label_rank(label)
+    if affix.get('name') == 'Parrying' and rank:
+        affix['value'] = str((rank + 1) // 2)
+    return affix
+
+
+def scales_with_its_value(name):
+    components = load_compound_affixes().get(name, {}).get('components', [])
+    return any(component['value']['mode'] not in ('fixed', 'boolean_one') for component in components)
+
+
+def apply_compound_tooltip_value(affix, tooltip):
+    """A compound whose parts take its value, but whose label has none, is worth what its tooltip says:
+    "Elemental Manipulation: This item provides a +90 Equipment bonus to your Acid, Cold, ... Spell Power."."""
+    if 'value' in affix or not scales_with_its_value(affix['name']):
+        return affix
+    bonus = re.search(r'\b([0-9]+)%? ([A-Za-z]+) bonus', tooltip or '', re.IGNORECASE)
+    if bonus and is_tooltip_bonus_type(bonus.group(2).capitalize()):
+        affix['value'] = bonus.group(1)
+        affix['type'] = bonus.group(2).capitalize()
+    return affix
+
+
+def apply_flat_type_rules(affix, tooltip):
+    """Effects whose tooltip leaves out the bonus type, or states a value that isn't the label's."""
+    name = affix['name']
+
+    # Old fortification (heavy/moderate/light) items don't have a type listed, but it's always enhancement
+    if name == 'Fortification' and affix.get('value') in ['25', '75', '100'] and 'type' not in affix:
+        affix['type'] = 'Enhancement'
+
+    if name == 'Sheltering' and affix.get('type') == 'Physical':
+        affix['type'] = 'Enhancement'
+
+    if name == 'Striding' and 'type' not in affix:
+        affix['type'] = 'Enhancement'
+
+    if name in {'Dazing', 'Sundering'}:
+        dc = re.search(r'DC of the saving throw to resist .*? is increased by ([0-9]+)', tooltip or '')
+        if dc:
+            affix['type'] = 'Enhancement'
+            affix['value'] = dc.group(1)
+        elif 'value' in affix and 'type' not in affix:
+            affix['type'] = 'Enhancement'
+            affix['value'] = str(int(affix['value']) * 2)
+
+    return affix
+
+
+FALSE_LIFE_VALUES = {
+    'Lesser False Life': 5,
+    'False Life': 10,
+    'Improved False Life': 20,
+    'Greater False Life': 30,
+    'Superior False Life': 40,
+    'Epic False Life': 45,
+    'Improved Insightful False Life': 20,
+}
+
+RESISTANCE_VALUES = {
+    'Lesser': 3,
+    None: 10,
+    'Improved': 20,
+    'Greater': 30,
+    'Superior': 40,
+    'Sovereign': 40,
+}
+
+
+def missing_value(affix, label, tooltip):
+    return ValueError(f'{affix["name"]}: no value in {label!r} (tooltip: {tooltip!r})')
+
+
+def apply_named_tier_value(affix, label, tooltip):
+    """The value of a False Life or Resistance whose tier is a word: Greater False Life, Improved Fire Resistance."""
+    if 'value' in affix:
+        return affix
+
+    if affix['name'].endswith('False Life'):
+        if affix['name'] not in FALSE_LIFE_VALUES:
+            raise missing_value(affix, label, tooltip)
+        affix['type'] = 'Insight' if 'Insightful' in affix['name'] else 'Enhancement'
+        affix['value'] = str(FALSE_LIFE_VALUES[affix['name']])
+        affix['name'] = 'False Life'
+
+    elif affix['name'].endswith(' Resistance'):
+        affix['name'] = affix['name'].replace('Inherent ', '')
+        resistance = re.search(r'^(([A-Za-z]*) )?([A-Za-z]+) Resistance$', affix['name'])
+        if resistance:
+            if resistance.group(2) not in RESISTANCE_VALUES:
+                raise missing_value(affix, label, tooltip)
+            affix['value'] = str(RESISTANCE_VALUES[resistance.group(2)])
+            affix['name'] = resistance.group(3) + ' Resistance'
+        affix['type'] = 'Enhancement'
+
+    return affix
+
+
+def apply_label_rank(affix, label):
+    """A numbered effect whose tooltip gives no number is worth its rank: the wiki's tooltip for
+    Efficient Metamagic - Maximize III is a template error where the 3 should be."""
+    rank = label_rank(label)
+    if 'value' not in affix and 'type' in affix and affix['type'] != 'Bool' and rank:
+        affix['value'] = str(rank)
+    return affix
+
+
+def finalize_affix(affix, label, tooltip, synonymMap, percent_text=None):
+    """The last steps of both affix parsers: from the name, type and value read off a line to the
+    affix that goes in data/.
+
+    translate_list_tag_to_affix_map (items) and convert_affix_text_map_to_affix_map (augments, sets,
+    crafting) read a line differently, but what an effect is worth can't depend on where it was
+    listed. A rule about a particular effect belongs here, not in either parser: "Riposte +6" was
+    once doubled to its tier in the item parser alone, which halved it on augments.
+    percent_text is the text a "%" is looked for in, by default the label."""
+    if affix.get('type') in ('Insightful', 'Natural Armor'):
+        affix['type'] = {'Insightful': 'Insight', 'Natural Armor': 'Natural'}[affix['type']]
+
+    affix = apply_flat_type_rules(affix, tooltip)
+    affix = convert_flat_riposte_to_tier(affix, label)
+    affix = convert_parrying_tier_to_bonus(affix, label)
+    affix = convert_weapon_damage_proc_to_bool(affix)
+    affix = apply_variant_type_and_value(affix, tooltip)
+    had_type = 'type' in affix
+    affix = apply_known_affix_type_defaults(affix)
+    is_known_stat = 'type' in affix and not had_type
+    affix = apply_concealment_value(affix, tooltip)
+    affix = apply_named_tier_value(affix, label, tooltip)
+    affix = apply_augmentation_caster_levels(affix, tooltip)
+    affix = apply_fortification_bypass_value(affix, tooltip)
+    affix = apply_compound_tooltip_value(affix, tooltip)
+    affix = apply_label_rank(affix, label)
+    affix = convert_wizardry_tier_to_spell_points(affix, label)
+
+    if 'value' in affix and int(affix['value']) < 0:
+        affix['type'] = 'Penalty'
+
+    if 'value' not in affix:
+        # Never default a stat to 1: that number would look as real as any other.
+        has_a_number = is_known_stat or scales_with_its_value(affix['name'])
+        if has_a_number and affix['name'] not in STATS_THAT_MAY_HAVE_NO_VALUE | BOOL_VARIANT_NAMES.keys():
+            raise missing_value(affix, label, tooltip)
+        # Present or absent, with nothing to count. A type picked up from its tooltip belongs to
+        # something the tooltip mentions, as a set's does ("3 Pieces Equipped: +3 Artifact bonus ...").
+        affix['type'] = 'Bool'
+        affix['value'] = 1
+    elif 'type' not in affix:
+        # A number with no bonus type named anywhere: Corroding 7, Ice Guard 2, Illusory Death 3
+        affix['type'] = 'Untyped'
+
+    affix = rename_bool_variant(affix)
+    affix['type'] = normalize_bonus_type(affix['type'])
+
+    if '%' in (label if percent_text is None else percent_text):
+        affix['name'] = percent_companion_name(affix['name'])
+
+    # "Profane Natural Armor +5" is a Profane bonus to natural armor
+    if affix['name'] == 'Natural Armor' and not affix['type'].endswith('Natural'):
+        affix['type'] += ' Natural'
+    if affix['name'] == 'Shield Armor Class' and not affix['type'].endswith('Shield'):
+        affix['type'] += ' Shield'
+
+    affix['name'] = canonicalize_affix_name(affix['name'], affix['type'])
+    affix['name'] = synonymMap.get(affix['name'], affix['name'])
+
+    return classify_legendary_false_life_percent_affix(affix)
+
+
+# Known stats that some lines name without a number
+STATS_THAT_MAY_HAVE_NO_VALUE = {'Maximum Charge Tier'}
+
+
 def get_fake_bonuses():
     return set(['dodge', 'attack', 'combat', 'strength', 'dex', 'skills', 'ability'])
 
@@ -504,6 +699,11 @@ def apply_augmentation_caster_levels(affix, tooltip):
     search = AUGMENTATION_CASTER_LEVELS.search(tooltip or '')
     if search:
         affix['value'] = str(NUMBER_WORDS[search.group(1)])
+        affix['type'] = 'Untyped'
+    elif re.fullmatch(r'Improved [A-Za-z]+ Augmentation', affix['name']):
+        # Alchemical Crafting lists "Improved Cold Augmentation IX" with no tooltip. It's by three,
+        # as Legendary The Cold of Night's tooltip for the same effect says.
+        affix['value'] = '3'
         affix['type'] = 'Untyped'
     return affix
 
@@ -1168,105 +1368,15 @@ def translate_list_tag_to_affix_map(itemName, tag, synonymMap, fakeBonuses, ml, 
     if tag.getText().startswith('Rough Hide'):
         aff['type'] = 'Primal Natural'
 
-    # Old fortification (heavy/moderate/light) items don't have a type listed, but it's always enhancement
-    if aff['name'] == 'Fortification' and aff['value'] in ['25', '75', '100'] and 'type' not in aff:
-        aff['type'] = 'Enhancement'
-
-    if aff['name'] == 'Sheltering' and (('type' in aff) and (aff['type'] == 'Physical')):
-        aff['type'] = 'Enhancement'
-
-    if aff['name'] == 'Striding' and 'type' not in aff:
-        aff['type'] = 'Enhancement'
-
-    tooltipSearch = re.search(r'^.*?DC of the saving throw to resist .*? is increased by ([0-9]+).*$', words)
-    if aff['name'] in {'Dazing', 'Sundering'} and tooltipSearch:
-        aff['type'] = 'Enhancement'
-        aff['value'] = tooltipSearch.group(1)
-    elif aff['name'] in {'Dazing', 'Sundering'} and 'value' in aff and 'type' not in aff:
-        aff['type'] = 'Enhancement'
-        aff['value'] = str(int(aff['value']) * 2)
-
-    # Riposte values are tiers: Riposte VIII is tier 8, worth +4 AC and +4 saves (see compound_affixes.json).
-    # The older Riposte +N gives the full N to both, which is tier 2N.
-    if aff['name'] == 'Riposte' and 'value' in aff and re.search(r'Riposte \+[0-9]+$', affixLabel):
-        aff['value'] = str(int(aff['value']) * 2)
-
-    aff = convert_weapon_damage_proc_to_bool(aff)
-    aff = apply_variant_type_and_value(aff, source_tooltip)
-    aff = apply_known_affix_type_defaults(aff)
-    aff = apply_concealment_value(aff, source_tooltip)
-    aff = convert_wizardry_tier_to_spell_points(aff, affixLabel)
-
-    if 'value' in aff and int(aff['value']) < 0:
-        aff['type'] = 'Penalty'
-
     if aff['name'] == 'Slaver\'s Set Bonus' and ml == 28:
         aff['name'] = 'Legendary Slaver\'s Set Bonus'
 
-    if (('type' in aff) and (aff['type'] == 'Insightful')):
-        aff['type'] = 'Insight'
-
-    if (('type' in aff) and (aff['type'] == 'Natural Armor')):
-        aff['type'] = 'Natural'
-
-    if aff['name'].endswith('False Life') and 'value' not in aff:
-        aff['type'] = 'Insight' if 'Insightful' in aff['name'] else 'Enhancement'
-        switch = {
-            'Lesser False Life': 5,
-            'False Life': 10,
-            'Improved False Life': 20,
-            'Greater False Life': 30,
-            'Superior False Life': 40,
-            'Epic False Life': 45,
-            'Improved Insightful False Life': 20
-        }
-        aff['value'] = str(switch.get(aff['name'], 99999))
-        aff['name'] = 'False Life'
-
-    if aff['name'].endswith(' Resistance') and 'value' not in aff:
-        aff['name'] = aff['name'].replace('Inherent ', '')
-        aff['type'] = 'Enhancement'
-        resistanceGroup = re.search(r'^(([A-Za-z]*) )?([A-Za-z]+) Resistance$', aff['name'])
-        if resistanceGroup:
-            switch = {
-                'Lesser': 3,
-                None: 10,
-                'Improved': 20,
-                'Greater': 30,
-                'Superior': 40,
-                'Sovereign': 40
-            }
-
-            aff['value'] = str(switch.get(resistanceGroup.group(2), 99997))
-            aff['name'] = resistanceGroup.group(3) + ' Resistance'
-
-    aff = apply_augmentation_caster_levels(aff, source_tooltip)
-    aff = apply_fortification_bypass_value(aff, source_tooltip)
-
-    # if all the work is done and we still dont have a value defined, treat value as 1 and type as boolean
-    if 'value' not in aff:
-        aff['type'] = 'Bool'
-        aff['value'] = 1
-    elif 'type' not in aff:
-        # A number with no bonus type named anywhere: Corroding 7, Ice Guard 2, Illusory Death 3
-        aff['type'] = 'Untyped'
-
-    aff = rename_bool_variant(aff)
+    aff = finalize_affix(aff, affixLabel, source_tooltip, synonymMap, percent_text=source_text)
 
     # Coronach (historic) lists "Maximum Charge Tier:" with no tier. A tier
     # that's only present or absent means nothing, so leave it out.
     if aff['name'] == 'Maximum Charge Tier' and aff['type'] == 'Bool':
         return []
-
-    if '%' in source_text:
-        aff['name'] = percent_companion_name(aff['name'])
-
-    aff['name'] = canonicalize_affix_name(aff['name'], aff.get('type'))
-
-    if aff['name'] in synonymMap:
-        aff['name'] = synonymMap[aff['name']]
-
-    aff = classify_legendary_false_life_percent_affix(aff)
 
     # case exists where affix is detected as being associated with a set
     # in those cases, add the set value and remove the value value and type value
@@ -1375,16 +1485,6 @@ def get_text_map_from_tag(tag):
         textMap["text"] = tagCopy.getText().strip()
 
     return(textMap)
-
-
-# compare detected affix name against synonym map and return converted (common) name if found
-def convert_affix_name_to_common_affix_name(affixName):
-    synonymMap = get_inverted_synonym_map()
-
-    if affixName in synonymMap:
-        affixName = synonymMap[affixName]
-
-    return affixName
 
 
 # parse a map of up to two elements {text : "", tooltip : ""}
@@ -1576,45 +1676,7 @@ def convert_affix_text_map_to_affix_map(textMap):
     if ('name' not in affixMap):
         affixMap['name'] = textMap['text']
 
-    affixMap = convert_weapon_damage_proc_to_bool(affixMap)
-    affixMap = apply_variant_type_and_value(affixMap, textMap.get('tooltip', ''))
-    affixMap = apply_known_affix_type_defaults(affixMap)
-    affixMap = apply_concealment_value(affixMap, textMap.get('tooltip', ''))
-
-    # try to catch Ghostly, Heroic Inspiration, Immunity to Blindness, etc
-    if ('type' not in affixMap) and ('value' not in affixMap):
-        affixMap['type'] = 'Bool'
-        affixMap['value'] = 1
-
-    affixMap = rename_bool_variant(affixMap)
-
-    if ('type' not in affixMap):
-        affixMap['type'] = 'Untyped'
-
-    if ('value' not in affixMap):
-        affixMap['value'] = 1
-
-    affixMap['type'] = normalize_bonus_type(affixMap['type'])
-
-    # case exists for affix types that provide a percentage (%) bonus
-    # add a (%) string to the affix name
-    if '%' in textMap['text']:
-        affixMap['name'] = percent_companion_name(affixMap['name'])
-
-    # special case exists for Natural Armor
-    if (affixMap['name'] in ['Natural Armor']):
-        affixMap['type'] = affixMap['type'] + ' Natural'
-
-    # special case exists for Shield Armor Class
-    if (affixMap['name'] in ['Shield Armor Class']):
-        affixMap['type'] = affixMap['type'] + ' Shield'
-
-    affixMap['name'] = canonicalize_affix_name(affixMap['name'], affixMap.get('type'))
-
-    # convert affix name to standardize
-    affixMap['name'] = convert_affix_name_to_common_affix_name(affixMap['name'])
-
-    affixMap = classify_legendary_false_life_percent_affix(affixMap)
+    affixMap = finalize_affix(affixMap, textMap['text'], textMap.get('tooltip', ''), get_inverted_synonym_map())
 
     add_affix_provenance(
         affixMap,

@@ -115,6 +115,10 @@ and PR Checks fails when it isn't. So:
   repo has a Claude secret. New data that builds but fails PR Checks' data
   checks is committed anyway, and gets a fix PR the same way: until that
   merges, every PR's `data-builder` check is red through no fault of its own.
+- **Items and augments are read by two different parsers**, so a rule about what an
+  effect is worth goes in `finalize_affix` (`parse_affixes_from_cell.py`), which both
+  end in. In one parser alone it silently misses the other: "Riposte +6" gave +3 from
+  an augment. `test_parser_checks.py` compares the two, and compounds with their tooltips.
 - **"Universal" is its own stacking channel; an unqualified bonus isn't.**
   `Universal Spell Power` / `Lore` / `Critical Damage` are companions that stack
   with each element's bonus. A bare "+N Spell Power" (or "Spell Critical Damage")

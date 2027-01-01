@@ -5,6 +5,7 @@ import { GearDbService } from '../gear/gear-db.service';
 import { FiltersService } from '../planner/filters.service';
 import { RawItem } from '../gear/game-data-types';
 import itemsList from '@data/items.json';
+import { CoveredBonusType, rowTotals, splitCoveredAffixes } from './tracked-affix-derivation';
 import { TrackedAffixDerivationService } from './tracked-affix-derivation.service';
 
 // Which bonus types a tracked affix shows, and with what values, against the
@@ -51,6 +52,23 @@ describe('TrackedAffixDerivationService', () => {
       bonusType: 'Implement', value: 30, label: 'Universal Implement',
       sourceAffixName: 'Universal Spell Power', sourceBonusType: 'Implement',
     });
+  });
+
+  it('shows percentage bonuses as rows of the affix they multiply, not as a goal of their own', () => {
+    equipped.setImportantAffixes(['False Life']);
+    equipped.addExternalAffixValue('False Life (%)', 'Legendary', 15, 'Enhancements');
+    let covered = new Map<string, CoveredBonusType[]>();
+    equipped.getCoveredAffixes().subscribe(map => covered = map).unsubscribe();
+
+    expect(covered.has('False Life (%)')).toBe(true);
+    expect(splitCoveredAffixes(covered).affixNames).toContain('False Life');
+    expect(splitCoveredAffixes(covered).affixNames).not.toContain('False Life (%)');
+    const rows = service.getVisibleTypes(covered, 'False Life');
+    expect(rows).toContainEqual({
+      bonusType: 'Legendary', value: 15, label: 'Legendary (%)',
+      sourceAffixName: 'False Life (%)', sourceBonusType: 'Legendary',
+    });
+    expect(rowTotals(rows, row => row.value)).toEqual({ points: 0, percent: 15 });
   });
 
   // A filter that hides the Alchemical items, or (the raid filter) the Legendary ones' crafting,

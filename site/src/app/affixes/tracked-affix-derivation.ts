@@ -2,6 +2,7 @@ import { AffixService, UNIVERSAL_COMPANION_AFFIXES } from './affix.service';
 import { AffixGroupDisplay, groupAffixNames, UTILITY_CHECKLIST_CATEGORY } from './affix-organization';
 import { affixTypeKey } from './affix-type-key';
 import { getCountAffixChipLabel } from './count-affix';
+import { PERCENT_COMPANIONS, percentBaseOf } from './tracked-affix-family';
 import type { GearDbService } from '../gear/gear-db.service';
 
 /**
@@ -23,8 +24,8 @@ export interface CoveredBonusType {
 }
 
 /**
- * A bonus type as displayed. For a universal companion row, `sourceAffixName`
- * is the universal affix (e.g. "Universal Spell Power") rather than the
+ * A bonus type as displayed. For a companion's row, `sourceAffixName` is the
+ * companion (e.g. "Universal Spell Power", or "False Life (%)") rather than the
  * tracked affix it is shown under.
  */
 export interface TrackedBonusTypeDisplay extends CoveredBonusType {
@@ -86,7 +87,10 @@ export function isBoolAffixTypes(types: CoveredBonusType[]): boolean {
   return types.length === 1 && types[0].bonusType === 'Bool';
 }
 
-/** Split the covered-affix map into regular and checklist affixes. */
+/**
+ * Split the covered-affix map into regular and checklist affixes. A percentage companion tracked
+ * along with its affix isn't named apart from it: its types are rows of that affix (visibleTypesOf).
+ */
 export function splitCoveredAffixes(covered: Map<string, CoveredBonusType[]>): SplitCoveredAffixes {
   const split: SplitCoveredAffixes = {
     affixMap: new Map<string, CoveredBonusType[]>(),
@@ -100,7 +104,9 @@ export function splitCoveredAffixes(covered: Map<string, CoveredBonusType[]>): S
       split.boolAffixNames.push(affixName);
     } else {
       split.affixMap.set(affixName, types);
-      split.affixNames.push(affixName);
+      if (!covered.has(percentBaseOf(affixName) ?? '')) {
+        split.affixNames.push(affixName);
+      }
     }
   }
   return split;
@@ -187,13 +193,14 @@ export function visibleTypeRulesOf(
   };
 }
 
-/** A bonus type as a row; a universal companion's rows read "Universal <type>". */
+/** A bonus type as a row; a universal companion's rows read "Universal <type>", a percentage companion's "<type> (%)". */
 export function makeDisplayType(sourceAffixName: string, bonusType: string, value: number): TrackedBonusTypeDisplay {
   const label = getCountAffixChipLabel(sourceAffixName) ?? (bonusType ? bonusType : 'Untyped');
   return {
     bonusType,
     value,
-    label: UNIVERSAL_COMPANION_AFFIXES.includes(sourceAffixName) ? 'Universal ' + label : label,
+    label: UNIVERSAL_COMPANION_AFFIXES.includes(sourceAffixName) ? 'Universal ' + label
+      : percentBaseOf(sourceAffixName) ? label + ' (%)' : label,
     sourceAffixName,
     sourceBonusType: bonusType,
   };
@@ -204,13 +211,29 @@ export function universalCompanionsOf(affixName: string, rules: Pick<VisibleType
   return UNIVERSAL_COMPANION_AFFIXES.filter(groupName => rules.isGroupMember(affixName, groupName));
 }
 
+/** The affixes whose bonus types show as rows of an affix, along with its own: its universal and percentage companions. */
+export function companionsOf(affixName: string, rules: Pick<VisibleTypeRules, 'isGroupMember'>): string[] {
+  const percent = PERCENT_COMPANIONS.get(affixName);
+  return [...universalCompanionsOf(affixName, rules), ...(percent ? [percent] : [])];
+}
+
+/** What rows add up to: points, and apart from them the percentage companion's percent. */
+export function rowTotals<T extends { sourceAffixName: string }>(
+    rows: ReadonlyArray<T>, valueOf: (row: T) => number): { points: number; percent: number } {
+  const totals = { points: 0, percent: 0 };
+  for (const row of rows) {
+    totals[percentBaseOf(row.sourceAffixName) ? 'percent' : 'points'] += Math.max(0, valueOf(row));
+  }
+  return totals;
+}
+
 /**
  * The bonus types to show for one tracked affix: those it has (`covered`) or could get, plus a
- * "Universal <type>" row for each universal companion affix it belongs to, valued by
+ * "Universal <type>" or "<type> (%)" row for each type of its companions (companionsOf), valued by
  * `currentValue`. Penalties are excluded, and so is a plain row for a type that only comes from
  * a universal companion, which its Universal row already shows.
  *
- * Its rows' values add up to the affix's total, as the Tracked Affixes table shows it.
+ * Its rows' values add up to the affix's total, as the Tracked Affixes table shows it (rowTotals).
  */
 export function visibleTypesOf(covered: ReadonlyArray<CoveredBonusType>, affixName: string,
     currentValue: (affixName: string, bonusType: string) => number, rules: VisibleTypeRules): TrackedBonusTypeDisplay[] {
@@ -235,7 +258,7 @@ export function visibleTypesOf(covered: ReadonlyArray<CoveredBonusType>, affixNa
     }
   }
 
-  for (const sourceAffixName of universalCompanionsOf(affixName, rules)) {
+  for (const sourceAffixName of companionsOf(affixName, rules)) {
     for (const bonusType of rules.allLevelTypes(sourceAffixName)) {
       const value = currentValue(sourceAffixName, bonusType);
       const key = affixTypeKey(sourceAffixName, bonusType);

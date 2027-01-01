@@ -317,6 +317,17 @@ export const SCORERS: Array<[string, Scorer]> = [
   ['live getScore', liveScorer],
   ['app v2', appScorer],
   ['app v2, no rare factor (before 2026-11-29)', appScorerWith({ rareNeedFactor: 1 })],
+  ['app v2, percent goals apart (before 2026-12-27)', appScorerWith({ percentGoalWeights: null })],
+  ['app v2, hit points x1', appScorerWith({ percentGoalWeights: new Map([['False Life', 1]]) })],
+  ['app v2, hit points x2', appScorerWith({ percentGoalWeights: new Map([['False Life', 2]]) })],
+  ['app v2, hit points x3', appScorerWith({ percentGoalWeights: new Map([['False Life', 3]]) })],
+  ['app v2, hit points x4', appScorerWith({ percentGoalWeights: new Map([['False Life', 4]]) })],
+  // Before damage affixes counted for their damage and affixes against their item-reachable best
+  // (DAMAGE_PERCENT_PER_POINT, itemReachableBest in suggestion-scorer.ts); then each change alone.
+  ['app v2, before damage affixes (2026-12-28)', appScorerWith({ damageAffixCredit: null, filigreeInBest: true })],
+  ['app v2, filigree in best', appScorerWith({ filigreeInBest: true })],
+  ['app v2, damage affixes as plain affixes', appScorerWith({ damageAffixCredit: null })],
+  ...[0.25, 1].map(credit => [`app v2, damage affixes x${credit}`, appScorerWith({ damageAffixCredit: credit })] as [string, Scorer]),
   ['app v2, expected augments in the score', appScorerWith({ expectedAugments: true })],
   ['app v2, rare factor x2', appScorerWith({ rareNeedFactor: 2 })],
   ['app v2, no utility weighting', appScorerWith({ weightFactor: () => 1 })],

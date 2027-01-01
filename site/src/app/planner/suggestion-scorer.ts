@@ -4,10 +4,12 @@ import { BuildView, countSets, valuesForAffixType } from '../affixes/build-total
 import { combineBonusTypeValues, isSummedBonusType } from '../affixes/summed-bonus-types';
 import { isAugmentSystemName } from '../gear/augment-slots';
 import { Craftable } from '../gear/craftable';
+import { FILIGREE_ONLY_BONUS_TYPES } from '../gear/filigree';
 import { CraftableOption } from '../gear/craftable-option';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { isOptionHiddenByPacks } from '../gear/pack-filter';
+import { goalScale } from './goal-scale';
 import { WEAPON_EFFECT_VALUES, WeaponEffectCategory, WeaponEffectKind } from './weapon-effect-values';
 
 /**
@@ -35,6 +37,8 @@ import { WEAPON_EFFECT_VALUES, WeaponEffectCategory, WeaponEffectKind } from './
  *    needs").
  *  - A need few items carry near its best, and no augment, counts RARE_NEED_FACTOR times
  *    (isRareNeed): it can't be had just anywhere, so the item that has it should come first.
+ *  - A stat given in points and in percent (False Life, Armor Class) is one goal, a percent worth what
+ *    it adds to the character's stat (goal-scale.ts).
  *  - Basic's seldom-filled utility effects count for a quarter (UTILITY_AFFIXES).
  *  - What a candidate's own crafting slots add counts for three quarters (OWN_CRAFTING_CREDIT).
  *  - For a build that fights with weapons, a weapon's [W] counts too (weaponDiceCredit): it is most of
@@ -42,6 +46,10 @@ import { WEAPON_EFFECT_VALUES, WeaponEffectCategory, WeaponEffectKind } from './
  *    [W] below the best available, so it never lifts a weapon over a shield.
  *  - Effects only weapons carry count too, untracked, at what they add to the build's damage
  *    (weapon-effect-values.ts): Legendary Green Steel's, crowd control, large damage over time.
+ *  - An affix counts against the best that gear can reach (itemReachableBest), not the best with
+ *    filigree: no item carries a Filigree or Filigree Set bonus, and those were 73% of Melee Power's best.
+ *  - Affixes that multiply or add to weapon damage (DAMAGE_PERCENT_PER_POINT) count for the damage they
+ *    add, at DAMAGE_AFFIX_CREDIT of the rate the [W] credit uses, not as a share of their best.
  *
  * In a simulation, against an expert's priorities and against 1,316 slots of players' saved builds,
  * this beat the earlier scorer (docs/suggestions-analysis.md), and it is quicker. Crafting rules that span slots
@@ -115,7 +123,71 @@ export function isCasterAffix(affix: string): boolean {
   return CASTER_BUILD_AFFIXES.has(affix) || / (Spell Power|Lore)$/.test(affix);
 }
 
-/** Score per attribute point, at Strength's weight: the unit the [W] and weapon effect credits are in. */
+/**
+ * An affix's best total over the bonus types items can give: the Filigree and Filigree Set types, which
+ * only filigree gives, left out. What a tracked affix's value from items is measured against.
+ */
+export function itemReachableBest(gearDB: GearDbService, affix: string): number {
+  let total = 0;
+  for (const type of gearDB.affixToBonusTypes.get(affix)?.keys() ?? []) {
+    const best = gearDB.getBestValueForAffixType(affix, type);
+    if (best > 0 && !FILIGREE_ONLY_BONUS_TYPES.has(type)) {
+      total += best;
+    }
+  }
+  return total;
+}
+
+/**
+ * What one point of each affix that scales weapon damage adds to it, in % of an endgame build's damage.
+ * The reference build: a 100-damage hit before Melee Power (as REFERENCE_HIT_DAMAGE), about 250 Melee
+ * Power and 270 Ranged Power in all, 90% Doublestrike and 70% Doubleshot, and a quarter of hits
+ * critical at x3.5.
+ *
+ *  - Melee and Ranged Power multiply the hit by (1 + power / 100), and Doublestrike and Doubleshot by
+ *    (1 + chance / 100), so a point adds 100 / (100 + total)% - less the more the build already has.
+ *    Valued as 1% a point, Melee Power would be worth 2 Strength.
+ *  - Deadly is 1 damage on every hit: 1%.
+ *  - Seeker is 1 damage on critical hits only, before the multiplier: 0.25 x 3.5 = 0.875 a hit, against
+ *    Deadly's 0.75 + 0.875 = 1.625, so 0.54%.
+ *
+ * Spell power, lore and critical damage aren't here: casting stats aren't damage, so there's no rate to
+ * compare them with, and raising them made saved builds' casters agree with the suggestions less
+ * (docs/suggestions-analysis.md, "Damage affixes"). Accuracy and Armor-Piercing only help up to a
+ * threshold the monster sets, and Sneak Attack only when sneak attacking.
+ */
+export const DAMAGE_PERCENT_PER_POINT: ReadonlyMap<string, number> = new Map([
+  ['Melee Power', 100 / (100 + 250)],
+  ['Ranged Power', 100 / (100 + 270)],
+  ['Doublestrike', 100 / (100 + 90)],
+  ['Doubleshot', 100 / (100 + 70)],
+  ['Deadly', 1],
+  ['Seeker', 0.875 / 1.625],
+]);
+
+/**
+ * What a % of damage from a DAMAGE_PERCENT_PER_POINT affix counts for, as a share of the rate the [W]
+ * credit values damage at (2 points of Strength per damage). At 0.5, 1% counts as 1 Strength point.
+ * At the full rate, saved builds' choices agreed less, and the synthetic builds traded away most of
+ * their Fortification for damage; at 0.25 they agreed less too (docs/suggestions-analysis.md).
+ */
+export const DAMAGE_AFFIX_CREDIT = 0.5;
+
+/**
+ * The score per % of damage from a DAMAGE_PERCENT_PER_POINT affix: DAMAGE_AFFIX_CREDIT of 2 Strength
+ * points, at Strength's score per point. `filigreeInBest` takes Strength's best with filigree, as the
+ * scorer did before itemReachableBest.
+ */
+function damageAffixPerPercent(gearDB: GearDbService, credit: number, filigreeInBest: boolean): number {
+  const fullBest = gearDB.getBestValueForAffix('Strength');
+  const best = filigreeInBest ? fullBest : itemReachableBest(gearDB, 'Strength');
+  return best > 0 ? credit * ATTRIBUTE_POINTS_PER_DAMAGE * gearDB.getAffixWeight('Strength', fullBest) / best : 0;
+}
+
+/**
+ * Score per attribute point, at Strength's weight: the unit the [W] and weapon effect credits are in.
+ * It still measures Strength against its best with filigree: those credits were tuned at that rate.
+ */
 function perAttributePoint(gearDB: GearDbService): number {
   const best = gearDB.getBestValueForAffix('Strength');
   return best > 0 ? gearDB.getAffixWeight('Strength', best) / best : 0;
@@ -202,18 +274,27 @@ export interface SuggestionScorerInputs {
   deferGenericCrafting?: boolean;
   /** What a rare need counts for (default RARE_NEED_FACTOR; 1 turns it off). */
   rareNeedFactor?: number;
+  /** What a goal with a percentage companion counts for (default PERCENT_GOAL_WEIGHTS); null scores the two apart, as before. */
+  percentGoalWeights?: ReadonlyMap<string, number> | null;
+  /**
+   * What a % of damage from a DAMAGE_PERCENT_PER_POINT affix counts for (default DAMAGE_AFFIX_CREDIT).
+   * null scores them as a share of their best, like any other affix, as before 2026-12-28.
+   */
+  damageAffixCredit?: number | null;
+  /** Measure affixes against their best with filigree, and track filigree's bonus types, as before 2026-12-28 (default false). */
+  filigreeInBest?: boolean;
 }
 
 /** The scorer options EquippedService.getSuggestionScorer passes through. */
 export type SuggestionScorerOptions = Pick<SuggestionScorerInputs,
   'showRaidItems' | 'weightFactor' | 'ownCraftingCredit' | 'weaponDiceFactor' | 'weaponEffectFactor' | 'weaponEffectCategoryFactor'
-  | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor'>;
+  | 'expectedAugments' | 'deferGenericCrafting' | 'rareNeedFactor' | 'percentGoalWeights' | 'damageAffixCredit' | 'filigreeInBest'>;
 
 interface Need {
   affix: string;
   type: string;
   best: number;
-  /** The affix's best total over its bonus types times its weight: what a need's value is divided by. */
+  /** What a need's value is divided by: 1 over the score a point of its affix is worth (affixScale). */
   scale: number;
   summed: boolean;
   /** For a weapon effect group's need (weaponEffectNeeds): its effects, by name, and their % of damage. */
@@ -670,22 +751,41 @@ export function makeSuggestionScorer(inputs: SuggestionScorerInputs, slot: strin
   return Object.assign(score, { suggestedCrafting: (item: Item) => evaluate(item).crafts, buildCrafting: () => buildPicks.slice() });
 }
 
+/**
+ * What divides a tracked affix's value from items into its score: for an affix that scales weapon
+ * damage, 1 over the damage a point adds (DAMAGE_PERCENT_PER_POINT); for any other, its goal's best
+ * total over its weight (goalScale), the best being what gear can reach (itemReachableBest). 0 for an
+ * affix items can't give.
+ */
+function affixScale(inputs: SuggestionScorerInputs, affix: string, tracked: ReadonlySet<string>): number {
+  const { gearDB } = inputs;
+  const factor = inputs.weightFactor?.(affix) ?? 1;
+  const credit = inputs.damageAffixCredit === undefined ? DAMAGE_AFFIX_CREDIT : inputs.damageAffixCredit;
+  const percent = DAMAGE_PERCENT_PER_POINT.get(affix);
+  if (percent !== undefined && credit !== null) {
+    const best = inputs.filigreeInBest ? gearDB.getBestValueForAffix(affix) : itemReachableBest(gearDB, affix);
+    const perPoint = percent * damageAffixPerPercent(gearDB, credit, !!inputs.filigreeInBest) * factor;
+    return best > 0 && perPoint > 0 ? 1 / perPoint : 0;
+  }
+  const bestOf = (name: string) => inputs.filigreeInBest ? gearDB.getBestValueForAffix(name) : itemReachableBest(gearDB, name);
+  // The weight from the best with filigree, so that an affix stays a boolean (weight 0.5) or not as before.
+  const weightOf = (name: string) => gearDB.getAffixWeight(name, gearDB.getBestValueForAffix(name));
+  return goalScale(affix, bestOf, weightOf, name => tracked.has(name), inputs.maxLevel, inputs.percentGoalWeights) / factor;
+}
+
 function trackedNeeds(inputs: SuggestionScorerInputs): Need[] {
   const needs: Need[] = [];
-  for (const affix of inputs.tracked) {
+  const tracked = new Set(inputs.tracked);
+  for (const affix of tracked) {
     const types = inputs.gearDB.affixToBonusTypes.get(affix);
-    if (!types) {
-      continue;
-    }
-    const affixBest = inputs.gearDB.getBestValueForAffix(affix);
-    const weight = inputs.gearDB.getAffixWeight(affix, affixBest) * (inputs.weightFactor?.(affix) ?? 1);
-    if (!(affixBest > 0) || !(weight > 0)) {
+    const scale = types ? affixScale(inputs, affix, tracked) : 0;
+    if (!types || !(scale > 0) || !Number.isFinite(scale)) {
       continue;
     }
     for (const type of types.keys()) {
       const best = inputs.gearDB.getBestValueForAffixType(affix, type);
-      if (best > 0 && !inputs.isIgnored(affix, type)) {
-        needs.push({ affix, type, best, scale: affixBest / weight, summed: isSummedBonusType(type) });
+      if (best > 0 && !inputs.isIgnored(affix, type) && (inputs.filigreeInBest || !FILIGREE_ONLY_BONUS_TYPES.has(type))) {
+        needs.push({ affix, type, best, scale, summed: isSummedBonusType(type) });
       }
     }
   }
@@ -710,10 +810,11 @@ function weaponEffectNeeds(inputs: SuggestionScorerInputs, tracked: ReadonlySet<
   /** An effect valued as bonuses to tracked affixes, as the % of damage that scores the same. */
   const asPercent = (bonuses: ReadonlyArray<{ name: string; value: number }>) => bonuses.reduce((total, { name, value }) => {
     const best = inputs.gearDB.getBestValueForAffix(name);
-    if (!tracked.has(name) || !(best > 0)) {
+    const scale = tracked.has(name) && best > 0 ? affixScale(inputs, name, tracked) : 0;
+    if (!(scale > 0) || !Number.isFinite(scale)) {
       return total;
     }
-    return total + Math.min(value, best) / best * inputs.gearDB.getAffixWeight(name, best) * (inputs.weightFactor?.(name) ?? 1);
+    return total + Math.min(value, best) / scale;
   }, 0) / perPercent;
   const groups = new Map<string, Map<string, number>>();
   for (const [name, value] of WEAPON_EFFECT_VALUES) {

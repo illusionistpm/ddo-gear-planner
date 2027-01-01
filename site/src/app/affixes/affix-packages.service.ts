@@ -4,6 +4,7 @@ import { Observable, distinctUntilChanged, map } from 'rxjs';
 import { AffixService } from './affix.service';
 import { EquippedService } from '../planner/equipped.service';
 import { isGoalCovered, isPackageTracked } from './opposite-goals';
+import { percentBaseOf } from './tracked-affix-family';
 
 /** The build goals in brief, for the collapsed goals bar. */
 export interface BuildGoalsSummary {
@@ -97,7 +98,8 @@ export class AffixPackagesService {
    */
   summarize(tracked: ReadonlySet<string>, banned: ReadonlySet<string> = this.equipped.getBannedAffixes()): BuildGoalsSummary {
     const { packages, others } = this.describeGoals(tracked, banned);
-    return { packages, otherCount: others.length };
+    // A percentage companion is part of its affix's goal, not another one.
+    return { packages, otherCount: others.filter(affix => !tracked.has(percentBaseOf(affix) ?? '')).length };
   }
 
   /** The selected packages, as summarize() lists them, and by name the tracked goals none of them accounts for. */

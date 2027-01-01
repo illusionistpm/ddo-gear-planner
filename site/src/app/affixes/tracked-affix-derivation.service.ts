@@ -4,7 +4,7 @@ import { AffixService } from './affix.service';
 import { EquippedService } from '../planner/equipped.service';
 import { GearDbService } from '../gear/gear-db.service';
 import {
-  CoveredBonusType, makeDisplayType, TrackedBonusTypeDisplay, universalCompanionsOf, visibleTypeRulesOf, visibleTypesOf,
+  CoveredBonusType, makeDisplayType, TrackedBonusTypeDisplay, companionsOf, visibleTypeRulesOf, visibleTypesOf,
   VisibleTypeRules
 } from './tracked-affix-derivation';
 
@@ -44,8 +44,8 @@ export class TrackedAffixDerivationService {
 
   /**
    * The bonus types to show for one tracked affix: those it currently has or
-   * could get in the level range, plus a "Universal <type>" row for each
-   * universal companion affix it belongs to. Penalties are excluded.
+   * could get in the level range, plus a row for each type of its companions
+   * (companionsOf). Penalties are excluded.
    */
   getVisibleTypes(affixMap: Map<string, CoveredBonusType[]>, affixName: string): TrackedBonusTypeDisplay[] {
     return visibleTypesOf(affixMap.get(affixName) || [], affixName,
@@ -54,14 +54,14 @@ export class TrackedAffixDerivationService {
 
   /**
    * Every bonus type the affix can have at any level, as display types, with
-   * the same universal-companion handling as getVisibleTypes.
+   * the same companion handling as getVisibleTypes.
    */
   getAllLevelDisplayTypes(affixName: string): TrackedBonusTypeDisplay[] {
     const displayTypes = this.rules.allLevelTypes(affixName)
       .filter(bonusType => !this.rules.isUniversalCompanionOnly(affixName, bonusType))
       .map(bonusType => makeDisplayType(affixName, bonusType, 0));
 
-    for (const sourceAffixName of universalCompanionsOf(affixName, this.rules)) {
+    for (const sourceAffixName of companionsOf(affixName, this.rules)) {
       for (const bonusType of this.rules.allLevelTypes(sourceAffixName)) {
         displayTypes.push(makeDisplayType(sourceAffixName, bonusType, 0));
       }

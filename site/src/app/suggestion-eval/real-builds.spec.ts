@@ -220,6 +220,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
       /** For app v2: the rank of the drawer row the player's item is in, similar items folded (groupSuggestions). */
       rowRankSum: number; rowHit20: number };
     const looBySlot = new Map<string, Loo>();
+    const looByRole = new Map<string, Loo>();
     const looAll: Loo = { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0, rowRankSum: 0, rowHit20: 0 };
     let looBuilds = 0;
 
@@ -345,6 +346,11 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
         appendFileSync(PROGRESS, `leave-one-out build ${looBuilds} (${filled.length} slots) at ${new Date().toISOString()}, heap ${heapMb} MB\n`);
       }
       const index = new NeedIndex(affixSvc, gearDB, covered, trackedSnapshot(equipped));
+      const roleLoos = buildRoles(trackedSnapshot(equipped)).map(role => {
+        const loo = looByRole.get(role) ?? { msSum: {}, msMax: {}, rankSum: {}, rr: {}, hit1: {}, hit5: {}, hit20: {}, n: 0, missing: 0, rowRankSum: 0, rowHit20: 0 };
+        looByRole.set(role, loo);
+        return loo;
+      });
       const baseline = index.needs.map(need => {
         const externals = equipped.getExternalAffixesForType(need.affix, need.type);
         if (externals.some(e => e.kind === 'ignored')) {
@@ -380,15 +386,17 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
         if (!pool.some(item => item.name === actual.name)) {
           loo.missing++;
           looAll.missing++;
+          roleLoos.forEach(role => role.missing++);
           continue;
         }
         loo.n++;
         looAll.n++;
+        roleLoos.forEach(role => role.n++);
         for (const [name, scorer] of scorers) {
           const started = performance.now();
           const score = scorer(ctx, state, open);
           const scores = pool.map(item => ({ name: item.name, s: score(item, slot) }));
-          for (const target of [loo, looAll]) {
+          for (const target of [loo, looAll, ...roleLoos]) {
             target.msSum[name] = (target.msSum[name] ?? 0) + performance.now() - started;
             target.msMax[name] = Math.max(target.msMax[name] ?? 0, performance.now() - started);
           }
@@ -401,7 +409,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
             const liveScores = new Map(pool.map((item, i) => [item, scores[i].s]));
             const rows = groupSuggestions(pool.slice().sort((a, b) => liveScores.get(b)! - liveScores.get(a)!));
             const rowRank = 1 + rows.findIndex(row => [row.item, ...row.similar].some(item => item.name === actual.name));
-            for (const target of [loo, looAll]) {
+            for (const target of [loo, looAll, ...roleLoos]) {
               target.rowRankSum += rowRank;
               target.rowHit20 += rowRank <= 20 ? 1 : 0;
             }
@@ -420,7 +428,7 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
               detail.push(`  MINE ${fmt(ranked[me], me + 1)}`);
             }
           }
-          for (const target of [loo, looAll]) {
+          for (const target of [loo, looAll, ...roleLoos]) {
             target.rankSum[name] = (target.rankSum[name] ?? 0) + rank;
             target.rr[name] = (target.rr[name] ?? 0) + 1 / rank;
             target.hit1[name] = (target.hit1[name] ?? 0) + (rank <= 1 ? 1 : 0);
@@ -485,7 +493,8 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
       topItemsBySlot: Object.fromEntries(Array.from(itemsBySlot).map(([slot, counter]) => [slot, counter.top(12)])),
       topSets: sets.top(40),
       leaveOneOut: { builds: looBuilds, all: { n: looAll.n, missing: looAll.missing, ...summariseLoo(looAll) },
-        bySlot: Object.fromEntries(Array.from(looBySlot).map(([slot, loo]) => [slot, { n: loo.n, missing: loo.missing, ...summariseLoo(loo) }])) },
+        bySlot: Object.fromEntries(Array.from(looBySlot).map(([slot, loo]) => [slot, { n: loo.n, missing: loo.missing, ...summariseLoo(loo) }])),
+        byRole: Object.fromEntries(Array.from(looByRole).map(([role, loo]) => [role, { n: loo.n, missing: loo.missing, ...summariseLoo(loo) }])) },
     };
     if (REPORT_FILE) {
       writeFileSync(REPORT_FILE, JSON.stringify(report, null, 1));
@@ -494,3 +503,26 @@ describe.skipIf(!BUILDS_FILE)('real builds', () => {
     expect(corpus.decoded).toBeGreaterThan(0);
   }, 6 * 3_600_000);
 });
+
+/**
+ * What a build does, from what it tracks, for the leave-one-out report's byRole: melee, ranged, caster
+ * (spell power or lore of an element that deals damage) and healer. A build can be several, or none
+ * ("other"), and counts under each.
+ */
+function buildRoles(tracked: ReadonlySet<string>): string[] {
+  const roles: string[] = [];
+  const has = (pattern: RegExp) => [...tracked].some(affix => pattern.test(affix));
+  if (tracked.has('Melee Power') || tracked.has('Doublestrike')) {
+    roles.push('melee');
+  }
+  if (tracked.has('Ranged Power') || tracked.has('Doubleshot')) {
+    roles.push('ranged');
+  }
+  if (has(/^(?!Healing |Positive |Repair |Rust ).* (Spell Power|Lore)$/)) {
+    roles.push('caster');
+  }
+  if (tracked.has('Healing Lore') || tracked.has('Positive Spell Power')) {
+    roles.push('healer');
+  }
+  return roles.length ? roles : ['other'];
+}

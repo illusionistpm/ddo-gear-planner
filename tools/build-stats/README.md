@@ -46,7 +46,9 @@ report - no names or blobs, so it's safe to share:
 - **topItemsBySlot / topSets**;
 - **leaveOneOut**: for each filled slot of a finished build, empty that slot and
   rank its candidates by each scorer; record where the item the player chose
-  lands (mean rank, MRR, hit@1/5/20), overall and per slot.
+  lands (mean rank, MRR, hit@1/5/20), overall, per slot and per role
+  (melee, ranged, caster, healer or other, from what the build tracks; a
+  build can count under several).
 
 Leave-one-out is the slow part (every candidate of every slot of every build,
 for each scorer). Options, all environment variables:

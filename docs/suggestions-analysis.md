@@ -520,6 +520,55 @@ when to leave a suggestion's Colorless and coloured slots empty. That's the
 - The usual caveat: players chose partly from the suggestions they were
   shown, which flatters the scorer that showed them.
 
+## Points and percent as one goal (built 2026-12-27)
+
+False Life and False Life (%), and Armor Class and Armor Class (%), were scored
+as separate goals, each against its own best. So 1% counted the same as about 16
+points of either, whatever the character has (issue #382). They're now one goal,
+a percent worth the points it adds (`planner/goal-scale.ts`):
+
+| | Hit points | Armor Class |
+|---|---|---|
+| Not a tank | 2,500 | 150 |
+| Tank (tracks Incite) | 4,000 | 400 |
+
+Those are at level 34. Below that, hit points scale with the square of the level
+and Armor Class with the level, which is a guess, not measured.
+
+Leave-one-out over the latest endgame build of 66 players who don't tank and of
+all 52 who do, a random sample of the former (export of 2026-12-27):
+
+| | Apart (before) | One goal | One goal, weight 2 |
+|---|---|---|---|
+| Not a tank: mean rank, top 20, MRR | 38, 68%, 0.31 | 36, 69%, 0.32 | 37, 68%, 0.31 |
+| Tank: mean rank, top 20, MRR | 26.2, 82.0%, 0.407 | 26.4, 82.2%, 0.396 | 26.5, 81.7%, 0.402 |
+
+So it's a small gain for most builds and a small loss for tanks, mostly in
+Cloak (MRR 0.29 to 0.25). Players who followed the old suggestions flatter the
+old scorer. Weight 2 keeps the pair worth what it was as two goals, and is no
+better. One goal does lower what a percentage bonus is worth against *other*
+goals: at weight 1, +15% hit points scored 0.69 for a melee build, below +15
+Constitution (1.02), though that is about 250 hit points against 375. That
+already includes the 1.5x for a rare need.
+
+So hit points count 2 and Armor Class stays at 1 (`PERCENT_GOAL_WEIGHTS`): +15%
+hit points then scores 1.38, behind only +22 Improved Deception for a melee
+build, and first for a tank (1.62). This is a judgment about what the bonus is
+worth, not something the saved builds show; they lean slightly the other way.
+Same builds, by the weight of hit points alone:
+
+| Weight | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Not a tank: mean rank | 35.5 | 37.3 | 38.8 | 39.2 | 39.7 |
+| Not a tank: top 20 | 68.9% | 68.3% | 67.1% | 66.7% | 66.2% |
+| Tank: mean rank | 26.4 | 26.5 | 26.8 | 27.0 | 27.1 |
+| Tank: top 20 | 82.2% | 81.1% | 80.7% | 80.7% | 80.5% |
+
+Scored apart, before any of this, non-tanks were at 38 and 68%.
+
+Filigree sets use the same scale. The forum builds' chosen sets rank exactly as
+before; few of those builds track either stat.
+
 ## Forum builds (2026-11-26)
 
 Builds posted on the official forums, as a check against players who write
@@ -1057,6 +1106,83 @@ Fury. Action Boost Charges stays in both bundles.
 Saved builds keep their tracked lists as they are. A build that had the
 Ranged or Caster bundle shows it unticked until the new affixes are added,
 as happened with the 2 November expansion.
+
+## Damage affixes (2026-12-28)
+
+Melee Power, Ranged Power, Doublestrike, Doubleshot, Deadly and Seeker are
+what a weapon build's damage is made of, but the scorer counted each as a
+share of its best total at weight 1, while Strength counts at weight 4 and a
+weapon's [W] and its effects count at 2 Strength points per % of damage.
+Two things made that a large gap:
+
+- **Filigree inflated their best.** 115 of Melee Power's best 157, and 135
+  of Ranged Power's 177, are Filigree and Filigree Set bonuses, which no
+  item carries: gear reaches 42. A Profane Melee Power gem was a tenth of an
+  affix. Every affix's best includes some filigree (Strength 40%,
+  Sheltering 51%, Universal Spell Power 76%), so they diluted unevenly. In
+  the synthetic harness Melee Power's fill stayed at 0.08-0.17 whatever its
+  weight.
+- **Per % of damage they were worth 3.5-6.5 times less** than Strength, [W]
+  or a weapon effect: Melee Power 0.022 a %, Doublestrike 0.027, Deadly
+  0.019, Seeker 0.035, against 0.123 for Strength and the [W] credit.
+
+The fix (`itemReachableBest`, `DAMAGE_PERCENT_PER_POINT`,
+`DAMAGE_AFFIX_CREDIT` in `suggestion-scorer.ts`):
+
+- **Each affix is measured against the best gear can reach**, filigree's
+  bonus types left out, and those types aren't tracked needs any more.
+- **The six damage affixes count for the damage a point adds** at a
+  reference endgame build: Melee/Ranged Power and Doublestrike/Doubleshot
+  multiply the hit, so a point adds 100 / (100 + total)% (0.29% for Melee
+  Power at 250); Deadly is 1%; Seeker, critical hits only, 0.54%. A % counts
+  at half the [W] rate: 1 Strength point. (Valuing Melee Power at 1% a
+  point, as first proposed, would make it worth 2 Strength; at endgame
+  totals each point adds about 0.3%.)
+
+The synthetic harness (expert's priorities, six profiles) chose half the
+rate: at the full rate the ranged build traded Fortification from 0.65 fill
+to 0.23 and Fire Absorption from 0.41 to 0.09; at a quarter it agreed with
+the expert less than at half.
+
+**Casters are left as they were.** Spell damage is base x (1 + spell
+power / 100) x (1 + crit chance x (1 + crit damage)), with a crit adding 100%
+and no base crit chance, so a point of Lore is worth (1 + crit damage) /
+crit chance points of critical damage. Seven forum build exports put main
+element crit chance at 46-86% and spell power at 690-1,090; what their
+"Critical Multiplier" column measures is unclear. At 85% and +50% a Lore
+point is worth 1.8 of critical damage (the scorer has about 1.6); at the
+forum medians, 2.7. Raising spell weights to the same damage rate made saved
+caster and healer builds agree with the suggestions less, and cost the
+synthetic caster and healer most of their Fortification.
+
+**Saved builds agree with it more.** Leave-one-out on the 786 endgame
+builds (median item level 28 or more) in D1 on 2026-12-27, 10,314 slots,
+with hit points and Armor Class already scored as one goal with their
+percentages (above). MRR, top 5 in brackets. A build counts under each role
+its tracked affixes show (`byRole` in the report).
+
+| Role | Slots | Before | Damage affixes only | **Both (live)** | Both, hit points x3 |
+|---|---|---|---|---|---|
+| All | 10,314 | 0.352 (48%) | 0.368 | **0.378 (51%)** | 0.374 |
+| Melee | 4,189 | 0.331 (46%) | 0.360 | **0.374 (51%)** | 0.372 |
+| Ranged | 1,926 | 0.353 (48%) | 0.380 | **0.388 (53%)** | 0.381 |
+| Caster | 4,743 | 0.380 (52%) | 0.385 | **0.393 (53%)** | 0.388 |
+| Healer | 2,671 | 0.387 (52%) | 0.390 | **0.403 (54%)** | 0.403 |
+| Other | 470 | 0.200 (27%) | 0.200 | **0.212 (28%)** | 0.213 |
+
+By slot it gains or holds everywhere but Quiver (0.332 to 0.328). Belt
+(0.44 to 0.50), Gloves (0.43 to 0.48), Helm (0.30 to 0.35) and Cloak (0.30
+to 0.34) gain most; Weapon and Offhand barely move. A run before hit points
+became one goal also tried the damage rate at a quarter and at the full [W]
+rate: 0.373 and 0.372 overall, against 0.380 at half. The usual caveat
+applies, and here it works against the change: players chose partly from
+what the old scorer showed them.
+
+**Hit points stay at 2** (`PERCENT_GOAL_WEIGHTS`). Without filigree,
+Constitution's best falls from 61 to 39, so +15 Constitution counts half
+again as much and +15% hit points now scores just below it (1.47 against
+1.54). At 3 hit points would lead again, as they did at 2 before, but saved
+builds agreed less (last column).
 
 ## Caveats on the simulation
 

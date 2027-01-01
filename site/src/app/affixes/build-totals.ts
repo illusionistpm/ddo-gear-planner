@@ -12,8 +12,9 @@ import type { Item } from '../gear/item';
 import type { VisibleSetBonus } from '../planner/equipped.service';
 import type { FiligreeContribution } from '../planner/filigree-loadout';
 import {
-  isBoolAffixTypes, makeDisplayType, TrackedBonusTypeDisplay, VisibleTypeRules, visibleTypesOf
+  isBoolAffixTypes, makeDisplayType, rowTotals, TrackedBonusTypeDisplay, VisibleTypeRules, visibleTypesOf
 } from './tracked-affix-derivation';
+import { percentBaseOf } from './tracked-affix-family';
 
 /**
  * How a build's bonuses stack, as pure functions over what the build has equipped.
@@ -386,9 +387,9 @@ export function setBonusesOf(gearSetCounts: ReadonlyMap<string, number>, filigre
 
 /** One bonus type's row of an affix's total, with where its value comes from. */
 export interface AffixTypeTotal {
-  /** "Enhancement", or "Universal Implement" for a universal companion's row. */
+  /** "Enhancement", or a companion's row: "Universal Implement", "Legendary (%)". */
   label: string;
-  /** The affix the row reads: the tracked one, or its universal companion. */
+  /** The affix the row reads: the tracked one, or its companion. */
   sourceAffixName: string;
   bonusType: string;
   value: number;
@@ -402,6 +403,8 @@ export interface AffixTotal {
   /** An on/off affix (an immunity, say): total is 1 when the build has it. */
   checklist: boolean;
   total: number;
+  /** What its percentage companion adds on top ("False Life (%)"), in percent; 0 for any other affix. */
+  percent: number;
   /** The rows that make up the total, sorted as the planner sorts them; only those with a value. */
   types: AffixTypeTotal[];
   /** An equipped item carries a penalty to it. Penalties aren't numbers, so not in the total. */
@@ -427,16 +430,18 @@ export function affixTotal(view: BuildView, affixSvc: AffixService, rules: Affix
   if (isBoolAffixTypes(covered)) {
     const has = covered[0].value > 0;
     return {
-      name, checklist: true, total: has ? 1 : 0, hasPenalty,
+      name, checklist: true, total: has ? 1 : 0, percent: 0, hasPenalty,
       types: has ? [typeTotal(view, affixSvc, name, makeDisplayType(name, 'Bool', covered[0].value))] : [],
     };
   }
 
   const rows = visibleTypesOf(covered, name, value, { ...rules, isAvailable: () => false });
+  const totals = rowTotals(rows, row => row.value);
   return {
     name,
     checklist: false,
-    total: rows.reduce((sum, row) => sum + row.value, 0),
+    total: totals.points,
+    percent: totals.percent,
     types: rows.map(row => typeTotal(view, affixSvc, name, row)),
     hasPenalty,
   };
@@ -450,7 +455,7 @@ function typeTotal(view: BuildView, affixSvc: AffixService, name: string, row: T
     value: row.value,
     sources: sourcesFor(view, affixSvc, row.sourceAffixName, row.sourceBonusType),
     ignored: view.externalEntries().some(entry => entry.kind === 'ignored'
-      && entry.affixName === name && entry.bonusType === row.bonusType),
+      && entry.affixName === (percentBaseOf(row.sourceAffixName) ? row.sourceAffixName : name) && entry.bonusType === row.bonusType),
   };
 }
 

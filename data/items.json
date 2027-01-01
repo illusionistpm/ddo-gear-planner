@@ -1311,7 +1311,7 @@
         "ml": 29,
         "name": "Adamantine Bracers",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -2498,8 +2498,8 @@
             },
             {
                 "name": "Elemental Manipulation",
-                "type": "Bool",
-                "value": 1
+                "type": "Equipment",
+                "value": "90"
             },
             {
                 "name": "Spell Lore",
@@ -9828,7 +9828,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "8"
+                "value": "4"
             },
             {
                 "name": "Dodge",
@@ -15925,7 +15925,7 @@
         "ml": 29,
         "name": "Black Pearl Ring",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -16392,7 +16392,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "4"
+                "value": "2"
             },
             {
                 "name": "Intimidate",
@@ -17444,7 +17444,7 @@
         "ml": 29,
         "name": "Bloodbark Bracers",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Spring"
@@ -21241,7 +21241,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "8"
+                "value": "4"
             },
             {
                 "name": "Way of the Sun Soul",
@@ -29432,7 +29432,7 @@
         "ml": 29,
         "name": "Celestial Insignia",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -30297,7 +30297,7 @@
         "ml": 29,
         "name": "Chainmail of the First Snow",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -32658,7 +32658,7 @@
         "ml": 29,
         "name": "Cladding of Dead Leaves",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -52802,7 +52802,7 @@
         "ml": 29,
         "name": "Direwolf Belt",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -88493,7 +88493,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "4"
+                "value": "2"
             },
             {
                 "name": "Doublestrike",
@@ -94450,7 +94450,7 @@
         "ml": 29,
         "name": "Explorer of the Depths",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -95040,7 +95040,7 @@
         "ml": 29,
         "name": "Faedark Faerielights",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -98986,7 +98986,7 @@
         "ml": 29,
         "name": "Firefly Garb",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Summer"
@@ -103579,7 +103579,7 @@
         "ml": 25,
         "name": "Flawless White Dragonscale Docent",
         "quests": [
-            "Black Dragonscale Armor"
+            "White Dragonscale Armor"
         ],
         "sets": [
             "Draconic Resilience"
@@ -104225,7 +104225,7 @@
         "ml": 29,
         "name": "Flower Boots",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Spring"
@@ -110660,7 +110660,7 @@
         "ml": 29,
         "name": "Gloryborne Gloves",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Autumn"
@@ -229980,43 +229980,6 @@
             {
                 "name": "Armor Class",
                 "type": "Armor",
-                "value": "7"
-            },
-            {
-                "name": "Enhancement Bonus (Armor)",
-                "type": "Enhancement",
-                "value": "+1"
-            },
-            {
-                "name": "Armor Class",
-                "type": "Deflection",
-                "value": "3"
-            },
-            {
-                "name": "Resistance",
-                "type": "Resistance",
-                "value": "3"
-            },
-            {
-                "name": "Undead Guard",
-                "type": "Bool",
-                "value": 1
-            }
-        ],
-        "ml": 4,
-        "name": "Mournlode Breastplate (Level 4)",
-        "quests": [
-            "Vaults of the Artificers"
-        ],
-        "slot": "Armor",
-        "type": "Medium armor",
-        "url": "/page/Item:Mournlode_Breastplate_(Level_4)"
-    },
-    {
-        "affixes": [
-            {
-                "name": "Armor Class",
-                "type": "Armor",
                 "value": "11"
             },
             {
@@ -230108,6 +230071,43 @@
         "slot": "Armor",
         "type": "Medium armor",
         "url": "/page/Item:Mournlode_Breastplate_(level_16)"
+    },
+    {
+        "affixes": [
+            {
+                "name": "Armor Class",
+                "type": "Armor",
+                "value": "7"
+            },
+            {
+                "name": "Enhancement Bonus (Armor)",
+                "type": "Enhancement",
+                "value": "+1"
+            },
+            {
+                "name": "Armor Class",
+                "type": "Deflection",
+                "value": "3"
+            },
+            {
+                "name": "Resistance",
+                "type": "Resistance",
+                "value": "3"
+            },
+            {
+                "name": "Undead Guard",
+                "type": "Bool",
+                "value": 1
+            }
+        ],
+        "ml": 4,
+        "name": "Mournlode Breastplate (level 4)",
+        "quests": [
+            "Vaults of the Artificers"
+        ],
+        "slot": "Armor",
+        "type": "Medium armor",
+        "url": "/page/Item:Mournlode_Breastplate_(level_4)"
     },
     {
         "affixes": [
@@ -237964,7 +237964,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "8"
+                "value": "4"
             },
             {
                 "name": "Absolute Law",
@@ -241304,7 +241304,7 @@
         "ml": 29,
         "name": "Pendant of Bottled Moonlight",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Summer"
@@ -254999,7 +254999,7 @@
         "ml": 29,
         "name": "Ring of the Kraken",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -260642,7 +260642,7 @@
         "ml": 29,
         "name": "Sapphire Spyglass",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -280239,7 +280239,7 @@
         "ml": 29,
         "name": "Sphere of Souls",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "slot": "Armor",
         "type": "Docents",
@@ -284303,7 +284303,7 @@
         "ml": 29,
         "name": "Stormscale",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Spring"
@@ -286075,7 +286075,7 @@
             {
                 "name": "Parrying",
                 "type": "Insight",
-                "value": "4"
+                "value": "2"
             },
             {
                 "name": "Doublestrike",
@@ -292580,7 +292580,7 @@
         "ml": 29,
         "name": "The Brass Admiral",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -293667,8 +293667,8 @@
         "affixes": [
             {
                 "name": "Lifeblood of the Undead Prince",
-                "type": "Bool",
-                "value": 1
+                "type": "Competence",
+                "value": "65"
             },
             {
                 "name": "False Life",
@@ -295419,8 +295419,8 @@
             },
             {
                 "name": "Lifeblood of the Undead Prince",
-                "type": "Bool",
-                "value": 1
+                "type": "Competence",
+                "value": "53"
             },
             {
                 "name": "Healing Amplification",
@@ -295459,7 +295459,7 @@
         "ml": 29,
         "name": "The Heart of the Prince",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Winter"
@@ -298886,8 +298886,8 @@
             },
             {
                 "name": "Lifeblood of the Undead Prince",
-                "type": "Bool",
-                "value": 1
+                "type": "Competence",
+                "value": "58"
             },
             {
                 "name": "Constitution",
@@ -300398,7 +300398,7 @@
         "ml": 29,
         "name": "The Two-Headed Platinum Piece",
         "quests": [
-            "Saltmarsh"
+            "Sinister Secret of Saltmarsh"
         ],
         "sets": [
             "Legendary Saltmarsh Explorer"
@@ -304833,7 +304833,7 @@
         "ml": 29,
         "name": "Titania's Glory",
         "quests": [
-            "The Feywild"
+            "Fables of the Feywild"
         ],
         "sets": [
             "Eminence of Summer"

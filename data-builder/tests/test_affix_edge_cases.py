@@ -246,7 +246,7 @@ def test_translate_list_tag_detects_unique_property_required():
         ),
         (
             '<li><span class="has_tooltip">Sacred Ground Lore<span class="tooltip">Sacred Ground Lore: Passive: Your Acid, Light, and Alignment spells gain a 15% Equipment bonus to their chance to critical hit.</span></span></li>',
-            {'name': 'Sacred Ground Lore', 'type': 'Bool', 'value': 1},
+            {'name': 'Sacred Ground Lore', 'type': 'Equipment', 'value': '15'},
         ),
         (
             '<li><span class="has_tooltip">Sacred Ground Lore +22<span class="tooltip">Sacred Ground Lore: Passive: Your Acid, Light, and Alignment spells gain a 22% Equipment bonus to their chance to critical hit.</span></span></li>',
@@ -540,3 +540,51 @@ def test_a_cell_with_no_enchantments_has_no_affixes(html):
     # became an affix with no name.
     cell = BeautifulSoup(html, 'html.parser').td
     assert parse_affixes_from_cell.parse_affixes_from_cell("Iskaryte's Gem", cell, {}, [], 13, {}, {}) == []
+
+
+@pytest.mark.parametrize('rank, tier', [('+2', '4'), ('+6', '12')])
+def test_flat_riposte_is_doubled_to_its_tier_on_augments_too(rank, tier):
+    affix = convert_affix_text_map_to_affix_map({
+        'text': f'Riposte {rank}',
+        'tooltip': f'Riposte {rank}: This item enchants its user with incredible awareness and speed, '
+                   f'granting a {rank} Insight bonus to AC and to Saves.',
+    })
+
+    assert (affix['name'], affix['type'], affix['value']) == ('Riposte', 'Insight', tier)
+
+
+def _text_map(label, tooltip=''):
+    return {'text': label, 'tooltip': f'{label}: {tooltip}'} if tooltip else {'text': label}
+
+
+TEMPLATE_ERROR = ('The additional spell point cost for using the Maximize Metamagic feat is reduced by '
+                  'Expression error: Unrecognized punctuation character "[". SP.')
+
+
+@pytest.mark.parametrize('label, tooltip, expected', [
+    # The wiki's own tooltip is broken: the value is the rank, not a default of 1
+    ('Efficient Metamagic - Maximize III', TEMPLATE_ERROR, ('Efficient Metamagic - Maximize', 'Enhancement', '3')),
+    ('Efficient Metamagic - Extend II', '', ('Efficient Metamagic - Extend', 'Enhancement', '2')),
+    ('Arcane Augmentation IX', 'This item increases your caster level when casting first through ninth level sorcerer '
+                               'or wizard spells by two.', ('Arcane Augmentation', 'Untyped', '2')),
+    ('Improved Cold Augmentation IX', '', ('Improved Cold Augmentation', 'Untyped', '3')),
+    ('Parrying VIII', 'Passive: +4 Insight bonus to Armor Class, +4 Insight bonus to Fortitude, Reflex, and Will '
+                      'Saving throws.', ('Parrying', 'Insight', '4')),
+    ('Parrying +4', '+4 Insight bonus to Armor Class, +4 Insight bonus to Saves.', ('Parrying', 'Insight', '4')),
+    ('Elemental Manipulation', 'This item provides a +90 Equipment bonus to your Acid, Cold, Electric, and Fire '
+                               'Spell Power.', ('Elemental Manipulation', 'Equipment', '90')),
+])
+def test_both_parsers_give_an_effect_its_stated_worth(label, tooltip, expected):
+    text_map = _text_map(label, tooltip)
+    tip = f'<span class="tooltip">{text_map["tooltip"]}</span>' if tooltip else ''
+    li = BeautifulSoup(f'<li><span class="has_tooltip">{label}{tip}</span></li>', 'html.parser').li
+    item = translate_list_tag_to_affix_map('Item', li, {}, get_fake_bonuses(), 20, {}, {})
+    augment = convert_affix_text_map_to_affix_map(text_map)
+
+    assert (item['name'], item['type'], item['value']) == expected
+    assert (augment['name'], augment['type'], augment['value']) == expected
+
+
+def test_a_stat_with_no_value_anywhere_raises_rather_than_default_to_one():
+    with pytest.raises(ValueError, match='Efficient Metamagic - Maximize: no value'):
+        convert_affix_text_map_to_affix_map(_text_map('Efficient Metamagic - Maximize', TEMPLATE_ERROR))

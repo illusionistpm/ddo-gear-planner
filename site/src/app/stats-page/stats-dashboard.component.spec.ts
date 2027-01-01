@@ -79,7 +79,7 @@ describe('StatsDashboardComponent', () => {
   it('tells an account the API turns away that the page is the owner\'s, with its id to allow', () => {
     const fixture = render();
 
-    http.expectOne(`${STATS_URL}?days=90`).flush({ error: 'Not found.' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne(`${STATS_URL}?days=119`).flush({ error: 'Not found.' }, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
 
     expect(text(fixture)).toContain('only for the site\'s owner');
@@ -89,7 +89,7 @@ describe('StatsDashboardComponent', () => {
   it('shows the headline numbers and a chart per series', () => {
     const fixture = render();
 
-    http.expectOne(`${STATS_URL}?days=90`).flush(response());
+    http.expectOne(`${STATS_URL}?days=119`).flush(response());
     fixture.detectChanges();
 
     const kpis = [...fixture.nativeElement.querySelectorAll('.kpi')].map((kpi: Element) =>
@@ -109,7 +109,7 @@ describe('StatsDashboardComponent', () => {
 
   it('charts the shopping list from the day its log starts, with group lists alongside', () => {
     const fixture = render();
-    http.expectOne(`${STATS_URL}?days=90`).flush(response());
+    http.expectOne(`${STATS_URL}?days=119`).flush(response());
     fixture.detectChanges();
 
     const section = fixture.nativeElement.querySelector('section[aria-labelledby="stats-shopping"]') as HTMLElement;
@@ -127,7 +127,7 @@ describe('StatsDashboardComponent', () => {
 
   it('puts the shopping list after accounts and features', () => {
     const fixture = render();
-    http.expectOne(`${STATS_URL}?days=90`).flush(response());
+    http.expectOne(`${STATS_URL}?days=119`).flush(response());
     fixture.detectChanges();
 
     const sections = [...fixture.nativeElement.querySelectorAll('section h2')].map((heading: Element) => heading.textContent);
@@ -137,7 +137,7 @@ describe('StatsDashboardComponent', () => {
   it('says the shopping list isn\'t counted yet before its log has a day', () => {
     const fixture = render();
     const base = response();
-    http.expectOne(`${STATS_URL}?days=90`).flush(response({ site: { ...base.site, shoppingTrackedSince: null } }));
+    http.expectOne(`${STATS_URL}?days=119`).flush(response({ site: { ...base.site, shoppingTrackedSince: null } }));
     fixture.detectChanges();
 
     const section = fixture.nativeElement.querySelector('section[aria-labelledby="stats-shopping"]') as HTMLElement;
@@ -148,27 +148,44 @@ describe('StatsDashboardComponent', () => {
 
   it('refetches for the range picked, and again on Refresh', () => {
     const fixture = render();
-    http.expectOne(`${STATS_URL}?days=90`).flush(response());
+    http.expectOne(`${STATS_URL}?days=119`).flush(response());
     fixture.detectChanges();
 
     const buttons = [...fixture.nativeElement.querySelectorAll('.stats-controls button')] as HTMLButtonElement[];
     buttons.find(button => button.textContent?.trim() === '30 days')!.click();
-    http.expectOne(`${STATS_URL}?days=30`).flush(response({ days: 30 }));
+    http.expectOne(`${STATS_URL}?days=59`).flush(response({ days: 30 }));
     fixture.detectChanges();
 
     buttons.find(button => button.textContent?.trim() === 'Refresh')!.click();
-    http.expectOne(`${STATS_URL}?days=30`).flush(response({ days: 30 }));
+    http.expectOne(`${STATS_URL}?days=59`).flush(response({ days: 30 }));
     fixture.detectChanges();
     expect(text(fixture)).toContain('in 30 days');
   });
 
+  it('averages the days fetched from before the range without drawing or totaling them', () => {
+    const fixture = render();
+    // 119 days ending Dec 13: 29 from before the range, each with 2 sign-ups, and then 1 a day.
+    const daily = Array.from({ length: 119 }, (_, i) =>
+      day(new Date(Date.UTC(2026, 11, 13 - 118 + i)).toISOString().slice(0, 10), { signups: i < 29 ? 2 : 1 }));
+    http.expectOne(`${STATS_URL}?days=119`).flush(response({ days: 119, site: { ...response().site, daily } }));
+    fixture.detectChanges();
+
+    const card = fixture.nativeElement.querySelector('.chart-card') as HTMLElement;
+    expect(card.querySelector('.chart-card-summary')?.textContent).toBe('90 in 90 days');
+    expect(card.querySelectorAll('path.bar')).toHaveLength(90);
+    // Both lines start on the range's first day and stop short of today's partial count.
+    const lines = [...card.querySelectorAll('path.trend')].map(line => line.getAttribute('d')!.match(/[ML]/g)!.length);
+    expect(lines).toEqual([89, 89]);
+    expect(fixture.nativeElement.querySelectorAll('.stats-table tbody tr')).toHaveLength(90);
+  });
+
   it('offers a retry when the API fails', () => {
     const fixture = render();
-    http.expectOne(`${STATS_URL}?days=90`).flush('boom', { status: 500, statusText: 'Server Error' });
+    http.expectOne(`${STATS_URL}?days=119`).flush('boom', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
     expect(text(fixture)).toContain('The API answered 500.');
     (fixture.nativeElement.querySelector('.stats-message button') as HTMLButtonElement).click();
-    http.expectOne(`${STATS_URL}?days=90`).flush(response());
+    http.expectOne(`${STATS_URL}?days=119`).flush(response());
   });
 });

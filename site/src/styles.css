@@ -9,6 +9,8 @@
   --chart-series-color: #2563eb;
   /* The stats charts' 7-day trend line: an ink, not a second hue, since it is the same series averaged. */
   --chart-trend-color: #0f172a;
+  /* Their 30-day one: a hue, to tell it from the ink where the two cross. */
+  --chart-trend-long-color: #ea580c;
   --primary-dark: #1d4ed8;
   --secondary-color: #64748b;
   --accent-color: #f59e0b;
@@ -241,6 +243,7 @@
   --primary-color-rgb: 96, 165, 250;
   --chart-series-color: #4b8ff7;
   --chart-trend-color: #e2e8f0;
+  --chart-trend-long-color: #ea580c;
   --primary-dark: #3b82f6;
   /* Fills that carry white text: see :root. */
   --primary-fill-color: #2563eb;

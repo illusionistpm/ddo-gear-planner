@@ -79,6 +79,10 @@ svg {
   stroke-width: 2;
 }
 
+.trend.trend-long {
+  stroke: var(--chart-trend-long-color);
+}
+
 /* A surface ring, so the line reads where it crosses the bars. */
 .trend-halo {
   stroke: var(--surface-color);
@@ -103,11 +107,17 @@ svg {
 
 .chart-key {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.1rem 1rem;
   margin-top: 0.25rem;
   color: var(--text-secondary);
   font-size: 0.75rem;
+}
+
+.chart-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .chart-key-swatch {
@@ -116,6 +126,10 @@ svg {
   height: 2px;
   border-radius: 1px;
   background: var(--chart-trend-color);
+}
+
+.chart-key-swatch.trend-long {
+  background: var(--chart-trend-long-color);
 }
 
 .tooltip-trend {

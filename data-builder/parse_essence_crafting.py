@@ -41,6 +41,13 @@ ESSENCE_CRAFTING_SECTIONS = {
 
 ESSENCE_CRAFTING_ITEM_TYPES = sorted({item_type for item_types in ESSENCE_CRAFTING_SECTIONS.values() for item_type in item_types})
 
+# The Weapons table serves both types, and marks these '(Melee only)' or '(Range or
+# Thrown only)'. Item type -> the options that are only for the other one.
+WEAPON_TYPE_ONLY_AFFIXES = {
+    'Melee': {'Doubleshot', 'Ranged Alacrity'},
+    'Ranged': {'Doublestrike', 'Melee Alacrity'},
+}
+
 # A slot table's column headings, by the affix location they list. Prefixes
 # come in one column (Rune Arms) or two, dual ones first.
 ESSENCE_CRAFTING_COLUMNS = {
@@ -205,59 +212,12 @@ WIKI_ONLY_COMBINED_AFFIX_PREFIXES = (
     'Twilight',
 )
 
-ESSENCE_CRAFTING_LEGACY_COMPATIBILITY_OVERRIDES = {
-    ('Armor', 'Suffix'): {
-        'add': ['Sonic Spell Power'],
-        'remove': ['Sonic Resistance'],
-    },
-    ('Belt', 'Suffix'): {
-        'remove': ['Parrying'],
-    },
-    ('Bracers', 'Extra'): {
-        'add': ['Insightful Perform'],
-        'remove': ['Perform'],
-    },
-    ('Bracers', 'Prefix'): {
-        'add': ['Resistance'],
-    },
-    ('Gloves', 'Suffix'): {
-        'add': ['Resistance'],
-        'remove': [
-            'Insightful Assassinate',
-            'Insightful Combat Mastery',
-            'Spell Saves',
-        ],
-    },
-    ('Helm', 'Suffix'): {
-        'add': ['Spell Focus Mastery', 'Resistance'],
-        'remove': ['Spell Saves', *SPELL_FOCUS_AFFIXES],
-    },
-    ('Necklace', 'Prefix'): {
-        'remove': ['Illusion Resistance'],
-    },
-    ('Orb', 'Extra'): {
-        'add': ['Insightful Deadly', 'Insightful Spell Resistance'],
-    },
-    ('Orb', 'Prefix'): {
-        'add': ['Fortitude'],
-        'remove': ['Constitution', 'Fortification'],
-    },
-    ('Orb', 'Suffix'): {
-        'remove': ['Insightful Positive Spell Power'],
-    },
-    ('Ranged', 'Suffix'): {
-        'remove': ['Doubleshot'],
-    },
-    ('Trinket', 'Extra'): {
-        'remove': ['Insightful Incite', 'Perform'],
-    },
-    ('Trinket', 'Prefix'): {
-        'remove': ['Silver Flame'],
-    },
-    ('Trinket', 'Suffix'): {
-        'add': ['Spell Focus Mastery', 'Resistance'],
-        'remove': ['Spell Saves', 'Open Lock', 'Search', 'Spellcraft', *SPELL_FOCUS_AFFIXES, *SPELL_LORE_AFFIXES],
-    },
+# Options the wiki lists that the game's crafting device doesn't offer. Only for what
+# someone has checked in game: otherwise the wiki decides.
+ESSENCE_CRAFTING_NOT_IN_GAME = {
+    # Checked in game January 2027 (issue 381): no elemental resistance, plain or
+    # Insightful, goes in a helm's Extra. The wiki's other Extras list the Insightful ones.
+    ('Helm', 'Extra'): RESISTANCE_AFFIXES,
 }
 
 
@@ -457,10 +417,11 @@ def normalize_essence_crafting_wiki_affix(affix: str) -> str:
     affix = affix.removesuffix(' (select school)')
     affix = affix.removesuffix(' (one type)')
     affix = affix.removesuffix(' (all)')
-    affix = affix.removesuffix(' (saves)')
     affix = affix.split(' (except ')[0]
     affix = affix.split(' on a critical hit')[0]
     affix = affix.strip()
+    if affix == 'Resistance (saves)':
+        return 'Resistance'
     if affix == 'Resistance':
         return 'Spell Saves'
     if affix == 'Bashing':
@@ -661,6 +622,8 @@ def expand_essence_crafting_wiki_affix(affix: str) -> list[str]:
         return RESISTANCE_AFFIXES
     if affix.startswith('Absorption'):
         return ABSORPTION_AFFIXES
+    if affix in ('Spell Focus Mastery', 'Insightful Spell Focus Mastery'):
+        return [affix]
     if affix.startswith('Insightful Spell Focus'):
         return with_insightful_prefix(SPELL_FOCUS_AFFIXES)
     if affix.startswith('Spell Focus'):
@@ -789,7 +752,9 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
         for item_type in ESSENCE_CRAFTING_SECTIONS[heading]:
             if item_type in item_types:
                 raise ValueError(f'Two Essence Crafting tables for {item_type}: the second is under {heading!r}')
-            item_types[item_type] = {location: list(values) for location, values in affixes.items()}
+            other_weapons = WEAPON_TYPE_ONLY_AFFIXES.get(item_type, set())
+            item_types[item_type] = {location: [affix for affix in values if affix not in other_weapons]
+                                     for location, values in affixes.items()}
 
     if unknown_sections:
         # All of them at once: a wiki relabelling touches every section, and
@@ -800,19 +765,14 @@ def get_essence_crafting_item_types_from_wiki(soup: BeautifulSoup) -> dict[str, 
         headings = [re.sub(r'\s*\[\s*edit\s*\]\s*$', '', heading.get_text(' ', strip=True))
                     for heading in soup.find_all(['h2', 'h3', 'h4'])]
         raise ValueError(f'Missing Essence Crafting item type tables: {missing}; the page\'s headings are {headings}')
-    apply_essence_crafting_legacy_compatibility_overrides(item_types)
+    remove_essence_crafting_options_not_in_game(item_types)
     return item_types
 
 
-def apply_essence_crafting_legacy_compatibility_overrides(item_types: dict[str, dict[str, list[str]]]) -> None:
-    for (item_type, affix_loc), override in ESSENCE_CRAFTING_LEGACY_COMPATIBILITY_OVERRIDES.items():
+def remove_essence_crafting_options_not_in_game(item_types: dict[str, dict[str, list[str]]]) -> None:
+    for (item_type, affix_loc), not_in_game in ESSENCE_CRAFTING_NOT_IN_GAME.items():
         affixes = item_types[item_type][affix_loc]
-        for affix in override.get('remove', []):
-            while affix in affixes:
-                affixes.remove(affix)
-        for affix in override.get('add', []):
-            if affix not in affixes:
-                affixes.append(affix)
+        item_types[item_type][affix_loc] = [affix for affix in affixes if affix not in not_in_game]
 
 
 def load_essence_crafting_item_types_from_wiki(path: str = ESSENCE_CRAFTING_SLOTS_PATH) -> dict[str, dict[str, list[str]]]:

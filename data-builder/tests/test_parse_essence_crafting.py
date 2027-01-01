@@ -323,8 +323,6 @@ def test_slot_tables_are_read_by_their_section_heading():
     assert set(item_types) == set(module.ESSENCE_CRAFTING_ITEM_TYPES)
     assert 'Shields' in item_types['Shield']['Prefix']
     assert item_types['Orb']['Prefix'][:2] == ['Flowing (Speed + Dodge)', 'Orbs']
-    # Each list starts with the table's own entries; the legacy overrides
-    # can append to it.
     assert item_types['Orb']['Suffix'][:1] == ['Wisdom']
     assert item_types['Orb']['Extra'][:1] == ['Insightful Wisdom']
     assert item_types['Rune Arm']['Prefix'] == ['Rune Arms']
@@ -348,10 +346,42 @@ def test_a_cell_spanning_prefix_and_suffix_columns_is_listed_under_both():
     assert trinket['Extra'][:1] == ['Insightful Wisdom']
 
 
-def test_rings_offer_insightful_spell_power_as_an_extra():
-    # A legacy override used to drop it, though the wiki lists it (issue 381).
-    ring = module.load_essence_crafting_item_types_from_wiki()['Ring']
-    assert set(module.INSIGHTFUL_SPELL_POWER_AFFIXES) <= set(ring['Extra'])
+@pytest.mark.parametrize('affix, offered', [
+    # Read off the crafting device's tooltips in game (issue 381). Rune arms aren't in
+    # the tooltips, and "offhand / shield" doesn't say which, so neither is listed here.
+    ('Insightful Positive Spell Power', {'Ring Extra', 'Trinket Extra', 'Gloves Extra', 'Melee Suffix', 'Ranged Suffix'}),
+    ('Insightful Deadly', {'Trinket Extra', 'Melee Extra', 'Ranged Extra'}),
+    ('Resistance', {'Bracers Prefix', 'Trinket Prefix', 'Helm Suffix', 'Trinket Suffix', 'Gloves Suffix'}),
+    ('Insightful Spell Focus Mastery', {'Helm Extra', 'Trinket Extra'}),
+    ('Insightful Evocation Focus', {'Goggles Suffix'}),
+    ('Sonic Resistance', {'Cloak Prefix', 'Trinket Prefix', 'Armor Suffix', 'Ring Suffix', 'Trinket Suffix'}),
+    ('Insightful Sonic Resistance', {'Bracers Prefix', 'Armor Extra', 'Cloak Suffix', 'Trinket Extra'}),
+    ('Sonic Spell Power', {'Armor Prefix', 'Trinket Prefix', 'Gloves Prefix', 'Melee Prefix', 'Ranged Prefix',
+                           'Ring Suffix', 'Trinket Suffix', 'Necklace Suffix'}),
+    ('Perform', {'Ring Prefix', 'Trinket Prefix', 'Gloves Prefix', 'Bracers Extra', 'Trinket Extra'}),
+    ('Insightful Perform', {'Trinket Extra', 'Gloves Extra'}),
+])
+def test_options_match_what_the_game_offers(affix, offered):
+    item_types = module.load_essence_crafting_item_types_from_wiki()
+    assert {f'{item_type} {location}' for item_type, locations in item_types.items() for location, affixes in locations.items()
+            if affix in affixes and item_type not in ('Orb', 'Shield', 'Rune Arm')} == offered
+
+
+def test_orbs_and_gloves_match_what_the_game_offers():
+    item_types = module.load_essence_crafting_item_types_from_wiki()
+    orb = item_types['Orb']
+    assert {'Fortification', 'Spell Resistance'} <= set(orb['Prefix'])
+    assert 'Fortitude' not in orb['Prefix']
+    assert not {'Insightful Deadly', 'Insightful Spell Resistance'} & set(orb['Extra'])
+    assert {'Insightful Assassinate', 'Insightful Combat Mastery'} <= set(item_types['Gloves']['Suffix'])
+
+
+def test_melee_only_and_ranged_only_options_go_to_their_weapons():
+    item_types = module.load_essence_crafting_item_types_from_wiki()
+    melee = {affix for affixes in item_types['Melee'].values() for affix in affixes}
+    ranged = {affix for affixes in item_types['Ranged'].values() for affix in affixes}
+    assert {'Doublestrike', 'Melee Alacrity'} <= melee and not {'Doubleshot', 'Ranged Alacrity'} & melee
+    assert {'Doubleshot', 'Ranged Alacrity'} <= ranged and not {'Doublestrike', 'Melee Alacrity'} & ranged
 
 
 def test_a_suffixes_heading_split_over_two_cells_is_one_column_group():

@@ -6798,10 +6798,10 @@
                 "Cold Resistance",
                 "Acid Resistance",
                 "Electric Resistance",
+                "Sonic Resistance",
                 "Light Resistance",
                 "Negative Resistance",
-                "Poison Resistance",
-                "Sonic Spell Power"
+                "Poison Resistance"
             ]
         },
         "Belt": {
@@ -6835,6 +6835,7 @@
                 "Deathblock",
                 "False Life",
                 "Natural Armor",
+                "Parrying",
                 "Shatter",
                 "Stunning",
                 "Vertigo",
@@ -6891,11 +6892,11 @@
             "Extra": [
                 "Parrying",
                 "Sheltering",
+                "Perform",
                 "Insightful Strength",
                 "Insightful Fortification",
                 "Insightful Intimidate",
-                "Insightful Spellcraft",
-                "Insightful Perform"
+                "Insightful Spellcraft"
             ],
             "Prefix": [
                 "Bullying (Strength + Incite)",
@@ -6928,8 +6929,8 @@
                 "Insightful Poison Resistance",
                 "Insightful Spell Resistance",
                 "Protection",
-                "Spell Saves",
-                "Resistance"
+                "Resistance",
+                "Spell Saves"
             ],
             "Suffix": [
                 "Constitution",
@@ -7079,6 +7080,7 @@
                 "Negative Amplification",
                 "Repair Amplification",
                 "Potency",
+                "Resistance",
                 "Shield Bashing",
                 "Spell Lore",
                 "Tendon Slice",
@@ -7086,7 +7088,8 @@
                 "Intimidate",
                 "Repair",
                 "Insightful Disable Device",
-                "Resistance"
+                "Insightful Assassinate",
+                "Insightful Combat Mastery"
             ]
         },
         "Goggles": {
@@ -7147,23 +7150,9 @@
         },
         "Helm": {
             "Extra": [
-                "Fire Resistance",
-                "Cold Resistance",
-                "Acid Resistance",
-                "Electric Resistance",
-                "Sonic Resistance",
-                "Light Resistance",
-                "Negative Resistance",
-                "Poison Resistance",
                 "Insightful Intelligence",
                 "Insightful Wisdom",
-                "Insightful Abjuration Focus",
-                "Insightful Conjuration Focus",
-                "Insightful Enchantment Focus",
-                "Insightful Evocation Focus",
-                "Insightful Illusion Focus",
-                "Insightful Necromancy Focus",
-                "Insightful Transmutation Focus",
+                "Insightful Spell Focus Mastery",
                 "Insightful Fortification",
                 "Insightful Magical Sheltering",
                 "Insightful Physical Sheltering",
@@ -7200,14 +7189,14 @@
                 "Accuracy",
                 "Eternal Faith",
                 "Parrying",
+                "Resistance",
+                "Spell Focus Mastery",
                 "Stunning",
                 "Diplomacy",
                 "Search",
                 "Spellcraft",
                 "Spot",
-                "Insightful Intimidate",
-                "Spell Focus Mastery",
-                "Resistance"
+                "Insightful Intimidate"
             ]
         },
         "Melee": {
@@ -7266,15 +7255,13 @@
                 "Sonic Spell Power",
                 "Unbalancing",
                 "Vengeful",
-                "Melee Alacrity",
-                "Ranged Alacrity"
+                "Melee Alacrity"
             ],
             "Suffix": [
                 "Assassinate",
                 "Deadly",
                 "Diversion",
                 "Doublestrike",
-                "Doubleshot",
                 "Incite",
                 "Acid Lore",
                 "Fire Lore",
@@ -7335,6 +7322,7 @@
                 "Poison Ward",
                 "Disease Ward",
                 "Enchantment Resistance",
+                "Illusion Resistance",
                 "Abjuration Focus",
                 "Conjuration Focus",
                 "Enchantment Focus",
@@ -7386,9 +7374,7 @@
                 "Parrying",
                 "Insightful Balance",
                 "Insightful Intimidate",
-                "Insightful Move Silently",
-                "Insightful Deadly",
-                "Insightful Spell Resistance"
+                "Insightful Move Silently"
             ],
             "Prefix": [
                 "Anchored (Constitution + Conjuration Focus)",
@@ -7404,6 +7390,7 @@
                 "Electricity Absorption",
                 "Fire Absorption",
                 "Sonic Absorption",
+                "Fortification",
                 "Sacred",
                 "Silver Flame",
                 "Songblade",
@@ -7424,8 +7411,7 @@
                 "Radiance",
                 "Reconstruction",
                 "Sonic Spell Power",
-                "Spell Resistance",
-                "Fortitude"
+                "Spell Resistance"
             ],
             "Suffix": [
                 "Bashing",
@@ -7442,6 +7428,7 @@
                 "Insightful Transmutation Focus",
                 "Insightful Fire Spell Power",
                 "Insightful Acid Spell Power",
+                "Insightful Positive Spell Power",
                 "Insightful Glaciation",
                 "Insightful Force Spell Power",
                 "Insightful Electric Spell Power",
@@ -7531,14 +7518,13 @@
                 "Sonic Spell Power",
                 "Unbalancing",
                 "Vengeful",
-                "Melee Alacrity",
                 "Ranged Alacrity"
             ],
             "Suffix": [
                 "Assassinate",
                 "Deadly",
                 "Diversion",
-                "Doublestrike",
+                "Doubleshot",
                 "Incite",
                 "Acid Lore",
                 "Fire Lore",
@@ -7581,6 +7567,16 @@
                 "Insightful Magical Sheltering",
                 "Insightful Physical Sheltering",
                 "Insightful Spell Saves",
+                "Insightful Fire Spell Power",
+                "Insightful Acid Spell Power",
+                "Insightful Positive Spell Power",
+                "Insightful Glaciation",
+                "Insightful Force Spell Power",
+                "Insightful Electric Spell Power",
+                "Insightful Negative Spell Power",
+                "Insightful Radiance",
+                "Insightful Reconstruction",
+                "Insightful Sonic Spell Power",
                 "Insightful Diplomacy",
                 "Insightful Heal",
                 "Insightful Repair",
@@ -7873,13 +7869,7 @@
         },
         "Trinket": {
             "Extra": [
-                "Insightful Abjuration Focus",
-                "Insightful Conjuration Focus",
-                "Insightful Enchantment Focus",
-                "Insightful Evocation Focus",
-                "Insightful Illusion Focus",
-                "Insightful Necromancy Focus",
-                "Insightful Transmutation Focus",
+                "Insightful Spell Focus Mastery",
                 "Insightful Accuracy",
                 "Insightful Assassinate",
                 "Insightful Combat Mastery",
@@ -7891,6 +7881,7 @@
                 "Insightful Enchantment Resistance",
                 "Insightful Illusion Resistance",
                 "Insightful Fortification",
+                "Insightful Incite",
                 "Insightful Magical Sheltering",
                 "Insightful Physical Sheltering",
                 "Insightful Fire Resistance",
@@ -7944,6 +7935,7 @@
                 "Efficient Metamagic - Extend",
                 "Efficient Metamagic - Empower Healing",
                 "Efficient Metamagic - Maximize",
+                "Perform",
                 "Insightful Charisma",
                 "Insightful Constitution",
                 "Insightful Dexterity",
@@ -7980,6 +7972,7 @@
                 "Will",
                 "Sacred",
                 "Seeker",
+                "Silver Flame",
                 "Concentration",
                 "Disable Device",
                 "Haggle",
@@ -8031,6 +8024,7 @@
                 "Electricity Absorption",
                 "Fire Absorption",
                 "Sonic Absorption",
+                "Resistance",
                 "Fire Resistance",
                 "Cold Resistance",
                 "Acid Resistance",
@@ -8079,6 +8073,7 @@
                 "Jump",
                 "Spot",
                 "Swim",
+                "Spell Focus Mastery",
                 "Spell Lore",
                 "Tendon Slice",
                 "True Seeing",
@@ -8105,6 +8100,7 @@
                 "Electricity Absorption",
                 "Fire Absorption",
                 "Sonic Absorption",
+                "Resistance",
                 "Fire Resistance",
                 "Cold Resistance",
                 "Acid Resistance",
@@ -8131,10 +8127,11 @@
                 "Intimidate",
                 "Heal",
                 "Move Silently",
+                "Open Lock",
                 "Repair",
-                "Tumble",
-                "Spell Focus Mastery",
-                "Resistance"
+                "Search",
+                "Spellcraft",
+                "Tumble"
             ]
         }
     },
@@ -12813,6 +12810,44 @@
             79,
             81,
             83
+        ],
+        "Insightful Spell Focus Mastery": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
         ],
         "Insightful Spell Penetration": [
             0,

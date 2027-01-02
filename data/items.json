@@ -148962,7 +148962,7 @@
             "Purple Augment Slot"
         ],
         "damage": {
-            "dice": "1d4",
+            "dice": "1d4+3",
             "w": 6.0
         },
         "ml": 35,

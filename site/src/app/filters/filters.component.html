@@ -79,31 +79,37 @@
             </button>
           </app-trove-load>
         </div>
-        @if (troveCharacters.length) {
-          <label class="owned-gear-label" for="trove-building-for">Building for</label>
-          <select id="trove-building-for" class="form-select form-select-sm owned-gear-character"
-            [value]="buildingForKey" (change)="onBuildingForChanged($any($event.target).value)">
-            <option value="">Any character</option>
-            @for (character of troveCharacters; track characterKey(character)) {
-              <option [value]="characterKey(character)" [selected]="characterKey(character) === buildingForKey">{{character.name}}@if (character.lastUpdated) { (seen {{loadedAgo(character.lastUpdated)}})}</option>
-            }
-          </select>
-          <p class="owned-gear-help">
-            @if (buildingForKey) {
-              Gear bound to another character doesn't count as owned.
-            } @else {
-              Choose a character, and gear bound to your other characters stops counting as owned.
-            }
-          </p>
-          @if (buildingForKey && troveKnowsWorn) {
-            <div class="form-check form-switch">
-              <input type="checkbox" class="form-check-input" id="countWornElsewhere" [ngModel]="countWornElsewhere"
-                (ngModelChange)="onCountWornElsewhereChanged($event)">
-              <label class="form-check-label" for="countWornElsewhere">Treat gear my other characters are wearing as owned</label>
-            </div>
+      }
+      @if (troveCharacters.length || unmatchedCharacter) {
+        <label class="owned-gear-label" for="trove-building-for">Building for</label>
+        <select id="trove-building-for" class="form-select form-select-sm owned-gear-character"
+          [value]="buildingForKey" (change)="onBuildingForChanged($any($event.target).value)">
+          <option value="">Any character</option>
+          @if (unmatchedCharacter) {
+            <option [value]="unmatchedKey" selected>{{unmatchedCharacter.name}}@if (unmatchedCharacter.server) { ({{unmatchedCharacter.server}})}</option>
           }
+          @for (character of troveCharacters; track characterKey(character)) {
+            <option [value]="characterKey(character)" [selected]="characterKey(character) === buildingForKey">{{character.name}}@if (character.lastUpdated) { (seen {{loadedAgo(character.lastUpdated)}})}</option>
+          }
+        </select>
+        <p class="owned-gear-help">
+          @if (unmatchedCharacter) {
+            {{unmatchedCharacter.name}} isn't in the Trove data on this device{{userGearCount ? ', so gear any of your characters has counts as owned' : ''}}.
+          } @else if (buildingForKey) {
+            Gear bound to another character doesn't count as owned.
+          } @else {
+            Choose a character, and gear bound to your other characters stops counting as owned.
+          }
+        </p>
+        @if (buildingForKey && !unmatchedCharacter && troveKnowsWorn) {
+          <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="countWornElsewhere" [ngModel]="countWornElsewhere"
+              (ngModelChange)="onCountWornElsewhereChanged($event)">
+            <label class="form-check-label" for="countWornElsewhere">Treat gear my other characters are wearing as owned</label>
+          </div>
         }
-      } @else {
+      }
+      @if (!userGearCount) {
         <p class="owned-gear-help">Mark the gear your characters already own, from Dungeon Helper's Trove plugin.</p>
         <app-trove-load #troveLoad class="owned-gear-load">
           <button type="button" class="btn btn-success btn-sm w-100 owned-gear-load-button" (click)="troveLoad.open()">Load Trove folder…</button>

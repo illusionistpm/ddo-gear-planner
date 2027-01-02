@@ -65,7 +65,7 @@ describe('GroupRunService', () => {
         { provide: BuildProgressService, useValue: { put, flushWithKeepalive } },
         { provide: FriendShoppingListService, useValue: { entriesOf: (blob: string) => ENTRIES[blob] ?? null } },
         { provide: AuthService, useValue: { isAuthenticated$: new BehaviorSubject(true), getAccessToken: () => Promise.resolve('tok') } },
-        { provide: UserGearService, useValue: { getItemLocations: (name: string) => trove.get(name), userItemsChanged$: troveChanged } }
+        { provide: UserGearService, useValue: { getAllItemLocations: (name: string) => trove.get(name), userItemsChanged$: troveChanged } }
       ]
     });
     service = TestBed.inject(GroupRunService);

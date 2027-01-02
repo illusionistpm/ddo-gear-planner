@@ -137,6 +137,12 @@ function generate(random: () => number, bonusRandom?: () => number): Params {
   if (chance(0.3))
     params['banned'] = AFFIX_NAMES.filter(() => chance(0.2));
 
+  if (chance(0.3)) {
+    params['character'] = pick(['Khalarim', 'Gargret-1']);
+    if (chance(0.7))
+      params['server'] = pick(['Thrane', 'Cormyr']);
+  }
+
   if (bonusRandom) {
     addItemBonuses(params, bonusRandom);
   }

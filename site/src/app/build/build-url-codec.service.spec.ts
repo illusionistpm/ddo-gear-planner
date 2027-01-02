@@ -204,13 +204,16 @@ describe('BuildUrlCodecService', () => {
       nongear: JSON.stringify([
         { id: '1', affixName: 'Deadly', bonusType: 'Insightful', kind: 'value', value: 6, label: 'Trance' }
       ]),
-      filigree: JSON.stringify({ w: [['Celerity: Dexterity']] })
+      filigree: JSON.stringify({ w: [['Celerity: Dexterity']] }),
+      character: 'Khalarim',
+      server: 'Thrane'
     };
 
     for (const key of FIXED_BUILD_PARAM_KEYS) {
       const encoded = service.encode({ [key]: sampleValueByKey[key] });
       const inspection = service.inspect(encoded);
 
+      expect(service.decode(encoded)?.[key], `"${key}" was lost`).toBeDefined();
       expect(inspection.compactPayload?.x?.[key], `"${key}" fell through to generic passthrough instead of an explicit codec case`).toBeUndefined();
     }
 

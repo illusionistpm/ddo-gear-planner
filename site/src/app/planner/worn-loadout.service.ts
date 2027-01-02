@@ -5,7 +5,7 @@ import { FiligreeDbService } from '../gear/filigree-db.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { Item } from '../gear/item';
 import { LoadoutData, LoadoutTranslation, translateWornLoadout } from './trove-loadout';
-import { BuildingFor, UserGearService } from './user-gear.service';
+import { BuildingFor, buildingForParams, UserGearService } from './user-gear.service';
 
 /**
  * What a character is wearing, as the last Trove folder import saw it, made into a build for
@@ -25,13 +25,17 @@ export class WornLoadoutService {
   /** The characters there's worn gear for: none until a folder import. */
   getCharacters(): BuildingFor[] {
     return this.userGear.getCharactersWithWornGear()
-      .map(character => character.account ? { name: character.name, account: character.account } : { name: character.name });
+      .map(({ name, account, server }) => ({ name, ...(account ? { account } : {}), ...(server ? { server } : {}) }));
   }
 
-  /** The character's gear as a build's params, with what didn't come across; null with none known. */
+  /** The character's gear as the params of a build for them, with what didn't come across; null with none known. */
   translate(character: BuildingFor): LoadoutTranslation | null {
     const worn = this.userGear.getWornItems(character);
-    return worn.length ? translateWornLoadout(worn, this.loadoutData()) : null;
+    if (!worn.length) {
+      return null;
+    }
+    const translation = translateWornLoadout(worn, this.loadoutData());
+    return { ...translation, params: { ...translation.params, ...buildingForParams(character) } };
   }
 
   private loadoutData(): LoadoutData {

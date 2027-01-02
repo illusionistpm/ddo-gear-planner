@@ -370,7 +370,7 @@ describe('FiltersComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(userGear.getBuildingFor()).toEqual({ name: 'Khalarim', account: 'HASH' });
+    expect(userGear.getBuildingFor()).toEqual({ name: 'Khalarim', account: 'HASH', server: 'Thrane' });
     expect(userGear.hasItem('Legendary Cranium Sphere')).toBe(false);
     expect(userGear.hasItem('Legendary Heartshard')).toBe(true);
     const worn = element.querySelector<HTMLInputElement>('#countWornElsewhere')!;
@@ -380,6 +380,23 @@ describe('FiltersComponent', () => {
     fixture.detectChanges();
     expect(userGear.getCountWornElsewhere()).toBe(false);
     userGear.clear();
+  });
+
+  it('names a build\'s character the Trove data doesn\'t have, and lets the player clear them', () => {
+    const userGear = TestBed.inject(UserGearService);
+    userGear.setBuildingFor({ name: 'Khalarim', server: 'Thrane' });
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const select = element.querySelector<HTMLSelectElement>('#trove-building-for')!;
+    expect(select.selectedOptions[0].textContent!.trim()).toBe('Khalarim (Thrane)');
+    expect(element.textContent).toContain('Khalarim isn\'t in the Trove data on this device.');
+    expect(element.querySelector('.owned-gear-load-button')).not.toBeNull();
+
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(userGear.getBuildingFor()).toBeNull();
+    expect(element.querySelector('#trove-building-for')).toBeNull();
   });
 
   it('keeps the gear it had when the folder can\'t be read', async () => {

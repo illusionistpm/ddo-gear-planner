@@ -287,7 +287,7 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     this.gearCharacters = this.wornLoadouts.getCharacters();
     const keys = this.gearCharacters.map(characterKey);
     if (!keys.includes(this.gearCharacterKey)) {
-      const buildingFor = this.userGear.getBuildingFor();
+      const buildingFor = this.userGear.getBuildingForCharacter();
       const preferred = buildingFor ? characterKey(buildingFor) : '';
       this.gearCharacterKey = keys.includes(preferred) ? preferred : keys[0] ?? '';
     }
@@ -879,7 +879,6 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     } else {
       this.queryParams.holdingUrl(() => this.queryParams.applyDecodedBuildParams(translation.params));
     }
-    this.userGear.setBuildingFor(character);
     this.startingGear = { character: character.name, translation };
     this.analytics.track('start_from_character_gear', {
       items: translation.items, pieces: translation.pieces, missed: translation.missed.length

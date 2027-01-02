@@ -23,7 +23,7 @@ import { NewBuildService } from './new-build.service';
 import { startNewBuild } from './start-new-build';
 
 /** What the Trove import keeps in storage, which the start page reads as it opens. */
-const TROVE_KEYS = ['ddo-user-gear', 'ddo-user-gear-characters', 'ddo-user-gear-building-for', 'ddo-user-gear-worn',
+const TROVE_KEYS = ['ddo-user-gear', 'ddo-user-gear-characters', 'ddo-user-gear-worn',
   'ddo-user-gear-import', 'ddo-user-gear-count-worn-elsewhere'];
 
 @Component({ template: 'planner', standalone: true })
@@ -176,6 +176,7 @@ describe('StartFlowComponent', () => {
 
       await click('.start-plan');
       expect(decodedUrl()['Helm']).toBe('Legendary University Sentry\'s Helm');
+      expect(decodedUrl()).toMatchObject({ character: 'Khalarim', server: 'Thrane' });
     });
 
     /** Picks in the Gear sources step's Starting gear list: '' is Empty. */
@@ -203,7 +204,7 @@ describe('StartFlowComponent', () => {
       expect(TestBed.inject(Router).url).toBe('/start#sources');
       expect(el().querySelector('.start-starting-from')?.textContent?.replace(/\s+/g, ' '))
         .toContain('Khalarim\'s gear, as Dungeon Helper\'s Trove plugin last saw it');
-      expect(TestBed.inject(UserGearService).getBuildingFor()).toEqual({ name: 'Khalarim', account: 'HASH' });
+      expect(TestBed.inject(UserGearService).getBuildingFor()).toEqual({ name: 'Khalarim', server: 'Thrane' });
       expect(TestBed.inject(NewBuildService).loadAnswers()?.roles).toContain('caster');
       expect(helm()).toBe('Legendary University Sentry\'s Helm');
       expect(el().querySelector('.start-gear-warning')).toBeNull();
@@ -258,7 +259,10 @@ describe('StartFlowComponent', () => {
         expect(helm()).toBe('Legendary University Sentry\'s Helm');
         expect(Array.from(TestBed.inject(EquippedService).getImportantAffixes())).toEqual(goals);
 
+        expect(TestBed.inject(UserGearService).getBuildingFor()?.name).toBe('Khalarim');
+
         await pickStartingGear('__build');
+        expect(TestBed.inject(UserGearService).getBuildingFor()).toBeNull();
         expect(el().querySelector('.start-gear-warning')).toBeNull();
         expect(helm()).toBe('Legendary Arcsteel Brim');
       });

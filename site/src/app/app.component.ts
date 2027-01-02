@@ -16,6 +16,7 @@ import { hasUnsavedWork } from './build/unsaved-changes.guard';
 import { PlannerOnboardingService } from './planner/planner-onboarding.service';
 import { perfAfterFrames, perfStart } from './shared/perf-trace';
 import { AppUpdateService } from './shared/app-update.service';
+import { UserGearService } from './planner/user-gear.service';
 import { PageViewTracker } from './shared/page-view-tracker';
 
 @Component({
@@ -53,7 +54,9 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly onboarding: PlannerOnboardingService,
     private readonly titleService: Title,
     private readonly updates: AppUpdateService,
-    private readonly pageViews: PageViewTracker
+    private readonly pageViews: PageViewTracker,
+    // Not used here, but it has to exist before the first build is applied, to read who that build is for.
+    _userGear: UserGearService
   ) {}
 
   ngOnInit() {

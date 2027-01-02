@@ -79,7 +79,7 @@ export interface NewBuildAnswers {
    * The character whose worn gear the build starts from (the Trove import's), or null for
    * none. Optional, as a tab's answers from before it have none.
    */
-  startingGear?: { name: string; account?: string } | null;
+  startingGear?: { name: string; account?: string; server?: string } | null;
   /** Editing a build: its own gear taken off, for Empty in the Starting gear list. */
   emptyGear?: boolean;
 }

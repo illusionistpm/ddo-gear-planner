@@ -37,7 +37,7 @@ describe('parseTroveJson', () => {
       { itemName: 'Sapphire of Snowpeaks Speed',
         location: { character: 'Khalarim', account: ACCOUNT, location: 'Inventory', tab: '6', quantity: 2 } },
     ]);
-    expect(result.characters).toEqual([{ name: 'Khalarim', account: ACCOUNT, lastUpdated: '2026-12-22T03:38:53Z' }]);
+    expect(result.characters).toEqual([{ name: 'Khalarim', account: ACCOUNT, server: 'Thrane', lastUpdated: '2026-12-22T03:38:53Z' }]);
     expect(result.server).toBe('Thrane');
     expect(result.fileCount).toBe(1);
   });
@@ -116,7 +116,7 @@ describe('parseTroveJson', () => {
     expect(result.rows).toEqual([
       { itemName: 'Stolen Rubies', location: { character: 'Khalarim-1', account: ACCOUNT, location: 'Bank', tab: 'Main', quantity: 13 } },
     ]);
-    expect(result.characters).toEqual([{ name: 'Khalarim-1', account: ACCOUNT }]);
+    expect(result.characters).toEqual([{ name: 'Khalarim-1', account: ACCOUNT, server: 'Thrane' }]);
   });
 
   it('skips files that aren\'t Trove\'s, and empty stacks', () => {

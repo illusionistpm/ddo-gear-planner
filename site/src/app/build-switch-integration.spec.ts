@@ -14,6 +14,7 @@ import { EquippedService } from './planner/equipped.service';
 import { FiltersService } from './planner/filters.service';
 import { GearDbService } from './gear/gear-db.service';
 import { QueryParamsService } from './build/query-params.service';
+import { UserGearService } from './planner/user-gear.service';
 
 // Router navigation is promise-driven; wait for it (and anything it scheduled) to finish.
 const settle = () => TestBed.inject(ApplicationRef).whenStable();
@@ -167,6 +168,43 @@ describe('switching between two saved builds via the real router', () => {
     expect(buildsService.getByShortId).toHaveBeenCalledWith('bbbbbbbb');
     expect(currentBuild.value.shortId).toBe('bbbbbbbb');
     expect(currentBuild.value.name).toBe('Build B');
+  });
+
+  it('follows who each saved build is for, and choosing someone else is an unsaved edit that undoes', async () => {
+    const codec = TestBed.inject(BuildUrlCodecService);
+    const blobs: Record<string, string> = {
+      aaaaaaaa: codec.encode({ character: 'Khalarim', server: 'Thrane' }),
+      bbbbbbbb: codec.encode({ character: 'Gargret', server: 'Thrane' }),
+      cccccccc: codec.encode({})
+    };
+    buildsService.getByShortId.mockImplementation(shortId => of({ name: shortId, blob: blobs[shortId] }));
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const currentBuild = TestBed.inject(CurrentBuildService);
+    const userGear = TestBed.inject(UserGearService);
+    const open = async (url: string) => {
+      router.navigateByUrl(url);
+      await settle();
+      fixture.detectChanges();
+    };
+
+    for (const [shortId, name] of [['aaaaaaaa', 'Khalarim'], ['bbbbbbbb', 'Gargret'], ['cccccccc', undefined], ['aaaaaaaa', 'Khalarim']]) {
+      await open(`/build/${shortId}/x`);
+      expect(userGear.getBuildingFor()?.name).toBe(name);
+      expect(currentBuild.value.isDirty).toBe(false);
+    }
+
+    userGear.setBuildingFor({ name: 'Gargret', server: 'Thrane' });
+    await settle();
+    fixture.detectChanges();
+    expect(currentBuild.value.isDirty).toBe(true);
+    const edited = router.url;
+    userGear.setBuildingFor({ name: 'Khalarim', server: 'Thrane' });
+    await settle();
+    expect(currentBuild.value.isDirty).toBe(false);
+    await open(edited);
+    expect(userGear.getBuildingFor()).toEqual({ name: 'Gargret', server: 'Thrane' });
   });
 
   it('still shows dirty after switching away and back via browser history to an edited-but-unsaved build', async () => {

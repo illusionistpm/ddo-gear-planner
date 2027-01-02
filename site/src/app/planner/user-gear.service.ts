@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 
+import { CHARACTER_KEY, SERVER_KEY } from '../build/build-param-keys';
+import { QueryParamRecord } from '../build/query-param-types';
+import { ParamsAdapter, QueryParamsListener, QueryParamsService } from '../build/query-params.service';
 import { CraftableOption } from '../gear/craftable-option';
 import { classifyCraftSelection } from '../gear/crafting-acquisition';
 import {
@@ -49,7 +52,14 @@ export interface TroveImportInfo extends TroveImportCounts {
 /** The character a build is for: what's bound to someone else, or worn by someone else, isn't theirs. */
 export interface BuildingFor {
   name: string;
+  /** Which of this browser's accounts they're on. Never part of the build (see CHARACTER_KEY). */
   account?: string;
+  server?: string;
+}
+
+/** The build params that say who a build is for. */
+export function buildingForParams(target: BuildingFor | null): Record<string, string> {
+  return target ? { [CHARACTER_KEY]: target.name, ...(target.server ? { [SERVER_KEY]: target.server } : {}) } : {};
 }
 
 export interface UserGearEntry {
@@ -57,26 +67,46 @@ export interface UserGearEntry {
   locations: UserItemLocation[];
 }
 
+/**
+ * The gear the last Trove import found, kept in this browser, and the character the build is for,
+ * which is part of the build: it travels in its URL and saves with it. The two are matched by
+ * name and server, so a build keeps its character where there's no Trove data for them. AppComponent
+ * injects this, so it exists before the first build loads.
+ */
 @Injectable({
   providedIn: 'root'
 })
-export class UserGearService {
+export class UserGearService implements QueryParamsListener {
   // Map of troveNameKey(name) to UserGearEntry - items, and augments and other
   // crafting pieces that are things in their own right.
   private userItems: Map<string, UserGearEntry> = new Map();
   private storageKey = 'ddo-user-gear';
   private importInfoKey = 'ddo-user-gear-import';
   private charactersKey = 'ddo-user-gear-characters';
-  private buildingForKey = 'ddo-user-gear-building-for';
   private wornElsewhereKey = 'ddo-user-gear-count-worn-elsewhere';
   private wornKey = 'ddo-user-gear-worn';
   private worn: TroveWornItem[] = [];
   private importInfo: TroveImportInfo | null = null;
   private characters: TroveCharacter[] = [];
   private buildingFor: BuildingFor | null = null;
+  /** buildingFor, as the Trove data knows them: null when it doesn't. */
+  private buildingForCharacter: TroveCharacter | null = null;
+  private readonly params = new BehaviorSubject<QueryParamRecord | null>(null);
   private countWornElsewhere = true;
   private userItemsChangedSubject = new Subject<void>();
   readonly userItemsChanged$ = this.userItemsChangedSubject.asObservable();
+
+  constructor(queryParams: QueryParamsService) {
+    queryParams.register(this, this.params);
+    queryParams.subscribe(this);
+  }
+
+  /** A build loaded, or a step through its history: it says who it's for, or no one. */
+  updateFromParams(params: ParamsAdapter): void {
+    const name = params.get(CHARACTER_KEY);
+    const server = params.get(SERVER_KEY);
+    this.setBuildingFor(name ? { name, ...(server ? { server } : {}) } : null);
+  }
 
   setUserItems(items: { itemName: string, location: UserItemLocation }[], validNames: Set<string>,
       characters: TroveCharacter[] = charactersOf(items)) {
@@ -173,7 +203,7 @@ export class UserGearService {
    */
   getItemLocations(itemName: string): UserItemLocation[] | undefined {
     const locations = this.userItems.get(troveNameKey(itemName))?.locations;
-    if (!locations || !this.buildingFor) {
+    if (!locations || !this.buildingForCharacter) {
       return locations;
     }
     const usable = locations.filter(location => this.isUsable(location));
@@ -183,10 +213,10 @@ export class UserGearService {
   /**
    * Whether the character being built for can use a copy. Not when it's on another account; not
    * when it's bound to another character; and, if the player says so, not when another
-   * character is wearing it.
+   * character is wearing it. Every copy counts when the Trove data doesn't have the character.
    */
   isUsable(location: UserItemLocation): boolean {
-    const target = this.buildingFor;
+    const target = this.buildingForCharacter;
     if (!target) {
       return true;
     }
@@ -218,14 +248,36 @@ export class UserGearService {
     return this.characters;
   }
 
+  /** Every copy of an item, whoever the build in the planner is for. */
+  getAllItemLocations(itemName: string): UserItemLocation[] | undefined {
+    return this.userItems.get(troveNameKey(itemName))?.locations;
+  }
+
+  /** The character the build is for, whether or not the Trove data has them. */
   getBuildingFor(): BuildingFor | null {
     return this.buildingFor;
   }
 
-  /** Chooses the character a build is for, or none (null): every copy counts. */
+  /** The character the build is for as the Trove data knows them, or null when it doesn't. */
+  getBuildingForCharacter(): TroveCharacter | null {
+    return this.buildingForCharacter;
+  }
+
+  /** Chooses the character the build is for, or none (null): every copy counts. An edit of the build, like any other. */
   setBuildingFor(target: BuildingFor | null): void {
-    this.buildingFor = target ? { name: target.name, ...(target.account ? { account: target.account } : {}) } : null;
-    this.writeStorage(this.buildingForKey, this.buildingFor);
+    const current = this.buildingFor;
+    if (current?.name === target?.name && current?.server === target?.server
+      && (!target?.account || current?.account === target.account)) {
+      return;
+    }
+    this.buildingFor = target ? {
+      name: target.name,
+      ...(target.account ? { account: target.account } : {}),
+      ...(target.server ? { server: target.server } : {})
+    } : null;
+    this.matchBuildingFor();
+    // The build first: what follows the gear asks whether the build has unsaved changes.
+    this.params.next(buildingForParams(this.buildingFor));
     this.userItemsChangedSubject.next();
   }
 
@@ -253,12 +305,12 @@ export class UserGearService {
   private setCharacters(characters: TroveCharacter[]): void {
     this.characters = characters;
     this.writeStorage(this.charactersKey, characters);
-    // A choice of someone the new import doesn't have no longer means anything.
+    this.matchBuildingFor();
+  }
+
+  private matchBuildingFor(): void {
     const target = this.buildingFor;
-    if (target && !characters.some(c => sameCharacter(c, target))) {
-      this.buildingFor = null;
-      this.writeStorage(this.buildingForKey, null);
-    }
+    this.buildingForCharacter = target && (this.characters.find(character => sameCharacter(character, target)) ?? null);
   }
 
   private writeStorage(key: string, value: unknown): void {
@@ -291,14 +343,12 @@ export class UserGearService {
   clear() {
     this.userItems.clear();
     this.importInfo = null;
-    this.characters = [];
-    this.buildingFor = null;
+    this.setCharacters([]);
     this.worn = [];
     localStorage.removeItem(this.wornKey);
     localStorage.removeItem(this.storageKey);
     localStorage.removeItem(this.importInfoKey);
     localStorage.removeItem(this.charactersKey);
-    localStorage.removeItem(this.buildingForKey);
     this.userItemsChangedSubject.next();
   }
 
@@ -340,8 +390,7 @@ export class UserGearService {
       this.importInfo = null;
     }
     this.characters = readJson<TroveCharacter[]>(this.charactersKey, Array.isArray) ?? [];
-    this.buildingFor = readJson<BuildingFor>(this.buildingForKey,
-      (v): boolean => typeof v === 'object' && v !== null && typeof (v as BuildingFor).name === 'string');
+    this.matchBuildingFor();
     this.worn = readJson<TroveWornItem[]>(this.wornKey, Array.isArray) ?? [];
     this.countWornElsewhere = readJson<boolean>(this.wornElsewhereKey, v => typeof v === 'boolean') ?? true;
     const data = localStorage.getItem(this.storageKey);
@@ -359,7 +408,8 @@ export class UserGearService {
 }
 
 function sameCharacter(a: BuildingFor, b: BuildingFor): boolean {
-  return a.name.toLowerCase() === b.name.toLowerCase() && (!a.account || !b.account || a.account === b.account);
+  return a.name.toLowerCase() === b.name.toLowerCase() && (!a.account || !b.account || a.account === b.account)
+    && (!a.server || !b.server || a.server.toLowerCase() === b.server.toLowerCase());
 }
 
 /** The characters rows name, for a CSV export, which doesn't list them. Shared banks name none. */

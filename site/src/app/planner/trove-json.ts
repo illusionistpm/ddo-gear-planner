@@ -30,6 +30,8 @@ export interface TroveCharacter {
   name: string;
   /** A short form of the subscription hash: characters on other accounts can't trade. */
   account?: string;
+  /** The server they're on, when the files say (a CSV export doesn't): another server can have the same name. */
+  server?: string;
   /** ISO time of the character's newest file, when the files say. */
   lastUpdated?: string;
 }
@@ -364,6 +366,7 @@ export function parseTroveJson(files: readonly TroveJsonFile[]): TroveJsonResult
     characters.set(characterKey, {
       name: snapshot.character,
       ...accountField,
+      ...(snapshot.server ? { server: snapshot.server } : {}),
       ...(lastUpdated ? { lastUpdated } : {})
     });
   }

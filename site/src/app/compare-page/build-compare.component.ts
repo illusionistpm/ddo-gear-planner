@@ -21,17 +21,29 @@ import { BuildModel } from '../planner/build-snapshot';
 import { AuthService } from '../shared/auth.service';
 import { BuildCompareService } from '../compare/build-compare.service';
 import { AffixDiffGroup, AffixDiffRow, BuildComparison, GearSide, isChanged, SetChange } from '../compare/build-comparison';
+import { BuildUrlCodecService } from '../build/build-url-codec.service';
+import { UserGearService } from '../planner/user-gear.service';
+import { WornLoadoutService } from '../planner/worn-loadout.service';
 
 const SITE_TITLE = 'DDO Gear Planner';
 /** A refetch on coming back to the tab waits at least this long after the last. */
 const REFRESH_THROTTLE_MS = 5000;
+/**
+ * A side that is what a character is wearing, as the Trove import on this browser saw it,
+ * rather than a saved build: /compare/trove:Khalarim.
+ */
+export const TROVE_SIDE_PREFIX = 'trove:';
 
 /** One side of the comparison. */
 export type CompareSide =
   | { status: 'empty' }
   | { status: 'loading' }
-  | { status: 'ready'; shortId: string; name: string; blob: string; model: BuildModel }
-  | { status: 'error'; shortId: string; error: 'not-found' | 'invalid-link' | 'network' };
+  | {
+    status: 'ready'; shortId: string; name: string; blob: string; model: BuildModel;
+    /** For a Trove character, what they wear that couldn't be placed ("Gloves: ..."). */
+    missed?: string[];
+  }
+  | { status: 'error'; shortId: string; error: 'not-found' | 'invalid-link' | 'network' | 'no-trove' };
 
 /** Something giving a bonus type its value, shown with its slot's icon (or a set's, non-gear's or filigree's). */
 export interface BreakdownSource {
@@ -84,6 +96,8 @@ export interface PickerView {
   error: Extract<CompareSide, { status: 'error' }>['error'] | null;
   /** The builds to pick from: yours, and this side's if it isn't one. */
   options: PickerOption[];
+  /** The Trove characters to pick from, by what they're wearing. */
+  troveOptions: PickerOption[];
 }
 
 /** A build naming an item the game data no longer has. */
@@ -91,6 +105,12 @@ export interface UnknownItemWarning {
   side: 'Before' | 'After';
   slot: string;
   name: string;
+}
+
+/** What a Trove character wears that couldn't be put in their side. */
+export interface MissedWornWarning {
+  side: 'Before' | 'After';
+  text: string;
 }
 
 /**
@@ -118,12 +138,15 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
   signedIn = false;
   mine: PickerOption[] | null = null;
   mineError = false;
+  /** The characters the Trove import on this browser saw wearing something. */
+  troveOptions: PickerOption[] = [];
   /** Rows with no change are hidden; on by default once anything changed. */
   changesOnly = true;
 
   // Worked out when the builds, your builds or Changes only change (refreshView), not on every check.
   pickers: PickerView[] = [];
   unknownItems: UnknownItemWarning[] = [];
+  missedWorn: MissedWornWarning[] = [];
   /** The tracked affixes Changes only leaves, by group; groups it empties are left out. */
   visibleTracked: AffixDiffGroup[] = [];
   private changesOnlyChosen = false;
@@ -140,7 +163,10 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
     private readonly auth: AuthService,
     private readonly router: Router,
     private readonly title: Title,
-    private readonly cdr: ChangeDetectorRef
+    private readonly cdr: ChangeDetectorRef,
+    private readonly codec: BuildUrlCodecService,
+    private readonly userGear: UserGearService,
+    private readonly wornLoadouts: WornLoadoutService
   ) { }
 
   ngOnChanges(): void {
@@ -149,6 +175,7 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.readTrove();
     this.subscription.add(combineLatest([this.ids, this.refresh]).pipe(
       switchMap(([[a, b]]) => combineLatest([this.side(a), this.side(b)]))
     ).subscribe(([sideA, sideB]) => this.show(sideA, sideB)));
@@ -157,7 +184,11 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
     const visible = fromEvent(document, 'visibilitychange').pipe(filter(() => document.visibilityState === 'visible'));
     this.subscription.add(merge(fromEvent(window, 'focus'), visible).pipe(
       throttleTime(REFRESH_THROTTLE_MS)
-    ).subscribe(() => this.refresh.next()));
+    ).subscribe(() => {
+      // Trove's folder may have been loaded again in the planner's tab.
+      this.readTrove();
+      this.refresh.next();
+    }));
 
     this.subscription.add(this.auth.isAuthenticated$.pipe(
       switchMap(signedIn => {
@@ -179,10 +210,34 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
     this.subscription.unsubscribe();
   }
 
+  private readTrove(): void {
+    this.userGear.loadFromStorage();
+    this.troveOptions = this.wornLoadouts.getCharacters()
+      .map(character => ({ shortId: TROVE_SIDE_PREFIX + character.name, name: `${character.name} (current gear)` }));
+  }
+
+  /** A Trove character's side: what they're wearing, made into a build as the start page makes it. */
+  private troveSide(id: string): CompareSide {
+    const name = id.slice(TROVE_SIDE_PREFIX.length);
+    const character = this.wornLoadouts.getCharacters().find(c => c.name === name);
+    const translation = character ? this.wornLoadouts.translate(character) : null;
+    if (!translation) {
+      return { status: 'error', shortId: id, error: 'no-trove' };
+    }
+    const blob = this.codec.encode(translation.params);
+    const model = this.compareService.modelOf(blob);
+    return model
+      ? { status: 'ready', shortId: id, name: `${name} (current gear)`, blob, model, missed: translation.missed }
+      : { status: 'error', shortId: id, error: 'invalid-link' };
+  }
+
   /** A side's build, fetched; a refetch keeps showing the build until the new answer is in. */
   private side(shortId: string | null): Observable<CompareSide> {
     if (!shortId) {
       return of({ status: 'empty' });
+    }
+    if (shortId.startsWith(TROVE_SIDE_PREFIX)) {
+      return of(this.troveSide(shortId));
     }
     const current = [this.sideA, this.sideB].find(side => side.status === 'ready' && side.shortId === shortId);
     const fetched = this.builds.getByShortId(shortId).pipe(
@@ -227,6 +282,10 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
       ? of.model.snapshot.unknownItems.map(entry => ({ side, ...entry }))
       : [];
     this.unknownItems = [...unknownOf('Before', this.sideA), ...unknownOf('After', this.sideB)];
+    const missedOf = (side: 'Before' | 'After', of: CompareSide): MissedWornWarning[] => of.status === 'ready'
+      ? (of.missed ?? []).map(text => ({ side, text }))
+      : [];
+    this.missedWorn = [...missedOf('Before', this.sideA), ...missedOf('After', this.sideB)];
     this.visibleTracked = (this.comparison?.tracked ?? [])
       .map(group => this.changesOnly ? { ...group, rows: group.rows.filter(isChanged) } : group)
       .filter(group => group.rows.length);
@@ -235,11 +294,15 @@ export class BuildCompareComponent implements OnInit, OnChanges, OnDestroy {
   private pickerOf(key: 'a' | 'b', label: 'Before' | 'After', id: string | null, side: CompareSide): PickerView {
     const name = side.status === 'ready' ? side.name : null;
     const mine = this.mine ?? [];
+    const listed = !id || mine.some(option => option.shortId === id) || this.troveOptions.some(option => option.shortId === id);
     return {
       key, label, id, side, name,
-      plannerPath: side.status === 'ready' ? buildPath(side.shortId, side.name) : null,
+      // A character's gear isn't saved anywhere: it opens as a build link.
+      plannerPath: side.status !== 'ready' ? null
+        : side.shortId.startsWith(TROVE_SIDE_PREFIX) ? `/?b=${side.blob}` : buildPath(side.shortId, side.name),
       error: side.status === 'error' ? side.error : null,
-      options: !id || mine.some(option => option.shortId === id) ? mine : [{ shortId: id, name: name ?? id }, ...mine],
+      options: listed ? mine : [{ shortId: id, name: name ?? id }, ...mine],
+      troveOptions: this.troveOptions,
     };
   }
 

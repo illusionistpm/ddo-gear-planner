@@ -8,6 +8,7 @@ import { CurrentBuildService } from '../build/current-build.service';
 import { NEW_BUILD_URL } from '../build/build-route';
 import { QueryParamsService } from '../build/query-params.service';
 import { BuildUrlCodecService } from '../build/build-url-codec.service';
+import { FILIGREE_KEY, isCraftKey, isItemBonusKey, isMlKey } from '../build/build-param-keys';
 import { ItemFilters } from '../gear/item-filters';
 import { GearDbService } from '../gear/gear-db.service';
 import { EquippedService } from '../planner/equipped.service';
@@ -117,6 +118,45 @@ export class NewBuildService {
     }
     this.queryParams.applyDecodedBuildParams(this.codec.decode(edit.blob) ?? {});
     return this.router.navigateByUrl(edit.returnUrl);
+  }
+
+  /**
+   * Editing a build: whether it had any gear on when the edit began, which the setup's Starting
+   * gear list offers back as "This build's gear".
+   */
+  editStartedWithGear(): boolean {
+    const edit = this.buildEdit();
+    const params = edit ? this.codec.decode(edit.blob) ?? {} : {};
+    return Object.keys(params).some(key => this.isGearKey(key));
+  }
+
+  /**
+   * Swaps the planner's gear - items, their levels, crafting, item bonuses and filigrees - for the
+   * given params' (or none, or with 'edit', the gear the edited build began with), keeping the
+   * rest of the build: its goals, bans, non-gear bonuses, filters and saved identity.
+   */
+  replaceGear(gear: Record<string, string | Array<string>> | null | 'edit'): void {
+    let params = gear ?? {};
+    if (gear === 'edit') {
+      const edit = this.buildEdit();
+      params = edit ? this.codec.decode(edit.blob) ?? {} : {};
+    }
+    const record: Record<string, string | Array<string>> = {};
+    for (const [key, value] of Object.entries(this.queryParams.getCombinedParams())) {
+      if (!this.isGearKey(key) && value !== undefined && value !== null) {
+        record[key] = value as string | Array<string>;
+      }
+    }
+    for (const [key, value] of Object.entries(params)) {
+      if (this.isGearKey(key)) {
+        record[key] = value;
+      }
+    }
+    this.queryParams.holdingUrl(() => this.queryParams.applyDecodedBuildParams(record));
+  }
+
+  private isGearKey(key: string): boolean {
+    return key === FILIGREE_KEY || isMlKey(key) || isCraftKey(key) || isItemBonusKey(key) || this.gearDB.getSlots().includes(key);
   }
 
   private buildEdit(): BuildEdit | null {

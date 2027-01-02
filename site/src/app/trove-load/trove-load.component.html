@@ -1,0 +1,52 @@
+<app-list-dialog heading="Trove data" class="trove-data-dialog" (closed)="closed.emit()">
+  <p class="trove-data-status">
+    @if (itemCount) {
+      @if (importInfo; as info) {
+        <strong>{{info.items}} item{{info.items === 1 ? '' : 's'}} and {{info.augments}} augment{{info.augments === 1 ? '' : 's'}}</strong>
+        from {{info.source === 'folder' ? 'your Trove folder for ' + info.fileName : info.fileName}}, loaded {{loadedAgo(info.loadedAt)}}.
+      } @else {
+        <strong>{{itemCount}} item{{itemCount === 1 ? '' : 's'}}</strong> loaded.
+      }
+    } @else {
+      No Trove data loaded yet: load it, and the gear your characters own is marked as you plan.
+    }
+  </p>
+  <p class="trove-load-where"><app-trove-folder-path></app-trove-folder-path></p>
+  @if (succeeded; as loaded) {
+    <p class="trove-load-success" role="status">
+      <i class="fas fa-check" aria-hidden="true"></i>
+      Loaded {{loaded.items}} item{{loaded.items === 1 ? '' : 's'}} and {{loaded.augments}} augment{{loaded.augments === 1 ? '' : 's'}}.
+    </p>
+  }
+  <button type="button" class="btn btn-success btn-sm w-100 trove-load-choose" [disabled]="loading || succeeded" (click)="choose()">
+    {{itemCount ? 'Load the latest from your Trove folder' : 'Choose your Trove folder'}}
+  </button>
+  <p class="trove-data-private">Your item data stays on this computer: your browser may say it's uploading the files, but they're only read here.</p>
+  <input #folderInput type="file" class="trove-load-input" webkitdirectory multiple hidden (change)="onSelected($event)">
+  <input #csvInput type="file" class="trove-load-csv-input" accept=".csv" hidden (change)="onSelected($event)">
+  @if (loading) {
+    <p class="trove-load-status" role="status">Reading your Trove files…</p>
+  }
+  @if (error) {
+    <p class="trove-load-error" role="alert">{{error}}</p>
+  }
+  <details class="trove-data-howto">
+    <summary>How do I get this?</summary>
+    <p>
+      <a href="https://dungeonhelper.com/" target="_blank" rel="noreferrer">Dungeon Helper</a>'s Trove plugin keeps a list of
+      the gear your characters own, and what they're wearing, up to date as you play. A character is listed once you've
+      logged into it with Dungeon Helper running.
+    </p>
+    <p>
+      On Dungeon Helper 4, the folder is <code>%APPDATA%\Dungeon Helper\plugins\Trove</code>. Or
+      <button type="button" class="trove-data-link trove-load-csv" (click)="chooseCsv()">load a CSV export</button>
+      (<code>TroveExport.Inventory.csv</code>, or <code>TroveExport.csv</code> from Dungeon Helper 4): it doesn't say
+      what's being worn.
+    </p>
+  </details>
+  @if (itemCount) {
+    <div class="trove-data-footer">
+      <button type="button" class="btn btn-sm btn-outline-danger trove-data-clear" (click)="clear()">Clear Trove data</button>
+    </div>
+  }
+</app-list-dialog>

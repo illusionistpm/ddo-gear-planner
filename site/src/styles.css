@@ -1068,6 +1068,19 @@ select.form-control {
   --bs-btn-disabled-border-color: var(--danger-color);
 }
 
+.btn-outline-primary {
+  --bs-btn-color: var(--primary-color);
+  --bs-btn-border-color: var(--primary-color);
+  --bs-btn-hover-color: var(--on-accent-text-color);
+  --bs-btn-hover-bg: var(--primary-fill-color);
+  --bs-btn-hover-border-color: var(--primary-fill-color);
+  --bs-btn-active-color: var(--on-accent-text-color);
+  --bs-btn-active-bg: var(--primary-fill-dark);
+  --bs-btn-active-border-color: var(--primary-fill-dark);
+  --bs-btn-disabled-color: var(--primary-color);
+  --bs-btn-disabled-border-color: var(--primary-color);
+}
+
 code {
   color: var(--code-text-color);
 }

@@ -97,6 +97,37 @@ describe('BuildCompareComponent', () => {
     expect(text()).toContain(`${rings.strong.name}`);
   });
 
+  describe('a Trove character', () => {
+    const TROVE_KEYS = ['ddo-user-gear-characters', 'ddo-user-gear-worn'];
+    afterEach(() => TROVE_KEYS.forEach(key => localStorage.removeItem(key)));
+
+    /** What the Trove import on this browser saw Khalarim wearing. */
+    function wearing(...items: Array<{ slot: string; name: string }>): void {
+      localStorage.setItem('ddo-user-gear-characters', JSON.stringify([{ name: 'Khalarim', account: 'HASH' }]));
+      localStorage.setItem('ddo-user-gear-worn', JSON.stringify(items.map(item =>
+        ({ character: 'Khalarim', account: 'HASH', ...item, augments: [], filigrees: [] }))));
+    }
+
+    it('compares what a character wears with a plan, signed in or not', async () => {
+      wearing({ slot: 'First Finger', name: rings.strong.name }, { slot: 'Hands', name: 'Rapid 15 Gloves of Resistance 11' });
+      await create('old1', 'trove:Khalarim', { signedInAtStart: false });
+
+      const change = rings.strongValue - rings.weakValue;
+      expect(cells(rings.affix)).toEqual([String(rings.weakValue), String(rings.strongValue), `+${change}`]);
+      const after = el().querySelector<HTMLSelectElement>('#compare-pick-b')!;
+      expect(after.selectedOptions[0].textContent!.trim()).toBe('Khalarim (current gear)');
+      expect(after.querySelector('optgroup')?.label).toBe('Your Trove characters');
+      expect(el().querySelector('.compare-missed-worn')?.textContent).toContain('Gloves: Rapid 15 Gloves of Resistance 11');
+      expect(el().querySelectorAll<HTMLAnchorElement>('.compare-open')[1].getAttribute('href')).toMatch(/^\/\?b=z1\./);
+    });
+
+    it('says when this browser has no Trove data for the character', async () => {
+      await create('old1', 'trove:Khalarim');
+
+      expect(text()).toContain('This browser has no Trove data for this character');
+    });
+  });
+
   it('hides unchanged affixes until Changes only is turned off', async () => {
     await create('old1', 'new1');
     expect(row('Fortification')).toBeUndefined();

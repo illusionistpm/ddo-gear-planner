@@ -75,6 +75,13 @@ export interface NewBuildAnswers {
   damageBoosts: string[];
   /** The minor artifact chosen, to equip again after a reload; null to decide in the planner. */
   artifact: { name: string; slot: string } | null;
+  /**
+   * The character whose worn gear the build starts from (the Trove import's), or null for
+   * none. Optional, as a tab's answers from before it have none.
+   */
+  startingGear?: { name: string; account?: string } | null;
+  /** Editing a build: its own gear taken off, for Empty in the Starting gear list. */
+  emptyGear?: boolean;
 }
 
 export const ATTRIBUTES = ['Strength', 'Dexterity', 'Intelligence', 'Wisdom', 'Charisma'];
@@ -135,7 +142,8 @@ export function emptyAnswers(): NewBuildAnswers {
     visitedSteps: [],
     greenSteel: null,
     damageBoosts: [],
-    artifact: null
+    artifact: null,
+    startingGear: null
   };
 }
 

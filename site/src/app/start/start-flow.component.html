@@ -14,6 +14,11 @@
         <p class="start-hint">A few quick questions - role, weapons, armor, stats - to filter the gear and focus the suggestions. Finish whenever you like.</p>
         <button type="button" class="start-secondary start-blank" (click)="openBlankBuild()">Blank build</button>
         <p class="start-hint">Straight to the planner, and choose your goals there.</p>
+
+        <div class="start-from-gear">
+          <h3 id="start-from-gear-heading">From a character's gear</h3>
+          <ng-container *ngTemplateOutlet="fromGearPicker"></ng-container>
+        </div>
       </section>
 
       <section class="start-card start-builds" aria-labelledby="start-builds-heading" aria-live="polite">
@@ -116,6 +121,43 @@
 
         @case ('sources') {
           <h2>Where can your gear come from?</h2>
+          <!-- What the build starts wearing: nothing, a character's gear (Trove's), or an edited build's own. -->
+          <div class="start-setup-gear">
+            <h3><label for="start-starting-gear">Starting gear (optional)</label></h3>
+            @if (offersStartingGear) {
+              <select #gearSelect id="start-starting-gear" class="form-select form-select-sm start-starting-gear-select"
+                (change)="onStartingGearChosen($any($event.target).value)">
+                @if (editing && editHasGear) {
+                  <option [value]="ownGearKey" [selected]="startingGearKey === ownGearKey">This build's gear</option>
+                }
+                <option value="" [selected]="startingGearKey === ''">Empty</option>
+                @for (character of gearCharacters; track characterKey(character)) {
+                  <option [value]="characterKey(character)" [selected]="characterKey(character) === startingGearKey">{{character.name}}</option>
+                }
+              </select>
+              @if (pendingGearKey !== null) {
+                <p class="start-gear-warning" role="alert">
+                  That takes off the gear this build has on now.
+                  <button type="button" class="start-secondary start-gear-replace" (click)="confirmGearChange()">Replace it</button>
+                  <button type="button" class="start-link start-gear-keep" (click)="cancelGearChange(gearSelect)">Keep it</button>
+                </p>
+              } @else if (startingGear) {
+                <p class="start-hint start-starting-from"><strong>{{startingGear.character}}</strong>'s gear, as Dungeon Helper's Trove plugin last saw it.</p>
+              } @else {
+                <p class="start-hint start-gear-source">A character's gear, as Dungeon Helper's Trove plugin last saw it.</p>
+              }
+              <app-trove-load #trove class="start-trove" (loaded)="onTroveLoaded()" (cleared)="onTroveCleared()">
+                <button type="button" class="start-link start-trove-reload" (click)="trove.open()">{{gearCharacters.length ? 'Manage Trove data' : 'Load Trove folder…'}}</button>
+              </app-trove-load>
+              @if (troveError) {
+                <p class="start-trove-error" role="alert">{{troveError}}</p>
+              }
+            } @else {
+              <ng-container *ngTemplateOutlet="fromGearPicker"></ng-container>
+            }
+          </div>
+
+          <h3>Item filters</h3>
           <div class="start-switches">
             <label class="start-check">
               <input type="checkbox" class="start-show-raid" [checked]="answers.showRaid" (change)="setShowRaid($any($event.target).checked)">
@@ -364,6 +406,23 @@
 
         @case ('summary') {
           <h2>Your build</h2>
+          @if (startingGear) {
+            <div class="start-starting-gear">
+              <p>
+                <strong>Gear:</strong> what {{startingGear.character}} is wearing -
+                {{startingGear.translation.items}} {{startingGear.translation.items === 1 ? 'item' : 'items'}},
+                with {{startingGear.translation.pieces}} {{startingGear.translation.pieces === 1 ? 'augment, upgrade or filigree' : 'augments, upgrades and filigrees'}}.
+              </p>
+              @if (startingGear.translation.missed.length) {
+                <p class="start-starting-gear-missed">Not carried over:</p>
+                <ul class="start-starting-gear-missed">
+                  @for (missed of startingGear.translation.missed; track missed) {
+                    <li>{{missed}}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
           <dl class="start-summary">
             @for (row of summaryRows; track row.label) {
               <div class="start-summary-row">
@@ -389,3 +448,30 @@
     </footer>
   </main>
 }
+
+<!-- Starting from a character's gear on the landing; in a setup, when there are no characters to list, Load Trove folder. -->
+<ng-template #fromGearPicker>
+  @if (gearCharacters.length) {
+    <div class="start-from-gear-row">
+      <select class="form-select form-select-sm start-gear-character" aria-label="Character"
+        (change)="onGearCharacterChanged($any($event.target).value)">
+        @for (character of gearCharacters; track characterKey(character)) {
+          <option [value]="characterKey(character)" [selected]="characterKey(character) === gearCharacterKey">{{character.name}}</option>
+        }
+      </select>
+      <button type="button" class="start-secondary start-from-character" (click)="startFromCharacter()">Start from their gear</button>
+    </div>
+    <p class="start-hint start-gear-source">What they're wearing, as Dungeon Helper's Trove plugin last saw it.</p>
+    <app-trove-load #trove class="start-trove" (loaded)="onTroveLoaded()" (cleared)="onTroveCleared()">
+      <button type="button" class="start-link start-trove-reload" (click)="trove.open()">Manage Trove data</button>
+    </app-trove-load>
+  } @else {
+    <p class="start-hint start-gear-source">Using Dungeon Helper's Trove plugin? You can start from what a character is already wearing.</p>
+    <app-trove-load #trove class="start-trove" (loaded)="onTroveLoaded()">
+      <button type="button" class="start-secondary start-trove-load" (click)="trove.open()">Load Trove folder…</button>
+    </app-trove-load>
+  }
+  @if (troveError) {
+    <p class="start-trove-error" role="alert">{{troveError}}</p>
+  }
+</ng-template>

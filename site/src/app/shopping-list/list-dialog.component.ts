@@ -49,8 +49,14 @@ export class ListDialogComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** The browser's own Escape: closed as any other close request, by whoever opened it. */
+  /**
+   * The browser's own Escape: closed as any other close request, by whoever opened it. Only the
+   * dialog's own: a file input's picker, dismissed, fires a cancel that bubbles up to it too.
+   */
   cancelled(event: Event): void {
+    if (event.target !== this.dialog.nativeElement) {
+      return;
+    }
     event.preventDefault();
     this.closed.emit();
   }

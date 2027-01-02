@@ -590,3 +590,76 @@ h3 {
 .start-advanced .start-hint {
   margin-top: var(--space-8);
 }
+
+/* Starting from a character's gear (the Trove import's) */
+
+.start-from-gear {
+  border-top: 1px solid var(--border-color);
+  margin-top: var(--space-16);
+  padding-top: var(--space-12);
+}
+
+.start-from-gear h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0 0 var(--space-8);
+}
+
+.start-from-gear-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.start-gear-character {
+  flex: 1 1 10rem;
+  width: auto;
+}
+
+.start-starting-gear-select {
+  margin-bottom: var(--space-8);
+  max-width: 24rem;
+}
+
+.start-gear-warning {
+  align-items: center;
+  color: var(--warning-color);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-8);
+}
+
+.start-gear-source {
+  margin-bottom: var(--space-8);
+}
+
+.start-trove {
+  margin-bottom: var(--space-12);
+}
+
+.start-trove-error {
+  color: var(--danger-color);
+  font-size: 0.9rem;
+  margin: 0 0 var(--space-12);
+}
+
+.start-starting-from {
+  margin: 0 0 var(--space-12);
+}
+
+.start-starting-gear {
+  margin-bottom: var(--space-16);
+}
+
+.start-starting-gear p {
+  margin: 0 0 var(--space-8);
+}
+
+.start-starting-gear ul {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin: 0;
+}

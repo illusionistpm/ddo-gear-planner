@@ -119,13 +119,6 @@
   }
 }
 
-@media (max-width: 575.98px) {
-  .owned-gear-status {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
-
 /* A section's heading on a phone: the whole row folds the section away. */
 .filter-panel-toggle {
   align-items: center;
@@ -162,59 +155,21 @@
 }
 
 /* The load button, which a dropped file also reaches. */
-.owned-gear-drop {
-  border: 1px dashed transparent;
-  border-radius: var(--border-radius);
-  margin-bottom: var(--space-8);
-  padding: var(--space-2);
-  text-align: center;
-}
-
-.owned-gear-drop.dragging {
-  background: rgba(var(--primary-color-rgb), 0.08);
-  border-color: var(--primary-color);
-}
-
-.owned-gear-drop-hint {
-  color: var(--text-secondary);
-  display: block;
-  font-size: 0.75rem;
-  margin-top: var(--space-2);
-}
-
-/* No dragging on a touch screen: the hint would promise something it can't do. */
-@media (pointer: coarse) {
-  .owned-gear-drop-hint {
-    display: none;
-  }
-}
-
-.owned-gear-error {
-  color: var(--danger-color);
-  font-size: 0.8rem;
-  margin: 0 0 var(--space-8);
-}
-
-.owned-gear-source {
-  color: var(--text-secondary);
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-
-.owned-gear-howto {
+.owned-gear-load {
   margin-bottom: var(--space-8);
 }
 
-.owned-gear-howto summary {
-  color: var(--link-color);
-  cursor: pointer;
+
+.owned-gear-label {
+  color: var(--text-secondary);
+  display: block;
   font-size: 0.8rem;
+  font-weight: 700;
   margin-bottom: var(--space-4);
 }
 
-.owned-gear-private {
-  margin-bottom: var(--space-8);
+.owned-gear-character {
+  margin-bottom: var(--space-4);
 }
 
+/* "load a CSV export": a link in the help text, that acts rather than goes. */

@@ -30,6 +30,16 @@ describe('ListDialogComponent', () => {
     expect(dialog()!.querySelector('.inside')?.textContent).toBe('Your builds');
   });
 
+  it('stays open when a file picker inside it is dismissed', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    dialog()!.querySelector('.inside')!.appendChild(input);
+    input.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(dialog()).toBeTruthy();
+  });
+
   it('closes by its button, a click outside its panel, Escape, or the browser\'s own cancel - but not a click inside', () => {
     const closes: (() => void)[] = [
       () => dialog()!.querySelector<HTMLButtonElement>('.list-dialog-close')!.click(),

@@ -22,6 +22,7 @@ import { CraftingSlotsComponent } from './planner/crafting-slots/crafting-slots.
 import { EffectsTableComponent } from './effects-table/effects-table.component';
 import { ItemsWithBonusTypeComponent } from './items-with-bonus-type/items-with-bonus-type.component';
 import { FiltersComponent } from './filters/filters.component';
+import { TroveLoadComponent } from './trove-load/trove-load.component';
 import { MainComponent } from './main/main.component';
 import { PlannerToolbarComponent } from './planner-toolbar/planner-toolbar.component';
 import { ItemSuggestionsComponent } from './item-suggestions/item-suggestions.component';
@@ -146,6 +147,7 @@ import { ShoppingProgressStore } from './planner/shopping-list/shopping-progress
         BrowserModule,
         FormsModule,
         PackChecklistComponent,
+        TroveLoadComponent,
         CdkScrollable,
         MenuBackdropComponent,
         UndoStripComponent,

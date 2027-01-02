@@ -1,6 +1,9 @@
 import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TroveImportInfo, UserGearService } from '../planner/user-gear.service';
+import { characterKey } from '../planner/trove-import.service';
+import { loadedAgo } from '../trove-load/trove-load.component';
+import { TroveCharacter } from '../planner/trove-json';
 
 import { FiltersService } from '../planner/filters.service';
 import { AnalyticsService } from '../shared/analytics.service';
@@ -26,26 +29,6 @@ export type FilterPanelKey = 'content' | 'types' | 'owned' | 'bonuses';
 /** Below this the sheet is one column: its sections fold, and only Content starts open. */
 const NARROW_QUERY = '(max-width: 767.98px)';
 
-/** "today", "yesterday", "3 days ago", or the date. */
-export function loadedAgo(iso: string, now = new Date()): string {
-  const loaded = new Date(iso);
-  if (isNaN(loaded.getTime())) {
-    return 'earlier';
-  }
-  const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const days = Math.round((startOfDay(now) - startOfDay(loaded)) / 86_400_000);
-  if (days <= 0) {
-    return 'today';
-  }
-  if (days === 1) {
-    return 'yesterday';
-  }
-  if (days < 30) {
-    return `${days} days ago`;
-  }
-  return loaded.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
 @Component({
     selector: 'app-filters',
     templateUrl: './filters.component.html',
@@ -67,14 +50,18 @@ export class FiltersComponent implements OnInit {
 
   sortOwnedToTop: boolean = true;
 
-  @Output() troveFileSelected = new EventEmitter<File>();
   @Output() sortOwnedToTopChanged = new EventEmitter<boolean>();
   readonly bonusSystems: BonusSystemOption[] = ITEM_BONUS_KINDS.map(kind => ({ kind, name: ITEM_BONUS_SYSTEM_NAMES[kind] }));
-  troveUploadStatus: string = '';
   userGearCount: number = 0;
   importInfo: TroveImportInfo | null = null;
-  /** A file is being dragged over the Owned Gear drop area. */
-  troveDragging = false;
+  /** The characters the gear came from, for "Building for". */
+  troveCharacters: readonly TroveCharacter[] = [];
+  /** The chosen character's characterKey, or '' for any character. */
+  buildingForKey = '';
+  /** Whether the gear says what's worn: only Trove's folder does. */
+  troveKnowsWorn = false;
+  countWornElsewhere = true;
+  readonly characterKey = characterKey;
   readonly loadedAgo = loadedAgo;
 
   /** One column, on a phone: the sections fold, and only Content starts open. */
@@ -119,6 +106,22 @@ export class FiltersComponent implements OnInit {
   updateUserGearCount() {
     this.userGearCount = this.userGear.size;
     this.importInfo = this.userGear.getImportInfo();
+    this.troveCharacters = this.userGear.getCharacters();
+    const target = this.userGear.getBuildingFor();
+    this.buildingForKey = target ? characterKey(target) : '';
+    this.troveKnowsWorn = this.userGear.knowsWornGear;
+    this.countWornElsewhere = this.userGear.getCountWornElsewhere();
+  }
+
+  onBuildingForChanged(key: string) {
+    const character = this.troveCharacters.find(c => characterKey(c) === key) ?? null;
+    this.userGear.setBuildingFor(character);
+    this.analytics.track('trove_building_for', { chosen: !!character, character_count_bucket: String(this.troveCharacters.length) });
+  }
+
+  onCountWornElsewhereChanged(count: boolean) {
+    this.userGear.setCountWornElsewhere(count);
+    this.analytics.track('trove_count_worn_elsewhere', { enabled: count });
   }
 
   /** Whether a section shows: always, unless the sheet is narrow and it is folded. */
@@ -155,26 +158,6 @@ export class FiltersComponent implements OnInit {
     this.packs.query = query;
   }
 
-  onTroveDragOver(event: DragEvent) {
-    // Without this the browser opens the dropped file itself.
-    event.preventDefault();
-    this.troveDragging = true;
-  }
-
-  onTroveDrop(event: DragEvent) {
-    event.preventDefault();
-    this.troveDragging = false;
-    const file = event.dataTransfer?.files?.[0];
-    if (file) {
-      this.loadTroveFile(file);
-    }
-  }
-
-  onClearUserGear() {
-    this.userGear.clear();
-    this.troveUploadStatus = '';
-    this.updateUserGearCount();
-  }
 
 
   onToggleBonusSystem(kind: ItemBonusKind, enabled: boolean) {
@@ -245,25 +228,9 @@ export class FiltersComponent implements OnInit {
     this.packMode = mode;
   }
 
-  onTroveFileSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) {
-      this.loadTroveFile(file);
-    }
-    // The same file again should load again, so the input forgets it.
-    input.value = '';
-  }
+  /** The folder picker's or the CSV picker's choice. */
+  /** A CSV export, chosen from "How do I get this?": loaded as the folder would be. */
 
-  /** Hands the file on to be read (MainComponent parses it), or says why not. */
-  private loadTroveFile(file: File) {
-    if (!file.name.toLowerCase().endsWith('.csv')) {
-      this.troveUploadStatus = `${file.name} isn't a .csv file: load the TroveExport.csv the Trove plugin wrote.`;
-      return;
-    }
-    this.troveUploadStatus = '';
-    this.troveFileSelected.emit(file);
-  }
 
   onSortOwnedToTopChanged() {
     this.sortOwnedToTopChanged.emit(this.sortOwnedToTop);

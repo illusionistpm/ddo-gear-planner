@@ -1,0 +1,107 @@
+.trove-data-dialog {
+  --list-dialog-width: 32rem;
+  /* The <dialog> sits inside whatever opened it (Owned Gear's status line, a centered prompt) and
+     would inherit its text styles. */
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Under the title, quieter than it: what's loaded is context; the steps below are the point. */
+.trove-data-status {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin: var(--space-4) 0 var(--space-12);
+}
+
+.trove-data-status strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* The steps: the dialog's main text. */
+.trove-load-where {
+  margin: 0 0 var(--space-8);
+}
+
+.trove-load-status,
+.trove-load-error {
+  font-size: 0.85rem;
+  margin: var(--space-4) 0 0;
+}
+
+.trove-load-status {
+  color: var(--text-secondary);
+}
+
+.trove-data-private {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  margin: var(--space-4) 0 0;
+}
+
+.trove-load-error {
+  color: var(--danger-color);
+}
+
+.trove-load-success {
+  color: var(--success-color);
+  font-weight: 600;
+  margin: 0 0 var(--space-8);
+}
+
+.trove-folder-path {
+  overflow-wrap: anywhere;
+}
+
+.trove-folder-copy {
+  background: none;
+  border: 0;
+  color: var(--link-color);
+  cursor: pointer;
+  font: inherit;
+  margin: 0 var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.trove-folder-copy:hover,
+.trove-folder-copy:focus-visible {
+  color: var(--link-hover-color);
+}
+
+.trove-data-howto {
+  font-size: 0.85rem;
+  margin-top: var(--space-12);
+}
+
+.trove-data-howto summary {
+  color: var(--link-color);
+  cursor: pointer;
+}
+
+.trove-data-howto p {
+  color: var(--text-secondary);
+  margin: var(--space-4) 0 0;
+}
+
+.trove-data-howto code {
+  overflow-wrap: anywhere;
+}
+
+.trove-data-link {
+  background: none;
+  border: 0;
+  color: var(--link-color);
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.trove-data-footer {
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+}

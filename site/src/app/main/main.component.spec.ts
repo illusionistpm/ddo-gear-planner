@@ -1,4 +1,5 @@
 import type { MockedObject } from 'vitest';
+import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
@@ -251,7 +252,11 @@ describe('MainComponent', () => {
     await new Promise(resolve => setTimeout(resolve));
     fixture.detectChanges();
 
-    const input = el.querySelector<HTMLInputElement>('.planner-wrap-up input[type="file"]')!;
+    el.querySelector<HTMLButtonElement>('.planner-wrap-up-trove-button')!.click();
+    fixture.detectChanges();
+    TestBed.inject(ApplicationRef).tick();
+    // The Trove data dialog is in <body>, outside the fixture.
+    const input = document.querySelector<HTMLInputElement>('app-trove-data-dialog .trove-load-input')!;
     const csv = 'SubscriptionHash,Character,Location,Tab,Name\nx,Tester,Inventory,1,Key of Rhukaan Draal\n';
     Object.defineProperty(input, 'files', { value: [new File([csv], 'TroveExport.csv')], configurable: true });
     input.dispatchEvent(new Event('change'));

@@ -796,6 +796,19 @@
     margin: 0;
 }
 
+.shopping-ownership-trove-load {
+    margin-top: var(--space-8);
+}
+
+.shopping-ownership-trove {
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.2;
+    padding: var(--space-8) var(--space-12);
+}
+
 .shopping-ownership-actions {
     display: flex;
     flex-wrap: wrap;
@@ -824,7 +837,9 @@
 }
 
 .shopping-ownership-actions button:hover,
-.shopping-ownership-actions button:focus-visible {
+.shopping-ownership-actions button:focus-visible,
+.shopping-ownership-trove:hover,
+.shopping-ownership-trove:focus-visible {
     box-shadow: 0 0 0 2px var(--focus-ring-color);
 }
 

@@ -7,7 +7,6 @@ import { GoalsBarService } from '../planner/goals-bar.service';
 import { AffixPackagesService } from '../affixes/affix-packages.service';
 import { NewBuildService } from '../start/new-build.service';
 import { GearCompleteHint, GearCompleteHintService } from '../planner/gear-complete-hint.service';
-import { TroveImportService } from '../planner/trove-import.service';
 import { TroveImportCounts, UserGearService } from '../planner/user-gear.service';
 import { GearDbService } from '../gear/gear-db.service';
 import { AnalyticsService } from '../shared/analytics.service';
@@ -167,7 +166,6 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     private userGear: UserGearService,
-    private troveImport: TroveImportService,
     private gearCompleteHints: GearCompleteHintService,
     private gearDb: GearDbService,
     private analytics: AnalyticsService,
@@ -908,15 +906,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** The wrap-up's Trove button: the same import as the Filters sheet's Owned Gear. */
-  async wrapUpLoadTrove(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file || !this.troveImport.isTroveFileName(file.name)) {
-      return;
-    }
+  wrapUpTroveLoaded(counts: TroveImportCounts) {
     this.analytics.track('wrap_up_action', { action: 'trove' });
-    this.troveLoadedHere = await this.troveImport.importFile(file);
+    this.troveLoadedHere = counts;
   }
 
   gearCompleteOpenShoppingList() {
@@ -964,11 +956,6 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy {
   dismissGearCompleteHint() {
     this.analytics.track('gear_complete_hint', { action: 'dismiss' });
     this.gearCompleteHints.dismiss();
-  }
-
-  /** A TroveExport.csv from the Filters sheet, which has already checked it is a .csv. */
-  onTroveFileSelected(file: File) {
-    void this.troveImport.importFile(file);
   }
 
   private refreshOnboardingState() {

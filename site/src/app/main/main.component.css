@@ -661,6 +661,14 @@ app-admin-link {
   color: var(--text-primary);
 }
 
+.planner-wrap-up-tips code {
+  overflow-wrap: anywhere;
+}
+
+.planner-wrap-up-trove-load {
+  margin-top: var(--space-8);
+}
+
 .planner-wrap-up-secondary {
   background: var(--surface-elevated-color);
   border: 1px solid var(--primary-color);

@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
@@ -32,8 +32,14 @@ import {
 import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
 import { ITEM_BONUS_SYSTEM_NAMES, ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { AnalyticsService } from '../shared/analytics.service';
+import { characterKey } from '../planner/trove-import.service';
+import { TroveLoadComponent } from '../trove-load/trove-load.component';
+import { LoadoutTranslation } from '../planner/trove-loadout';
+import { BuildingFor, UserGearService } from '../planner/user-gear.service';
+import { WornLoadoutService } from '../planner/worn-loadout.service';
+import { NEW_BUILD_URL } from '../build/build-route';
 import { NewBuildService } from './new-build.service';
-import { startNewBuild } from './start-new-build';
+import { BUILD_EDIT_KEY, startNewBuild } from './start-new-build';
 
 export type StartStep = 'role' | 'sources' | 'weapons' | 'armor' | 'stats' | 'trance' | 'extras' | 'artifact' | 'summary';
 
@@ -67,19 +73,25 @@ interface ArtifactRow {
  * Every step can be skipped, and "Finish now" is always there; see
  * NewBuildService for how the answers reach the planner.
  */
+/** The Starting gear list's value for the build being edited's own gear: no characterKey looks like it. */
+const OWN_GEAR_KEY = '__build';
+
 @Component({
   selector: 'app-start-flow',
   templateUrl: './start-flow.component.html',
   styleUrls: ['./start-flow.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [NgComponentOutlet, PackChecklistComponent]
+  imports: [NgComponentOutlet, NgTemplateOutlet, PackChecklistComponent, TroveLoadComponent]
 })
 export class StartFlowComponent implements OnInit, OnDestroy {
   readonly labels = STEP_LABELS;
   readonly bonusSystems = ITEM_BONUS_KINDS.map(kind => ({ kind, name: ITEM_BONUS_SYSTEM_NAMES[kind] }));
   private readonly itemBonusSettings = inject(ItemBonusSettingsService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly wornLoadouts = inject(WornLoadoutService);
+  private readonly userGear = inject(UserGearService);
+  readonly characterKey = characterKey;
   readonly attributes = ATTRIBUTES;
   readonly schools = SPELL_SCHOOLS;
   readonly tactics = TACTICS;
@@ -122,6 +134,20 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   artifacts: ArtifactRow[] | null = null;
   showAllArtifacts = false;
 
+  /** The characters the last Trove folder import saw wearing something, to start a build from. */
+  gearCharacters: BuildingFor[] = [];
+  /** The chosen one's characterKey. */
+  gearCharacterKey = '';
+  troveError: string | null = null;
+  /** What the starting gear made of the build, and what didn't come across; null without any. */
+  startingGear: { character: string; translation: LoadoutTranslation } | null = null;
+  /** The Starting gear list's value for the edited build's own gear. */
+  readonly ownGearKey = OWN_GEAR_KEY;
+  /** Editing a build that had gear on: the Starting gear list offers it back. */
+  editHasGear = false;
+  /** A Starting gear choice that would take the edited build's own gear off, awaiting Replace or Keep. */
+  pendingGearKey: string | null = null;
+
   private setupStarted = false;
   /** Changing an existing build (from the goals bar's Change setup) rather than starting one. */
   editing = false;
@@ -150,6 +176,9 @@ export class StartFlowComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // The planner reads the Trove import from storage as it opens; a first page load here comes first.
+    this.userGear.loadFromStorage();
+    this.refreshGearCharacters();
     this.subscriptions.add(this.route.fragment.subscribe(fragment => this.show(fragment)));
     // The Green Steel effects say what they do.
     void this.affixDescriptions.load().then(() => this.cdr.markForCheck());
@@ -216,6 +245,54 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     void startNewBuild(this.router);
   }
 
+  /**
+   * The landing's Start from their gear: a new setup, starting from what the chosen character is
+   * wearing. (In a setup, Gear sources' Starting gear list chooses instead.)
+   */
+  startFromCharacter(): void {
+    const character = this.gearCharacters.find(c => characterKey(c) === this.gearCharacterKey);
+    if (!character) {
+      return;
+    }
+    this.setupStarted = false;
+    try {
+      sessionStorage.removeItem(BUILD_EDIT_KEY);
+    } catch {
+      // Nothing kept, so nothing to forget.
+    }
+    this.newBuild.saveAnswers({ ...this.freshAnswers(), startingGear: character });
+    void this.router.navigateByUrl(NEW_BUILD_URL);
+  }
+
+  onGearCharacterChanged(key: string): void {
+    this.gearCharacterKey = key;
+  }
+
+  /** Trove's folder loaded (afresh): the characters, and what they're wearing now. */
+  onTroveLoaded(): void {
+    this.refreshGearCharacters();
+    this.troveError = this.gearCharacters.length ? null
+      : 'That Trove data doesn\'t say what anyone is wearing. Choose your server\'s folder, not a CSV export.';
+    this.cdr.markForCheck();
+  }
+
+  /** Trove's data cleared from its dialog: no characters to start from. */
+  onTroveCleared(): void {
+    this.refreshGearCharacters();
+    this.troveError = null;
+    this.cdr.markForCheck();
+  }
+
+  private refreshGearCharacters(): void {
+    this.gearCharacters = this.wornLoadouts.getCharacters();
+    const keys = this.gearCharacters.map(characterKey);
+    if (!keys.includes(this.gearCharacterKey)) {
+      const buildingFor = this.userGear.getBuildingFor();
+      const preferred = buildingFor ? characterKey(buildingFor) : '';
+      this.gearCharacterKey = keys.includes(preferred) ? preferred : keys[0] ?? '';
+    }
+  }
+
   openBlankBuild(): void {
     this.newBuild.clearAnswers();
     void this.router.navigateByUrl('/');
@@ -229,7 +306,8 @@ export class StartFlowComponent implements OnInit, OnDestroy {
         return this.isMartial;
       }
       if (step === 'artifact') {
-        return this.levelRange[1] >= FILIGREE_TRACKING_MIN_LEVEL;
+        // Gear a character is wearing has its artifact already.
+        return this.levelRange[1] >= FILIGREE_TRACKING_MIN_LEVEL && !this.answers.startingGear;
       }
       return true;
     });
@@ -284,11 +362,18 @@ export class StartFlowComponent implements OnInit, OnDestroy {
       this.answers = this.newBuild.loadAnswers() ?? this.freshAnswers();
       this.ownsPacks = this.answers.hiddenPacks.length > 0;
       if (this.editing) {
-        // The build being edited keeps its gear: the answers are applied to it.
+        // The build being edited keeps its gear, unless Starting gear changed it: the answers are applied to it.
         this.newBuild.resumeEdit();
+        this.editHasGear = this.newBuild.editStartedWithGear();
+        if (this.answers.startingGear) {
+          this.loadStartingGear();
+        } else if (this.answers.emptyGear) {
+          this.newBuild.replaceGear(null);
+        }
         this.newBuild.apply(this.answers);
       } else {
         this.newBuild.startFresh();
+        this.loadStartingGear();
         this.newBuild.apply(this.answers);
         this.restoreArtifact();
       }
@@ -297,6 +382,10 @@ export class StartFlowComponent implements OnInit, OnDestroy {
     }
     const previousStep = this.step;
     this.step = step && this.steps.includes(step) ? step : step ? 'summary' : null;
+    if (this.step !== previousStep) {
+      // A Starting gear change left unconfirmed wasn't made: coming back, the list shows what is.
+      this.pendingGearKey = null;
+    }
     if (this.step !== previousStep || !this.landingTracked) {
       // One event per screen shown, so a GA funnel can say where setup is left.
       this.landingTracked = true;
@@ -706,6 +795,95 @@ export class StartFlowComponent implements OnInit, OnDestroy {
       }
     });
     this.update({ artifact: row ? { name: row.ranked.item.name, slot: row.ranked.item.slot } : null });
+  }
+
+  /** The Starting gear list's value: '' for empty, ownGearKey for the edited build's own gear, or a characterKey. */
+  get startingGearKey(): string {
+    if (this.answers.startingGear) {
+      return characterKey(this.answers.startingGear);
+    }
+    return this.editing && this.editHasGear && !this.answers.emptyGear ? OWN_GEAR_KEY : '';
+  }
+
+  /** Whether the Starting gear list shows: there are characters to choose, or an edited build's gear to keep. */
+  get offersStartingGear(): boolean {
+    return this.gearCharacters.length > 0 || (this.editing && this.editHasGear);
+  }
+
+  /** A Starting gear choice. Taking an edited build's own gear off asks first. */
+  onStartingGearChosen(key: string): void {
+    if (this.startingGearKey === OWN_GEAR_KEY && key !== OWN_GEAR_KEY) {
+      this.pendingGearKey = key;
+      return;
+    }
+    this.chooseStartingGear(key);
+  }
+
+  confirmGearChange(): void {
+    const key = this.pendingGearKey;
+    this.pendingGearKey = null;
+    if (key !== null) {
+      this.chooseStartingGear(key);
+    }
+  }
+
+  /** Keep: the list goes back to the build's own gear. */
+  cancelGearChange(select: HTMLSelectElement): void {
+    this.pendingGearKey = null;
+    select.value = this.startingGearKey;
+  }
+
+  private chooseStartingGear(key: string): void {
+    const character = this.gearCharacters.find(c => characterKey(c) === key) ?? null;
+    if (!this.editing) {
+      this.useStartingGear(character);
+      return;
+    }
+    this.update({ startingGear: character, emptyGear: key === '' });
+    if (key === OWN_GEAR_KEY) {
+      this.startingGear = null;
+      this.newBuild.replaceGear('edit');
+    } else if (character) {
+      this.loadStartingGear();
+    } else {
+      this.startingGear = null;
+      this.newBuild.replaceGear(null);
+    }
+    this.newBuild.apply(this.answers);
+  }
+
+  /** A new build's gear, in the setup: what the character is wearing, or none. */
+  useStartingGear(character: BuildingFor | null): void {
+    this.update({ startingGear: character, artifact: null });
+    this.newBuild.startFresh();
+    this.loadStartingGear();
+    this.newBuild.apply(this.answers);
+  }
+
+  /** Puts on what the answers' character is wearing, as the last Trove import saw it. */
+  private loadStartingGear(): void {
+    this.startingGear = null;
+    const character = this.answers.startingGear;
+    if (!character) {
+      return;
+    }
+    const translation = this.wornLoadouts.translate(character);
+    if (!translation) {
+      // The import that knew their gear is gone: the setup goes on without it.
+      this.update({ startingGear: null });
+      return;
+    }
+    if (this.editing) {
+      // Only the gear changes: the build keeps its goals, bonuses and saved identity.
+      this.newBuild.replaceGear(translation.params);
+    } else {
+      this.queryParams.holdingUrl(() => this.queryParams.applyDecodedBuildParams(translation.params));
+    }
+    this.userGear.setBuildingFor(character);
+    this.startingGear = { character: character.name, translation };
+    this.analytics.track('start_from_character_gear', {
+      items: translation.items, pieces: translation.pieces, missed: translation.missed.length
+    });
   }
 
   private restoreArtifact(): void {

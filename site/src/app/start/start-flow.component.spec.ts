@@ -15,9 +15,16 @@ import { FiltersService } from '../planner/filters.service';
 import { ItemBonusSettingsService } from '../planner/item-bonus-settings.service';
 import { AffixDescriptionService } from '../affixes/affix-description.service';
 import { AuthService } from '../shared/auth.service';
+import { UserGearService } from '../planner/user-gear.service';
 import { StartFlowComponent } from './start-flow.component';
+import { TroveDataDialogComponent } from '../trove-load/trove-load.component';
+import { characterKey } from '../planner/trove-import.service';
 import { NewBuildService } from './new-build.service';
 import { startNewBuild } from './start-new-build';
+
+/** What the Trove import keeps in storage, which the start page reads as it opens. */
+const TROVE_KEYS = ['ddo-user-gear', 'ddo-user-gear-characters', 'ddo-user-gear-building-for', 'ddo-user-gear-worn',
+  'ddo-user-gear-import', 'ddo-user-gear-count-worn-elsewhere'];
 
 @Component({ template: 'planner', standalone: true })
 class PlannerStubComponent { }
@@ -49,6 +56,7 @@ describe('StartFlowComponent', () => {
     sessionStorage.clear();
     localStorage.removeItem('ddo-gear-planner-open-planner-directly');
     localStorage.removeItem('ddo-gear-planner-new-build-packs');
+    TROVE_KEYS.forEach(key => localStorage.removeItem(key));
     signedIn = new BehaviorSubject(false);
     builds = [];
     signIn.mockReset();
@@ -72,6 +80,7 @@ describe('StartFlowComponent', () => {
     sessionStorage.clear();
     localStorage.removeItem('ddo-gear-planner-open-planner-directly');
     localStorage.removeItem('ddo-gear-planner-new-build-packs');
+    TROVE_KEYS.forEach(key => localStorage.removeItem(key));
   });
 
   it('asks a signed-out visitor to sign in, next to the ways to start', async () => {
@@ -96,6 +105,185 @@ describe('StartFlowComponent', () => {
     expect(links.map(link => link.querySelector('.start-build-name')?.textContent)).toEqual(['New caster', 'Old tank']);
     expect(links[0].getAttribute('href')).toBe('/build/bbbb2222/new-caster');
     expect(el().querySelector('.start-sign-in')).toBeNull();
+  });
+
+  describe('starting from a character\'s gear', () => {
+    // A load closes the dialog at once (whenStable would otherwise wait out the pause that shows what loaded).
+    beforeEach(() => TroveDataDialogComponent.successMs = 0);
+    afterEach(() => TroveDataDialogComponent.successMs = 1500);
+
+    /** Opens the Trove data dialog from its link or button: in <body>, outside the page. */
+    const openTroveDialog = () => {
+      el().querySelector<HTMLButtonElement>('.start-trove-load, .start-trove-reload')!.click();
+      harness.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+    };
+    /** Chooses files in the Trove data dialog's folder input, as the browser would, and waits for them to load. */
+    const chooseFolder = async (files: File[]) => {
+      openTroveDialog();
+      const input = document.querySelector<HTMLInputElement>('.trove-load-input')!;
+      Object.defineProperty(input, 'files', { value: files, configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await settle();
+      await settle();
+    };
+    const inventory = (name: string, items: unknown[]) => new File([JSON.stringify({
+      Name: name, Server: 'Thrane', SubscriptionKeyHash: 'HASH', LastUpdated: '2026-12-22T03:38:53Z', Inventory: items
+    })], `${name}-1494-inventory.json`, { type: 'application/json' });
+    const khalarim = inventory('Khalarim', [
+      {
+        Container: 'Equipped', Tab: 1, EquipsToFlags: 2, EquipsTo: ['Head'], Name: 'Legendary University Sentry\'s Helm',
+        MinimumLevel: 32, SetBonus1Name: 'Legendary Delight of the Devourer',
+        AugmentSlots: [{ Name: 'Green Augment Slot', Effect: { Name: 'Legendary Undying Sapphire' } }]
+      },
+      { Container: 'Equipped', Tab: 52, EquipsToFlags: 1024, EquipsTo: ['Hands'], Name: 'Rapid 15 Gloves of Resistance 11' }
+    ]);
+    const gargret = inventory('Gargret', [
+      { Container: 'Equipped', Tab: 13, EquipsToFlags: 256, EquipsTo: ['Trinket'], Name: 'Legendary Heartshard' }
+    ]);
+
+    it('asks for Trove\'s folder before any import', () => {
+      expect(el().querySelector('.start-trove-load')?.textContent).toContain('Load Trove folder');
+      openTroveDialog();
+      expect(document.querySelector('.trove-folder-path')?.textContent).toContain('DungeonHelperData');
+      expect(el().querySelector('.start-from-character')).toBeNull();
+    });
+
+    it('loads the folder, then starts the setup on what the chosen character wears', async () => {
+      await chooseFolder([khalarim, gargret]);
+      const select = el().querySelector<HTMLSelectElement>('.start-gear-character')!;
+      expect(Array.from(select.options).map(option => option.textContent!.trim())).toEqual(['Gargret', 'Khalarim']);
+      expect(el().querySelector('.start-trove-reload')?.textContent).toContain('Manage Trove data');
+      expect(document.querySelector('.trove-data-dialog')).toBeNull();
+
+      select.value = select.options[1].value;
+      select.dispatchEvent(new Event('change'));
+      await click('.start-from-character');
+
+      expect(TestBed.inject(Router).url).toBe('/start#role');
+      const helm = TestBed.inject(EquippedService).getSlotsSnapshot().get('Helm');
+      expect(helm?.name).toBe('Legendary University Sentry\'s Helm');
+      expect(helm?.crafting?.find(craftable => craftable.name === 'Legendary Lost Purpose')?.selected.name)
+        .toBe('Legendary Delight of the Devourer');
+      expect(TestBed.inject(UserGearService).getBuildingFor()?.name).toBe('Khalarim');
+      // The gear has its artifact, or none: the setup doesn't offer one.
+      expect(Array.from(el().querySelectorAll('.start-progress-label')).map(label => label.textContent)).not.toContain('Minor artifact');
+
+      await click('.start-progress-step', 'Summary');
+      const summary = el().querySelector('.start-starting-gear')!.textContent!.replace(/\s+/g, ' ');
+      expect(summary).toContain('what Khalarim is wearing - 1 item, with 2 augments, upgrades and filigrees');
+      expect(summary).toContain('Gloves: Rapid 15 Gloves of Resistance 11');
+
+      await click('.start-plan');
+      expect(decodedUrl()['Helm']).toBe('Legendary University Sentry\'s Helm');
+    });
+
+    /** Picks in the Gear sources step's Starting gear list: '' is Empty. */
+    const pickStartingGear = async (value: string) => {
+      const select = el().querySelector<HTMLSelectElement>('.start-starting-gear-select')!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    const khalarimKey = characterKey({ name: 'Khalarim', account: 'HASH' });
+    const helm = () => TestBed.inject(EquippedService).getSlotsSnapshot().get('Helm')?.name ?? null;
+
+    it('offers Starting gear on a new build\'s Gear sources step, keeping the answers, and builds for them', async () => {
+      await click('.start-guided');
+      expect(el().querySelector('.start-setup-gear')).toBeNull();
+      await click('.start-role-caster');
+      await click('.start-next');
+      expect(TestBed.inject(Router).url).toBe('/start#sources');
+      await chooseFolder([khalarim]);
+      const options = () => Array.from(el().querySelectorAll<HTMLOptionElement>('.start-starting-gear-select option'));
+      expect(options().map(option => [option.textContent!.trim(), option.selected])).toEqual([['Empty', true], ['Khalarim', false]]);
+
+      await pickStartingGear(khalarimKey);
+
+      expect(TestBed.inject(Router).url).toBe('/start#sources');
+      expect(el().querySelector('.start-starting-from')?.textContent?.replace(/\s+/g, ' '))
+        .toContain('Khalarim\'s gear, as Dungeon Helper\'s Trove plugin last saw it');
+      expect(TestBed.inject(UserGearService).getBuildingFor()).toEqual({ name: 'Khalarim', account: 'HASH' });
+      expect(TestBed.inject(NewBuildService).loadAnswers()?.roles).toContain('caster');
+      expect(helm()).toBe('Legendary University Sentry\'s Helm');
+      expect(el().querySelector('.start-gear-warning')).toBeNull();
+
+      await pickStartingGear('');
+
+      expect(helm()).toBeNull();
+      expect(el().querySelector('.start-starting-from')).toBeNull();
+    });
+
+    describe('editing a build', () => {
+      /** Edits a build, as the goals bar's Change setup does, loaded as the planner would (with a helm, or nothing on). */
+      const editWith = async (helmName: string | null) => {
+        await chooseFolder([khalarim]);
+        TestBed.inject(QueryParamsService).holdingUrl(() => TestBed.inject(QueryParamsService)
+          .applyDecodedBuildParams(helmName ? { Helm: helmName, tracked: 'Constitution' } : { tracked: 'Constitution' }));
+        await settle();
+        await TestBed.inject(NewBuildService).editBuild();
+        await settle();
+        await harness.navigateByUrl('/start#sources');
+        await settle();
+      };
+
+      it('offers Starting gear without a warning when the build has nothing on', async () => {
+        await editWith(null);
+        const options = Array.from(el().querySelectorAll<HTMLOptionElement>('.start-starting-gear-select option'));
+        expect(options.map(option => option.textContent!.trim())).toEqual(['Empty', 'Khalarim']);
+
+        await pickStartingGear(khalarimKey);
+
+        expect(el().querySelector('.start-gear-warning')).toBeNull();
+        expect(helm()).toBe('Legendary University Sentry\'s Helm');
+      });
+
+      it('keeps the build\'s own gear unless Replace says otherwise, and can put it back', async () => {
+        await editWith('Legendary Arcsteel Brim');
+        expect(helm()).toBe('Legendary Arcsteel Brim');
+        const goals = Array.from(TestBed.inject(EquippedService).getImportantAffixes());
+        const select = () => el().querySelector<HTMLSelectElement>('.start-starting-gear-select')!;
+        expect(Array.from(select().options).map(option => option.textContent!.trim())).toEqual(['This build\'s gear', 'Empty', 'Khalarim']);
+        expect(select().value).toBe('__build');
+
+        await pickStartingGear('');
+        expect(el().querySelector('.start-gear-warning')?.textContent).toContain('takes off the gear this build has on now');
+        expect(helm()).toBe('Legendary Arcsteel Brim');
+        await click('.start-gear-keep');
+        expect(select().value).toBe('__build');
+        expect(helm()).toBe('Legendary Arcsteel Brim');
+
+        await pickStartingGear(khalarimKey);
+        await click('.start-gear-replace');
+        expect(helm()).toBe('Legendary University Sentry\'s Helm');
+        expect(Array.from(TestBed.inject(EquippedService).getImportantAffixes())).toEqual(goals);
+
+        await pickStartingGear('__build');
+        expect(el().querySelector('.start-gear-warning')).toBeNull();
+        expect(helm()).toBe('Legendary Arcsteel Brim');
+      });
+
+      it('drops an unconfirmed replacement on leaving the step: the gear stays, and so does the list', async () => {
+        await editWith('Legendary Arcsteel Brim');
+        await pickStartingGear(khalarimKey);
+        expect(el().querySelector('.start-gear-warning')).not.toBeNull();
+
+        await click('.start-next');
+        await harness.navigateByUrl('/start#sources');
+        await settle();
+
+        expect(el().querySelector('.start-gear-warning')).toBeNull();
+        expect(el().querySelector<HTMLSelectElement>('.start-starting-gear-select')!.value).toBe('__build');
+        expect(helm()).toBe('Legendary Arcsteel Brim');
+      });
+    });
+
+    it('says when the folder doesn\'t say what anyone wears', async () => {
+      await chooseFolder([new File(['x'], 'notes.txt')]);
+
+      expect(document.querySelector('.trove-load-error')?.textContent).toContain('notes.txt isn\'t a Trove file');
+      expect(el().querySelector('.start-from-character')).toBeNull();
+    });
   });
 
   it('offers no "skip the start page" setting', () => {

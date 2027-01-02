@@ -1,12 +1,11 @@
 import {
-  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, inject, Injector, Input, NgZone, OnChanges, OnDestroy, OnInit,
+  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, OnInit,
   Output, QueryList, Type, ViewChild, ViewChildren
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 import { AnalyticsService } from '../shared/analytics.service';
 import { AppUpdateService } from '../shared/app-update.service';
-import { TroveImportService } from '../planner/trove-import.service';
 import { TroveImportCounts } from '../planner/user-gear.service';
 import { FriendShoppingList } from '../planner/shopping-list/friend-shopping-list.service';
 import { ShoppingListService } from '../planner/shopping-list/shopping-list.service';
@@ -71,7 +70,6 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
   showOwnershipPrompt = false;
   /** What a Trove export loaded from the prompt held. */
   troveLoadedHere: TroveImportCounts | null = null;
-  private readonly injector = inject(Injector);
   /** ShoppingListArrangeComponent, once loaded. */
   arrangeComponent: Type<unknown> | null = null;
   /** ShoppingListArrangeNavComponent, loaded with it: the sidebar's packs to drag. */
@@ -381,17 +379,9 @@ export class ShoppingListComponent implements OnInit, OnChanges, AfterViewInit, 
   }
 
   /** The prompt's Trove button: the same import as the Filters sheet's Owned Gear. */
-  async loadTrove(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    // Looked up when used: only this needs the trove import.
-    const troveImport = this.injector.get(TroveImportService);
-    if (!file || !troveImport.isTroveFileName(file.name)) {
-      return;
-    }
+  troveLoaded(counts: TroveImportCounts): void {
     this.analytics.track('ownership_prompt_trove', {});
-    this.troveLoadedHere = await troveImport.importFile(file);
+    this.troveLoadedHere = counts;
     this.cdr.markForCheck();
   }
 

@@ -6,14 +6,29 @@
       <div class="compare-picker">
         <label class="compare-picker-label" [attr.for]="'compare-pick-' + which.key">{{which.label}}</label>
         <div class="compare-picker-row">
-          @if (signedIn && mine && (mine.length || which.id)) {
+          @if ((signedIn && mine && (mine.length || which.id)) || which.troveOptions.length) {
             <select class="compare-select" [id]="'compare-pick-' + which.key"
               (change)="pick(which.key, $any($event.target).value)">
               @if (!which.id) {
                 <option value="" selected disabled>Pick a build…</option>
               }
-              @for (option of which.options; track option.shortId) {
-                <option [value]="option.shortId" [selected]="option.shortId === which.id">{{option.name}}</option>
+              @if (which.troveOptions.length) {
+                @if (which.options.length) {
+                  <optgroup label="Your builds">
+                    @for (option of which.options; track option.shortId) {
+                      <option [value]="option.shortId" [selected]="option.shortId === which.id">{{option.name}}</option>
+                    }
+                  </optgroup>
+                }
+                <optgroup label="Your Trove characters">
+                  @for (option of which.troveOptions; track option.shortId) {
+                    <option [value]="option.shortId" [selected]="option.shortId === which.id">{{option.name}}</option>
+                  }
+                </optgroup>
+              } @else {
+                @for (option of which.options; track option.shortId) {
+                  <option [value]="option.shortId" [selected]="option.shortId === which.id">{{option.name}}</option>
+                }
               }
             </select>
           } @else {
@@ -37,6 +52,7 @@
             @switch (error) {
               @case ('not-found') { No saved build with this link - it may have been deleted. }
               @case ('invalid-link') { This build was saved in a format this page can no longer read. }
+              @case ('no-trove') { This browser has no Trove data for this character. Load your Trove folder in the planner's Filters, Owned Gear. }
               @default {
                 Couldn't load this build. <button type="button" class="compare-link-button" (click)="retry()">Try again</button>
               }
@@ -65,6 +81,14 @@
 
   @if (sameBuild) {
     <p class="compare-note">Same build on both sides - pick another to compare.</p>
+  }
+
+  @if (missedWorn.length) {
+    <div class="compare-warning compare-missed-worn" role="status">
+      @for (entry of missedWorn; track entry.side + entry.text) {
+        <div>{{entry.side}}: couldn't place {{entry.text}}, so it's left out.</div>
+      }
+    </div>
   }
 
   @if (unknownItems.length) {

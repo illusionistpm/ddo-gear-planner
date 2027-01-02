@@ -140,8 +140,7 @@
                             <button type="button" class="planner-filter-reset-all" disabled>Reset all</button>
                         }
                     </div>
-                    <app-filters (troveFileSelected)="onTroveFileSelected($event)"
-                        (sortOwnedToTopChanged)="onSortOwnedToTopChanged($event)"></app-filters>
+                    <app-filters (sortOwnedToTopChanged)="onSortOwnedToTopChanged($event)"></app-filters>
                 </div>
                 <!-- Changes are held until the sheet closes: this says so, and is the obvious way out on a phone. -->
                 <div class="planner-filter-sheet-footer">
@@ -181,17 +180,19 @@
                     @if (troveLoadedHere; as loaded) {
                         <li class="planner-wrap-up-trove-loaded" role="status">Loaded {{loaded.items}} item{{loaded.items === 1 ? '' : 's'}} and {{loaded.augments}} augment{{loaded.augments === 1 ? '' : 's'}}: gear you own is marked as you pick.</li>
                     } @else if (!troveLoaded) {
-                        <li class="planner-wrap-up-trove">Use Dungeon Helper? Load your <strong>Trove</strong> export, and the gear your characters already own is marked as you pick.</li>
+                        <li class="planner-wrap-up-trove">
+                            Use Dungeon Helper? Load your <strong>Trove</strong> folder, and the gear your characters already own is marked as you pick.
+                            <app-trove-load #wrapUpTrove class="planner-wrap-up-trove-load" (loaded)="wrapUpTroveLoaded($event)">
+                                <button type="button" class="planner-wrap-up-secondary planner-wrap-up-trove-button"
+                                    (click)="wrapUpTrove.open()">Load Trove folder…</button>
+                            </app-trove-load>
+                        </li>
                     }
                 </ul>
             </div>
             <div class="planner-onboarding-actions">
                 @if (!signedIn) {
                     <button type="button" class="planner-wrap-up-secondary" (click)="wrapUpSignIn()">Sign in</button>
-                }
-                @if (!troveLoaded) {
-                    <button type="button" class="planner-wrap-up-secondary planner-wrap-up-trove-button" (click)="wrapUpTroveInput.click()">Load Trove export</button>
-                    <input #wrapUpTroveInput type="file" accept=".csv" hidden (change)="wrapUpLoadTrove($event)">
                 }
                 <button type="button" class="onboarding-action-button" (click)="dismissWrapUp()">Got it</button>
             </div>

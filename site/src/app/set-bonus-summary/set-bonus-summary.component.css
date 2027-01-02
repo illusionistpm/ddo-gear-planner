@@ -77,6 +77,9 @@
     white-space: nowrap;
 }
 
+/* A bonus the build doesn't have yet: its rank color, without the weight of one it does. */
+.disabled-set-tier .set-bonus-summary-value { font-weight: 400; }
+
 .set-bonus-summary-value.BetterThanBest { color: var(--rank-better-than-best-color); }
 .set-bonus-summary-value.Best { color: var(--rank-best-color); }
 .set-bonus-summary-value.BestTied { color: var(--rank-best-tied-color); }

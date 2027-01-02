@@ -6,8 +6,9 @@ import { QueryParamRecord, QueryParamValue } from './query-param-types';
 import { isExternalAffixEntry } from '../affixes/external-affix';
 import { filigreeParamOf, FiligreeSlotParam, FiligreeUnlockedParam, readFiligreeParam, withUnlocked } from '../planner/filigree-params';
 import {
-  BANNED_KEY, craftKey, FILIGREE_KEY, FILTER_PARAM_KEYS, getMlSlotFromKey, HIDDEN_PACKS_KEY, HIDDEN_TYPES_KEY, isCraftKey, isMlKey,
-  itemBonusKey, LEVEL_RANGE_KEY, mlKey, NONGEAR_KEY, parseCraftKey, parseItemBonusKey, RAIDS_KEY, RARE_KEY, TRACKED_KEY
+  BANNED_KEY, CHARACTER_KEY, craftKey, FILIGREE_KEY, FILTER_PARAM_KEYS, getMlSlotFromKey, HIDDEN_PACKS_KEY, HIDDEN_TYPES_KEY, isCraftKey,
+  isMlKey, itemBonusKey, LEVEL_RANGE_KEY, mlKey, NONGEAR_KEY, parseCraftKey, parseItemBonusKey, RAIDS_KEY, RARE_KEY, SERVER_KEY,
+  TRACKED_KEY
 } from './build-param-keys';
 import { ITEM_BONUS_KINDS, ItemBonusKind } from '../gear/item-bonus';
 import urlCodecDictionary from '@data/url-codec-dictionary.json';
@@ -52,6 +53,9 @@ export interface CompactPayloadV1 {
    * rare copy.
    */
   fg?: CompactFiligree;
+  /** The character the build is for, and their server when known. Absent from links made before them. */
+  ch?: string;
+  sv?: string;
   x?: DecodedParamRecord;
 }
 
@@ -290,6 +294,10 @@ export class BuildUrlCodecService {
         if (encoded) {
           payload.fg = encoded;
         }
+      } else if (key === CHARACTER_KEY) {
+        payload.ch = values[0];
+      } else if (key === SERVER_KEY) {
+        payload.sv = values[0];
       } else if (isCraftKey(key)) {
         this.collectCraftingParam(craftingByIndex, key, values[0]);
       } else if (parseItemBonusKey(key)) {
@@ -388,6 +396,14 @@ export class BuildUrlCodecService {
 
     if (payload.fg) {
       params[FILIGREE_KEY] = this.decodeFiligree(payload.fg);
+    }
+
+    if (payload.ch) {
+      params[CHARACTER_KEY] = payload.ch;
+    }
+
+    if (payload.sv) {
+      params[SERVER_KEY] = payload.sv;
     }
 
     if (payload.x) {

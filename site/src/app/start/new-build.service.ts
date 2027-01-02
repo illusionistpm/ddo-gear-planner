@@ -8,7 +8,7 @@ import { CurrentBuildService } from '../build/current-build.service';
 import { NEW_BUILD_URL } from '../build/build-route';
 import { QueryParamsService } from '../build/query-params.service';
 import { BuildUrlCodecService } from '../build/build-url-codec.service';
-import { FILIGREE_KEY, isCraftKey, isItemBonusKey, isMlKey } from '../build/build-param-keys';
+import { CHARACTER_KEY, FILIGREE_KEY, isCraftKey, isItemBonusKey, isMlKey, SERVER_KEY } from '../build/build-param-keys';
 import { ItemFilters } from '../gear/item-filters';
 import { GearDbService } from '../gear/gear-db.service';
 import { EquippedService } from '../planner/equipped.service';
@@ -133,23 +133,28 @@ export class NewBuildService {
   /**
    * Swaps the planner's gear - items, their levels, crafting, item bonuses and filigrees - for the
    * given params' (or none, or with 'edit', the gear the edited build began with), keeping the
-   * rest of the build: its goals, bans, non-gear bonuses, filters and saved identity.
+   * rest of the build: its goals, bans, non-gear bonuses, filters and saved identity. A character's
+   * gear makes the build theirs; otherwise it's for whoever it was for when the edit began.
    */
   replaceGear(gear: Record<string, string | Array<string>> | null | 'edit'): void {
-    let params = gear ?? {};
-    if (gear === 'edit') {
-      const edit = this.buildEdit();
-      params = edit ? this.codec.decode(edit.blob) ?? {} : {};
-    }
+    const edit = this.buildEdit();
+    const before = edit ? this.codec.decode(edit.blob) ?? {} : {};
+    const params = gear === 'edit' ? before : gear ?? {};
+    const owner = params[CHARACTER_KEY] ? params : before;
     const record: Record<string, string | Array<string>> = {};
     for (const [key, value] of Object.entries(this.queryParams.getCombinedParams())) {
-      if (!this.isGearKey(key) && value !== undefined && value !== null) {
+      if (!this.isGearKey(key) && key !== CHARACTER_KEY && key !== SERVER_KEY && value !== undefined && value !== null) {
         record[key] = value as string | Array<string>;
       }
     }
     for (const [key, value] of Object.entries(params)) {
       if (this.isGearKey(key)) {
         record[key] = value;
+      }
+    }
+    for (const key of [CHARACTER_KEY, SERVER_KEY]) {
+      if (owner[key]) {
+        record[key] = owner[key];
       }
     }
     this.queryParams.holdingUrl(() => this.queryParams.applyDecodedBuildParams(record));

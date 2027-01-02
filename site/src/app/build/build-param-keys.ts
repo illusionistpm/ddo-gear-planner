@@ -19,6 +19,12 @@ export const BANNED_KEY = 'banned';
 export const NONGEAR_KEY = 'nongear';
 /** The slotted filigrees, as JSON (planner/filigree-params.ts). */
 export const FILIGREE_KEY = 'filigree';
+/**
+ * The character the build is for, and the server they're on when known. By name, not by the Trove
+ * import's account hash: links are public, and a name and server already say who it is.
+ */
+export const CHARACTER_KEY = 'character';
+export const SERVER_KEY = 'server';
 export const LEVEL_RANGE_KEY = 'levelrange';
 export const RAIDS_KEY = 'raids';
 export const RARE_KEY = 'rare';
@@ -39,6 +45,8 @@ export const FIXED_BUILD_PARAM_KEYS = [
   BANNED_KEY,
   NONGEAR_KEY,
   FILIGREE_KEY,
+  CHARACTER_KEY,
+  SERVER_KEY,
   ...FILTER_PARAM_KEYS
 ] as const;
 

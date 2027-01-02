@@ -139,8 +139,11 @@ export class GroupRunService implements OnDestroy {
   };
   private readonly onPageHide = () => this.flushWithKeepalive();
   private readonly timing = inject(GROUP_RUN_TIMING);
-  /** The viewer's trove, for Owned badges: it ticks nothing off, as each build's ticks are its owner's. */
-  private readonly owned: ShoppingTroveLookup = { locationsFor: name => this.userGear.getItemLocations(name) };
+  /**
+   * The viewer's trove, for Owned badges: it ticks nothing off, as each build's ticks are its owner's.
+   * Every copy counts: the list is for several characters, not the one the planner's build is for.
+   */
+  private readonly owned: ShoppingTroveLookup = { locationsFor: name => this.userGear.getAllItemLocations(name) };
 
   readonly view$: Observable<GroupRunView>;
 

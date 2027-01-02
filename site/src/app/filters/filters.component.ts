@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TroveImportInfo, UserGearService } from '../planner/user-gear.service';
+import { BuildingFor, TroveImportInfo, UserGearService } from '../planner/user-gear.service';
 import { characterKey } from '../planner/trove-import.service';
 import { loadedAgo } from '../trove-load/trove-load.component';
 import { TroveCharacter } from '../planner/trove-json';
@@ -25,6 +25,9 @@ interface BonusSystemOption {
 
 /** The sheet's sections, which fold away on a phone. */
 export type FilterPanelKey = 'content' | 'types' | 'owned' | 'bonuses';
+
+/** The "Building for" value for a character the Trove data doesn't have: no characterKey looks like it. */
+const UNMATCHED_KEY = '__build';
 
 /** Below this the sheet is one column: its sections fold, and only Content starts open. */
 const NARROW_QUERY = '(max-width: 767.98px)';
@@ -56,8 +59,11 @@ export class FiltersComponent implements OnInit {
   importInfo: TroveImportInfo | null = null;
   /** The characters the gear came from, for "Building for". */
   troveCharacters: readonly TroveCharacter[] = [];
-  /** The chosen character's characterKey, or '' for any character. */
+  /** The chosen character's characterKey, '' for any character, or unmatchedKey. */
   buildingForKey = '';
+  /** The character the build is for, when the Trove data doesn't have them (or none is loaded). */
+  unmatchedCharacter: BuildingFor | null = null;
+  readonly unmatchedKey = UNMATCHED_KEY;
   /** Whether the gear says what's worn: only Trove's folder does. */
   troveKnowsWorn = false;
   countWornElsewhere = true;
@@ -107,13 +113,17 @@ export class FiltersComponent implements OnInit {
     this.userGearCount = this.userGear.size;
     this.importInfo = this.userGear.getImportInfo();
     this.troveCharacters = this.userGear.getCharacters();
-    const target = this.userGear.getBuildingFor();
-    this.buildingForKey = target ? characterKey(target) : '';
+    const target = this.userGear.getBuildingForCharacter();
+    this.unmatchedCharacter = target ? null : this.userGear.getBuildingFor();
+    this.buildingForKey = target ? characterKey(target) : this.unmatchedCharacter ? UNMATCHED_KEY : '';
     this.troveKnowsWorn = this.userGear.knowsWornGear;
     this.countWornElsewhere = this.userGear.getCountWornElsewhere();
   }
 
   onBuildingForChanged(key: string) {
+    if (key === UNMATCHED_KEY) {
+      return;
+    }
     const character = this.troveCharacters.find(c => characterKey(c) === key) ?? null;
     this.userGear.setBuildingFor(character);
     this.analytics.track('trove_building_for', { chosen: !!character, character_count_bucket: String(this.troveCharacters.length) });

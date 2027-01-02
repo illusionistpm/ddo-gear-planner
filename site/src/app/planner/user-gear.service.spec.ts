@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { QueryParamsService } from '../build/query-params.service';
 import { TroveRow, TroveWornItem } from './trove-json';
 import { troveNameKey, UserGearService } from './user-gear.service';
 
@@ -16,7 +17,7 @@ describe('UserGearService', () => {
   const valid = new Set(['dinosaur bone light crossbow', 'celestial sapphire ring', 'drow scimitar']);
 
   const clearStorage = () => {
-    for (const key of [STORAGE_KEY, 'ddo-user-gear-characters', 'ddo-user-gear-building-for', 'ddo-user-gear-count-worn-elsewhere',
+    for (const key of [STORAGE_KEY, 'ddo-user-gear-characters', 'ddo-user-gear-count-worn-elsewhere',
       'ddo-user-gear-worn']) {
       localStorage.removeItem(key);
     }
@@ -138,6 +139,8 @@ describe('UserGearService', () => {
       location: { character, account: 'HASH', location: 'Equipped', tab: '', slot: 'First Finger', ...(binding ? { binding } : {}) }
     });
 
+    const characters = [{ name: 'Gargret', account: 'HASH', server: 'Thrane' }, { name: 'Khalarim', account: 'HASH', server: 'Thrane' }];
+
     it('lists the characters the import names, without the shared banks', () => {
       service.importFromTroveCsv(rows, valid);
 
@@ -165,7 +168,7 @@ describe('UserGearService', () => {
     });
 
     it('counts gear another character wears unless told not to, but never their bound gear', () => {
-      service.importRows([worn('Gargret')], valid);
+      service.importRows([worn('Gargret')], valid, new Set(), characters);
       service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
       expect(service.knowsWornGear).toBe(true);
       expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
@@ -177,37 +180,81 @@ describe('UserGearService', () => {
       expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
 
       service.setCountWornElsewhere(true);
-      service.importRows([worn('Gargret', 'BtC')], valid);
+      service.importRows([worn('Gargret', 'BtC')], valid, new Set(), characters);
       service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
       expect(service.hasItem('Celestial Sapphire Ring')).toBe(false);
     });
 
-    it('announces each choice, and keeps it for the next visit', () => {
+    it('announces each choice, keeping the worn gear switch for the next visit', () => {
       service.importFromTroveCsv(rows, valid);
       let changes = 0;
       service.userItemsChanged$.subscribe(() => changes++);
       service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
+      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
       service.setCountWornElsewhere(false);
 
-      const fresh = new UserGearService();
+      const fresh = new UserGearService(TestBed.inject(QueryParamsService));
       fresh.loadFromStorage();
       expect(changes).toBe(2);
-      expect(fresh.getBuildingFor()).toEqual({ name: 'Khalarim', account: 'HASH' });
       expect(fresh.getCountWornElsewhere()).toBe(false);
-      expect(fresh.hasItem('Celestial Sapphire Ring')).toBe(false);
     });
 
-    it('forgets the choice when a new import doesn\'t have that character, and on Clear', () => {
-      service.importFromTroveCsv(rows, valid);
-      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
-      service.importFromTroveCsv(csv('HASH,Gargret,Bank,Main,Drow Scimitar,1,BtC'), valid);
-      expect(service.getBuildingFor()).toBeNull();
+    describe('as part of the build', () => {
+      let queryParams: QueryParamsService;
+      const load = (params: Record<string, string>) => queryParams.applyDecodedBuildParams(params);
 
-      service.importFromTroveCsv(rows, valid);
-      service.setBuildingFor({ name: 'Khalarim', account: 'HASH' });
-      service.clear();
-      expect(service.getBuildingFor()).toBeNull();
-      expect(service.getCharacters()).toEqual([]);
+      beforeEach(() => {
+        queryParams = TestBed.inject(QueryParamsService);
+        load({});
+      });
+
+      it('puts the name and server in the build, never the account', () => {
+        service.importRows([worn('Gargret')], valid, new Set(), characters);
+        queryParams.holdingUrl(() => service.setBuildingFor(characters[1]));
+        expect(queryParams.getCombinedParams()).toEqual({ character: 'Khalarim', server: 'Thrane' });
+
+        queryParams.holdingUrl(() => service.setBuildingFor(null));
+        expect(queryParams.getCombinedParams()).toEqual({});
+      });
+
+      it('follows the build loaded, and a build for no one counts every copy', () => {
+        service.importRows([worn('Gargret', 'BtC')], valid, new Set(), characters);
+
+        load({ character: 'Khalarim', server: 'Thrane' });
+        expect(service.hasItem('Celestial Sapphire Ring')).toBe(false);
+        load({ character: 'Gargret', server: 'Thrane' });
+        expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
+        load({});
+        expect(service.getBuildingFor()).toBeNull();
+        expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
+      });
+
+      it('keeps a character the Trove data lacks, and matches them once it has them', () => {
+        load({ character: 'Khalarim', server: 'Thrane' });
+        service.importRows([worn('Gargret', 'BtC')], valid, new Set(), [characters[0]]);
+        expect(service.getBuildingForCharacter()).toBeNull();
+        expect(service.hasItem('Celestial Sapphire Ring')).toBe(true);
+
+        service.importRows([worn('Gargret', 'BtC')], valid, new Set(), characters);
+        expect(service.getBuildingForCharacter()).toEqual(characters[1]);
+        expect(service.hasItem('Celestial Sapphire Ring')).toBe(false);
+
+        service.clear();
+        expect(service.getCharacters()).toEqual([]);
+        expect(queryParams.getCombinedParams()).toEqual({ character: 'Khalarim', server: 'Thrane' });
+      });
+
+      it('tells characters of one name on two servers apart, and matches by name when a server isn\'t known', () => {
+        const namesakes = [{ name: 'Khalarim', account: 'A1', server: 'Thrane' }, { name: 'Khalarim', account: 'A2', server: 'Cormyr' }];
+        service.importRows([], valid, new Set(), namesakes);
+        load({ character: 'Khalarim', server: 'Cormyr' });
+        expect(service.getBuildingForCharacter()).toEqual(namesakes[1]);
+        load({ character: 'Khalarim', server: 'Shadowdale' });
+        expect(service.getBuildingForCharacter()).toBeNull();
+
+        service.importFromTroveCsv(rows, valid);
+        expect(service.getBuildingForCharacter()).toEqual({ name: 'Khalarim', account: 'HASH' });
+      });
     });
   });
 
@@ -217,7 +264,7 @@ describe('UserGearService', () => {
     it('records the file, its counts and when, and keeps them for the next visit', () => {
       service.recordImport('TroveExport.csv', { items: 12, augments: 3 }, new Date('2026-11-20T10:00:00Z'));
 
-      const fresh = new UserGearService();
+      const fresh = new UserGearService(TestBed.inject(QueryParamsService));
       fresh.loadFromStorage();
       expect(fresh.getImportInfo()).toEqual({ fileName: 'TroveExport.csv', items: 12, augments: 3, loadedAt: '2026-11-20T10:00:00.000Z' });
     });
@@ -238,7 +285,7 @@ describe('UserGearService', () => {
       const stored = [{ character: 'A', account: 'HASH', location: 'Bank', tab: 'Main', quantity: 1, binding: 'BtA' }];
       expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([{ itemName: 'Drow Scimitar', locations: stored }]);
 
-      const fresh = new UserGearService();
+      const fresh = new UserGearService(TestBed.inject(QueryParamsService));
       fresh.loadFromStorage();
       expect(fresh.getItemLocations('drow scimitar')).toEqual(stored);
     });
@@ -254,7 +301,7 @@ describe('UserGearService', () => {
 
     it('ignores corrupt storage', () => {
       localStorage.setItem(STORAGE_KEY, '{not json');
-      const fresh = new UserGearService();
+      const fresh = new UserGearService(TestBed.inject(QueryParamsService));
 
       expect(() => fresh.loadFromStorage()).not.toThrow();
       expect(fresh.hasItem('Drow Scimitar')).toBe(false);
@@ -268,7 +315,7 @@ describe('UserGearService', () => {
       const characters = [{ name: 'Gargret', account: 'HASH' }, { name: 'Khalarim', account: 'HASH' }, { name: 'Idle', account: 'HASH' }];
       service.importRows([], new Set(), new Set(), characters, worn);
 
-      const fresh = new UserGearService();
+      const fresh = new UserGearService(TestBed.inject(QueryParamsService));
       fresh.loadFromStorage();
       expect(fresh.getWornItems({ name: 'Khalarim', account: 'HASH' })).toEqual([worn[0]]);
       expect(fresh.getCharactersWithWornGear().map(c => c.name)).toEqual(['Gargret', 'Khalarim']);

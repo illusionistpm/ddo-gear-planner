@@ -164,6 +164,17 @@
     text-shadow: none;
 }
 
+/* One the build wants keeps its rank color on the value alone, without the weight and glow of a
+   bonus the build has: in full it read as active. As in app-set-bonus-summary. */
+.set-bonus-affix-row.disabled-set-tier {
+    font-weight: 400;
+    text-shadow: none;
+}
+
+.disabled-set-tier:not(.DisabledSetBonus) .set-bonus-name {
+    color: var(--text-secondary);
+}
+
 .item-name {
     font-weight: 600;
     min-height: 1.5em;
